@@ -63,7 +63,7 @@ export async function bindAdminReviews({ toast }) {
       <div class="inv-grid">${list.map((r) => `<article class="inv-card">
         <header><span class="inv-ico">${icon('star')}</span><div><strong>${escape(r.client)}</strong><span>${escape(r.event)} · ${escape(fdate(r.at))}</span></div>${r.public ? '<span class="badge is-live">Affiché</span>' : ''}</header>
         <p>${stars(r.rating)}</p>${r.comment ? `<p class="small">« ${escape(r.comment)} »</p>` : '<p class="small">Sans commentaire.</p>'}
-        <div class="actions"><button type="button" class="btn sm ${r.public ? '' : 'primary'}" data-rv-pub="${r.id}" ${!r.comment || r.rating < 4 ? 'disabled title="Seuls les avis de 4 étoiles et plus avec commentaire peuvent être affichés."' : ''}>${r.public ? 'Retirer de la connexion' : 'Afficher sur la connexion'}</button>
+        <div class="actions"><button type="button" class="btn sm ${r.public ? '' : 'primary'}" data-rv-pub="${r.id}" ${!r.comment || r.rating < 4 ? 'disabled title="Seuls les avis de 4 étoiles et plus avec commentaire peuvent être affichés."' : ''}>${r.public ? 'Retirer du site public' : 'Publier sur le site'}</button>
         <button type="button" class="btn sm icon-btn danger" data-rv-del="${r.id}" aria-label="Supprimer" title="Supprimer">${icon('trash')}</button></div></article>`).join('')}</div>`;
     root.querySelectorAll('[data-rv-pub]').forEach((b) => { b.onclick = guard(async () => {
       const r = list.find((x) => x.id === b.dataset.rvPub);

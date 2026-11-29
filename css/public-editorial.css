@@ -297,8 +297,15 @@ html { scroll-behavior: smooth; scroll-padding-top: 90px; }
   .about-stamp { right: -12px; font-size: .9rem; }
   .editorial-ribbon { gap: 8px 12px; font-size: .8rem; text-align: center; }
   .editorial-ribbon a { flex-basis: 100%; }
-  .public-site .editorial-community { margin-inline: 16px; padding: 32px 24px; }
-  .community-art { min-height: 240px; }
+  .public-site .editorial-community { margin: 28px 16px; padding: 24px 20px; gap: 0; border-radius: 18px; }
+  .editorial-community h2 { font-size: clamp(1.8rem, 7vw, 2.4rem); margin-bottom: 14px; }
+  .editorial-community p:not(.public-eyebrow) { font-size: .9rem; line-height: 1.55; }
+  .community-perks { gap: 8px; margin-block: 16px; }
+  .community-pill { font-size: .72rem; padding: 6px 10px; }
+  .community-join { box-sizing: border-box; max-width: 100%; min-height: 44px; gap: 8px; padding: 10px 14px; font-size: .8rem; line-height: 1.35; border-radius: 24px; box-shadow: none; }
+  .community-join > span { min-width: 0; }
+  .community-join svg { width: 20px; height: 20px; }
+  .community-art { display: none; }
   .community-orbit { width: 230px; }
   .community-word { font-size: 2.5rem; }
   .community-star { right: 10%; font-size: 64px; }
