@@ -28,6 +28,31 @@ const mapPhoto = (r) => ({ id: r.id, category: r.category, src: `/portfolio-medi
 // ---------- Studio (propriétaire) ----------
 export const staffPortfolio = Router();
 const profileDefaults = { bio: '', location: '', phone: '', email: '', instagram: '', website: '', portfolioUrl: '', facebook: '', otherLinks: [] };
+const portraitUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 0 } });
+staffPortfolio.get('/profile/photo', async (req, res) => {
+  const [profile] = await query('SELECT logo_key FROM photographer_profiles WHERE staff_id = ?', [req.user.id]);
+  if (!profile?.logo_key?.startsWith('photographer-logos/')) throw httpError(404, 'Aucune photo publique.');
+  res.set('Cache-Control', 'private, no-store').type('image/png').send(await readFile(profile.logo_key));
+});
+staffPortfolio.put('/profile/photo', portraitUpload.single('photo'), async (req, res) => {
+  if (!req.file) throw httpError(400, 'Choisissez une image JPEG, PNG ou WebP.');
+  let png;
+  try {
+    const image = sharp(req.file.buffer, { limitInputPixels: 40_000_000 });
+    const meta = await image.metadata();
+    if (!['jpeg', 'png', 'webp'].includes(meta.format)) throw new Error('format');
+    png = await image.rotate().resize(720, 720, { fit: 'cover' }).png().toBuffer();
+  } catch { throw httpError(400, 'Image illisible. Utilisez un JPEG, PNG ou WebP de 5 Mo maximum.'); }
+  const key = `photographer-logos/${req.user.id}-${crypto.randomUUID()}.png`;
+  await putFile(key, png, 'image/png');
+  try {
+    await query(`INSERT INTO photographer_profiles (staff_id, logo_key) VALUES (?, ?)
+      ON CONFLICT (staff_id) DO UPDATE SET logo_key = EXCLUDED.logo_key`, [req.user.id, key]);
+  } catch (error) { await removeKeys([key]).catch(() => {}); throw error; }
+  // Previous images can be shared with an application; do not delete another record's asset.
+  audit(req, 'public_profile.photo', { entity: 'photographer_profile', entityId: req.user.id });
+  res.json({ photo: '/api/admin/portfolio/profile/photo?v=' + Date.now() });
+});
 const publicLink = z.string().trim().max(250).refine(value => value === '' || /^https?:\/\//i.test(value) && URL.canParse(value), 'Utilisez une adresse http ou https.');
 staffPortfolio.put('/profile', async (req, res) => {
   const profile = z.object({
@@ -74,9 +99,11 @@ staffPortfolio.put('/packages', async (req, res) => {
 
 staffPortfolio.get('/', async (req, res) => {
   const rows = await query('SELECT id, category, file, created_at FROM portfolio_photos WHERE staff_id = ? ORDER BY created_at DESC', [req.user.id]).catch(() => null);
-  const [profile] = await query('SELECT bio, location, public_phone AS phone, public_email AS email, instagram, website, portfolio_url AS "portfolioUrl", facebook, other_links AS "otherLinks", packages FROM photographer_profiles WHERE staff_id = ?', [req.user.id]);
+  const [profile] = await query('SELECT bio, location, public_phone AS phone, public_email AS email, instagram, website, portfolio_url AS "portfolioUrl", facebook, other_links AS "otherLinks", packages, logo_key FROM photographer_profiles WHERE staff_id = ?', [req.user.id]);
   const [staff] = await query('SELECT portfolio_photo_limit FROM users WHERE id = ?', [req.user.id]);
-  res.json({ photoLimit: staff.portfolio_photo_limit, profile: profile || profileDefaults, packages: profile?.packages || [], ready: isRemote, tableReady: rows !== null, categories: CATEGORIES, photos: (rows || []).map(mapPhoto) });
+  const profilePhoto = profile?.logo_key ? '/api/admin/portfolio/profile/photo' : null;
+  if (profile) delete profile.logo_key;
+  res.json({ photoLimit: staff.portfolio_photo_limit, profile: profile || profileDefaults, profilePhoto, packages: profile?.packages || [], ready: isRemote, tableReady: rows !== null, categories: CATEGORIES, photos: (rows || []).map(mapPhoto) });
 });
 
 staffPortfolio.post('/', upload.array('photos', MAX_FILES), async (req, res) => {
@@ -222,7 +249,7 @@ publicPortfolio.get('/photographers', async (req, res) => {
     return {
       id: profile.id, name: profile.name, bio: profile.bio, location: profile.location,
       specialties: [...new Set(profile.booking_settings ? settings.sessionTypes : photos.map(photo => photo.category))],
-      logo: profile.logo_key ? `/api/public/photographers/${profile.id}/logo` : null,
+      logo: profile.logo_key ? `/api/public/photographers/${profile.id}/logo?v=${crypto.createHash('sha256').update(profile.logo_key).digest('hex').slice(0, 12)}` : null,
       ...(id ? { fullName: profile.full_name, phone: profile.phone, email: profile.email, instagram: profile.instagram, website: profile.website, portfolioUrl: profile.portfolio_url, facebook: profile.facebook || '', otherLinks: profile.other_links || [], packages: profile.packages || [] } : {}),
       bookable, available: settings.enabled, photos,
     };

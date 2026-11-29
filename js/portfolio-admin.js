@@ -38,6 +38,13 @@ export async function bindAdminPortfolio({ toast }) {
     for (const p of d.photos) (by[p.category] ??= []).push(p);
     root.innerHTML = `<section class="settings bill-block">
       <h2>Mon profil public</h2>
+      <form id="pfa-photo" class="bk-form public-profile-photo">
+        <p>Cette photo apparaît sur votre fiche dans l’annuaire et sur « Voir le profil ». Elle est distincte de votre avatar privé.</p>
+        ${d.profilePhoto ? `<img src="${escape(d.profilePhoto)}" alt="Ma photo publique" width="112" height="112" style="border-radius:20px;object-fit:cover">` : ''}
+        <label>Photo publique (JPEG, PNG ou WebP, 5 Mo maximum)<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" required></label>
+        <button class="btn primary" type="submit">${icon('camera')} Enregistrer la photo publique</button>
+        <p class="small">Choisissez un portrait carré. Pour apparaître dans l’annuaire, votre compte doit être actif, votre abonnement valide et le propriétaire doit activer votre visibilité publique.</p>
+      </form>
       <form id="pfa-profile" class="bk-form">
         <p>Le propriétaire choisit les profils qui apparaissent dans l’équipe publique.</p>
         <label>Ville ou zone d’intervention<input name="location" maxlength="100" value="${escape(d.profile.location)}"></label>
@@ -106,6 +113,15 @@ export async function bindAdminPortfolio({ toast }) {
         d.packages = result.packages;
         toast('Forfaits enregistrés.');
       } finally { button.disabled = false; }
+    });
+    root.querySelector('#pfa-photo').onsubmit = guard(async event => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const file = form.elements.photo.files[0];
+      if (!file || file.size > 5 * 1024 * 1024) return toast('Choisissez une image de 5 Mo maximum.');
+      const button = form.querySelector('button'); button.disabled = true;
+      try { const result = await api('/api/admin/portfolio/profile/photo', { method: 'PUT', form: new FormData(form) }); d.profilePhoto = result.photo; draw(); toast('Photo publique enregistrée.'); }
+      finally { button.disabled = false; }
     });
     root.querySelector('#pfa-profile').onsubmit = guard(async (event) => {
       event.preventDefault();
