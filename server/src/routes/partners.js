@@ -108,10 +108,8 @@ publicPartners.get('/', async (_req, res) => {
       COALESCE(p.portfolio_url, p.website, '') AS website,
       p.logo_key
       FROM users u JOIN photographer_profiles p ON p.staff_id = u.id
-      CROSS JOIN site_public_services settings
-      WHERE settings.id = 1 AND u.active = 1 AND p.logo_key IS NOT NULL
+      WHERE u.active = 1 AND p.logo_key IS NOT NULL
         AND COALESCE(p.show_as_partner, true) = true
-        AND settings.team_staff @> jsonb_build_array(u.id)
       ORDER BY name`)
   ]);
 

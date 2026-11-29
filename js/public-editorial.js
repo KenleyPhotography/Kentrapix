@@ -72,7 +72,7 @@ function applySettings(s) {
     a.hidden = !isProfilesShown;
   });
 
-  const isPartnersShown = Boolean(s.showPartners && s.showPartners !== 0 && s.showPartners !== '0');
+  const isPartnersShown = s.showPartners !== false && s.showPartners !== 0 && s.showPartners !== '0';
   const partnersSection = document.getElementById('partenaires');
   if (partnersSection && !isPartnersShown) {
     partnersSection.hidden = true;

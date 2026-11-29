@@ -343,7 +343,7 @@
     logos.replaceChildren(...partners.map(partner => {
       const item = partner.href ? link('', partner.href, 'partner-logo') : element('div', '', 'partner-logo');
       item.setAttribute('aria-label', partner.name);
-      if (partner.href && /^https?:///i.test(partner.href)) {
+      if (partner.href && /^https?:\/\//i.test(partner.href)) {
         item.target = '_blank';
         item.rel = 'noopener noreferrer';
       }
