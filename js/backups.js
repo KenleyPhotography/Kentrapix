@@ -9,7 +9,7 @@ const REASON = { auto: 'Automatique', manuelle: 'Manuelle', 'avant-restauration'
 function html(info) {
   const rows = info.backups.map((b) => `<li class="bk-row"><div><strong>${escape(when(b.createdAt))}</strong><span>${escape(REASON[b.reason] || b.reason)} · ${mb(b.size)}</span></div><div class="actions">
     <a class="btn sm icon-btn" href="/api/admin/backups/download?key=${encodeURIComponent(b.key)}" title="Télécharger" aria-label="Télécharger">${icon('download')}</a>
-    <button type="button" class="btn sm" data-bk-restore="${escape(b.key)}">Restaurer</button>
+    <button type="button" class="btn sm" data-bk-verify="${escape(b.key)}">Vérifier</button><button type="button" class="btn sm" data-bk-restore="${escape(b.key)}">Restaurer</button>
     <button type="button" class="btn sm icon-btn danger" data-bk-del="${escape(b.key)}" title="Supprimer" aria-label="Supprimer">${icon('trash')}</button></div></li>`).join('');
   return `<h2>Sauvegardes</h2>
     <div class="row"><button class="btn primary" id="bk-now">Sauvegarder maintenant</button>${info.mirror.enabled ? `<button class="btn" id="bk-mirror">${icon('copy')} Copier les photos</button>` : ''}</div>
@@ -27,6 +27,11 @@ export async function bindBackups({ toast }) {
     box.innerHTML = html(info);
     const msg = box.querySelector('#bk-msg');
     const guard = (fn) => async (...a) => { try { await fn(...a); } catch (e) { toast(e.message); } };
+    box.querySelectorAll('[data-bk-verify]').forEach(button => button.onclick = guard(async () => {
+      button.disabled = true;
+      try { const report = await api('/api/admin/backups/verify', { method: 'POST', body: { key: button.dataset.bkVerify } }); toast('Sauvegarde lisible : ' + report.rows + ' lignes vérifiées.'); }
+      finally { button.disabled = false; }
+    }));
     box.querySelector('#bk-now').onclick = guard(async (e) => {
       const b = e.currentTarget; b.disabled = true; msg.textContent = 'Sauvegarde en cours…';
       try { const r = await api('/api/admin/backups', { method: 'POST' }); info = r; toast(`Sauvegarde faite : ${r.made.rows} lignes, ${mb(r.made.size)}.`); draw(); } finally { b.disabled = false; }

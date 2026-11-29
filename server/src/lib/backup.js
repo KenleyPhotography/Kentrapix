@@ -1,3 +1,5 @@
+import { restoreBackupData, inspectBackup } from './backup-restore.js';
+import { invalidateSessionCache } from './sessions.js';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
@@ -121,67 +123,17 @@ export async function deleteBackup(key) {
  * Restaure la base depuis une sauvegarde : tout est remplacé dans UNE transaction (en cas d'erreur, rien ne change).
  * Une sauvegarde de sécurité de l'état actuel est faite juste avant.
  */
+export async function verifyBackup(key) {
+  validKey(key);
+  return inspectBackup(await readStream(key));
+}
+
 export async function restoreBackup(key) {
   validKey(key);
+  await verifyBackup(key);
   const safety = await createBackup({ reason: 'avant-restauration' });
-  const restored = {};
-  await withClient(async (c) => {
-    await c.query('BEGIN');
-    try {
-      // Les clés étrangères sont suspendues le temps de la restauration (tout est remis d'un coup, dans le même état qu'avant).
-      await c.query("SET LOCAL session_replication_role = 'replica'");
-      const { rows: cols } = await c.query(
-        'SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = current_schema() ORDER BY table_name, ordinal_position',
-      );
-      const columns = {};
-      for (const r of cols) (columns[r.table_name] ??= []).push(r.column_name);
-      // Lecture du fichier seulement maintenant : un flux commencé plus tôt perdrait ses premières lignes pendant les requêtes ci-dessus.
-      const lines = readline.createInterface({ input: (await readStream(key)).pipe(zlib.createGunzip()), crlfDelay: Infinity });
-      let header = null;
-      let batch = [];
-      let batchTable = null;
-      const flush = async () => {
-        if (!batch.length) return;
-        const names = Object.keys(batch[0]);
-        const values = [];
-        const rowsSql = batch.map((row) => `(${names.map((n) => {
-          const v = row[n];
-          values.push(v !== null && typeof v === 'object' ? JSON.stringify(v) : v);
-          return `$${values.length}`;
-        }).join(', ')})`).join(', ');
-        await c.query(`INSERT INTO ${quote(batchTable)} (${names.map(quote).join(', ')}) VALUES ${rowsSql}`, values);
-        restored[batchTable] = (restored[batchTable] || 0) + batch.length;
-        batch = [];
-      };
-      for await (const line of lines) {
-        if (!line.trim()) continue;
-        const entry = JSON.parse(line);
-        if (!header) {
-          if (entry.kind !== 'kentrapix-backup') throw httpError(400, 'Ce fichier n’est pas une sauvegarde KentraPix.');
-          header = entry;
-          // schema_migrations reste tel quel : la structure actuelle de la base ne change pas.
-          const targets = entry.tables.filter((t) => columns[t] && t !== 'schema_migrations');
-          if (targets.length) await c.query(`TRUNCATE TABLE ${targets.map(quote).join(', ')}`);
-          continue;
-        }
-        const { t, r } = entry;
-        if (!columns[t] || t === 'schema_migrations') continue;
-        // Colonnes qui n'existent plus dans la base actuelle : ignorées ; nouvelles colonnes : valeur par défaut.
-        const row = Object.fromEntries(Object.entries(r).filter(([k]) => columns[t].includes(k)));
-        if (!Object.keys(row).length) continue;
-        const sameShape = batch.length && batchTable === t && Object.keys(batch[0]).join() === Object.keys(row).join();
-        if (batch.length && (!sameShape || batch.length >= 200)) await flush();
-        batchTable = t;
-        batch.push(row);
-      }
-      await flush();
-      if (!header) throw httpError(400, 'Sauvegarde vide.');
-      await c.query('COMMIT');
-    } catch (err) {
-      await c.query('ROLLBACK').catch(() => {});
-      throw err;
-    }
-  });
+  const restored = await withClient(async client => restoreBackupData(client, await readStream(key)));
+  invalidateSessionCache();
   return { restored, safety: safety.name };
 }
 

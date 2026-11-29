@@ -31,7 +31,7 @@ export const mailConfigured = () => Boolean(config.mail.resendKey && config.mail
  * @returns {Promise<{status: 'sent'|'failed'|'skipped', error: string|null}>}
  * Ne lève jamais d'erreur : un e-mail raté ne doit pas annuler l'action (création de client, publication…).
  */
-export async function sendMail({ to, subject, html, text, kind, userId = null, eventId = null, sentBy = null, fromName = null, replyTo = null }) {
+export async function sendMail({ to, subject, html, text, kind, userId = null, eventId = null, sentBy = null, fromName = null, replyTo = null, idempotencyKey = null }) {
   let status = 'skipped';
   let providerId = null;
   let error = null;
@@ -51,7 +51,7 @@ export async function sendMail({ to, subject, html, text, kind, userId = null, e
       };
       const post = (body) => fetch('https://api.resend.com/emails', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${config.mail.resendKey}`, 'Content-Type': 'application/json' },
+        headers: { Authorization: `Bearer ${config.mail.resendKey}`, 'Content-Type': 'application/json', ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}) },
         body: JSON.stringify(body),
         signal: AbortSignal.timeout(15000),
       });

@@ -4,6 +4,7 @@
 import rateLimit from 'express-rate-limit';
 import { config } from '../config.js';
 import { httpError } from '../lib/errors.js';
+import { sameRequestOrigin } from '../lib/request-origin.js';
 
 // ====================================================================================================
 //  CORS
@@ -17,7 +18,7 @@ const PRIVATE = /^\/(?:api|media)(?:\/|$)/;
 
 /** Même origine : le navigateur appelle l'adresse par laquelle il a chargé la page (quel que soit le domaine utilisé). */
 const sameOrigin = (origin, req) => {
-  try { return new URL(origin).host === req.get('host'); } catch { return false; }
+  return sameRequestOrigin(origin, req, process.env.CLOUDFLARE_PROXY_SECRET || '');
 };
 
 const allowed = (origin, req) => sameOrigin(origin, req) || ALLOWED.has(origin.replace(/\/$/, ''));

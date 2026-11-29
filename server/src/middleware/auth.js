@@ -19,13 +19,15 @@ const cookieOptions = () => ({
 
 /** Ouvre une session : cookie signé + une ligne « appareil connecté » (visible dans le profil). revokeOthers : coupe les autres appareils. */
 export async function issueSession(res, user, remember = false, req = null, { revokeOthers = false } = {}) {
+  const preserveStudio = req?.user?.id === user.id && studioUnlocked(req);
   const days = remember ? 30 : config.sessionDays;
   const sid = req ? await createSession(req, user.id) : undefined;
-  const token = jwt.sign({ sub: user.id, role: user.role, v: user.token_version, ...(sid ? { sid } : {}) }, config.jwtSecret, {
+  const token = jwt.sign({ sub: user.id, role: user.role, v: user.token_version, mfa: req?.mfaVerified === true, ...(sid ? { sid } : {}) }, config.jwtSecret, {
     algorithm: 'HS256',
     expiresIn: `${days}d`,
   });
   res.cookie(SESSION_COOKIE, token, { ...cookieOptions(), maxAge: days * 24 * 60 * 60 * 1000 });
+  if (preserveStudio) issueStudioUnlock(res, user);
   if (revokeOthers && sid) await revokeSessions(user.id, sid);
   return sid;
 }
@@ -33,6 +35,7 @@ export async function issueSession(res, user, remember = false, req = null, { re
 export function clearSession(res) {
   res.clearCookie(SESSION_COOKIE, cookieOptions());
   res.clearCookie(STUDIO_COOKIE, cookieOptions());
+  res.clearCookie('kp_reauth', cookieOptions());
 }
 
 // ---------- Mot de passe du studio ----------
@@ -65,10 +68,11 @@ export async function loadUser(req, res, next) {
   try {
     const payload = jwt.verify(token, config.jwtSecret, { algorithms: ['HS256'] });
     const [user] = await query(
-      'SELECT id, role, name, email, phone, sender_name, avatar_key, active, must_change_password, token_version, legacy_revoked_at, notifications_seen_at, access_code, access_granted, whatsapp, website, instagram, address, bio, moncash_number, natcash_number, pay_note, doc_title, doc_subtitle, job_title FROM users WHERE id = ?',
+      'SELECT id, role, name, email, phone, sender_name, avatar_key, active, must_change_password, token_version, legacy_revoked_at, notifications_seen_at, access_code, access_granted, whatsapp, website, instagram, address, bio, moncash_number, natcash_number, pay_note, doc_title, doc_subtitle, job_title, mfa_secret IS NOT NULL AS mfa_enabled FROM users WHERE id = ?',
       [payload.sub],
     );
-    if (user && user.active && user.role === payload.role && user.token_version === payload.v) {
+    if (user && user.active && user.role === payload.role && user.token_version === payload.v && (!user.mfa_enabled || payload.mfa === true)) {
+      req.mfaVerified = payload.mfa === true;
       if (payload.sid) {
         // Session révoquée depuis « Appareils connectés » : accès coupé tout de suite.
         if (await sessionAlive(payload.sid, user.id)) { req.user = user; req.sessionId = payload.sid; } else clearSession(res);
@@ -79,7 +83,7 @@ export async function loadUser(req, res, next) {
         const sid = crypto.createHash('sha256').update(token).digest('hex').slice(0, 32).replace(/^(.{8})(.{4})(.{4})(.{4})(.{12}).*$/, '$1-$2-$3-$4-$5');
         const left = Math.max(60, payload.exp - Math.floor(Date.now() / 1000));
         await createSession(req, user.id, sid, new Date(payload.iat * 1000).toISOString().slice(0, 19).replace('T', ' '));
-        const fresh = jwt.sign({ sub: user.id, role: user.role, v: user.token_version, sid }, config.jwtSecret, { algorithm: 'HS256', expiresIn: left });
+        const fresh = jwt.sign({ sub: user.id, role: user.role, v: user.token_version, sid, mfa: payload.mfa === true }, config.jwtSecret, { algorithm: 'HS256', expiresIn: left });
         res.cookie(SESSION_COOKIE, fresh, { ...cookieOptions(), maxAge: left * 1000 });
         req.user = user; req.sessionId = sid;
       }

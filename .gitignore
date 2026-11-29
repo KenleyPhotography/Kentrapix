@@ -4,3 +4,5 @@ dist
 .env
 .DS_Store
 Thumbs.db
+.tmp-security-qa/
+server/storage-qa/

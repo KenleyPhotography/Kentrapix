@@ -7,7 +7,7 @@ const RETRY_DELAY_MS = 250;
 
 const REQUIRED_SECRETS = ['DATABASE_URL', 'JWT_SECRET', 'CLOUDFLARE_PROXY_SECRET'];
 const OPTIONAL_ENV = [
-  'DATABASE_SSL', 'SESSION_DAYS', 'MAX_UPLOAD_MB', 'MAX_RAW_UPLOAD_MB',
+  'DATABASE_SSL', 'DATABASE_CA', 'MFA_ENCRYPTION_KEY', 'SESSION_DAYS', 'MAX_UPLOAD_MB', 'MAX_RAW_UPLOAD_MB',
   'PREVIEW_WIDTH', 'APP_URL', 'CORS_ORIGINS', 'RESEND_API_KEY', 'MAIL_FROM', 'MAIL_REPLY_TO',
   'S3_REGION', 'B2_ENDPOINT', 'B2_BUCKET', 'B2_KEY_ID', 'B2_APPLICATION_KEY', 'GITHUB_TOKEN', 'GITHUB_REPO', 'GITHUB_MEDIA_BRANCH', 'GITHUB_BASE_BRANCH',
 ];
@@ -32,6 +32,8 @@ function makeContainerEnv(env) {
     STORAGE_REQUIRE_REMOTE: 'true',
     STORAGE_KEEP_FILES: 'true',
     S3_REGION: 'auto',
+    KEEP_ALIVE: '0',
+    APP_URL: 'https://kentrapix.kenleyelysee.com',
     ...Object.fromEntries(OPTIONAL_ENV.filter((key) => env[key] !== undefined).map((key) => [key, String(env[key])])),
   };
   for (const key of REQUIRED_SECRETS) {

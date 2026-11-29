@@ -23,6 +23,17 @@ export function initReservationSteps(form) {
   form.noValidate = true;
   back.onclick = () => show(current - 1);
   next.onclick = () => {
+    if (panels[current].querySelector('#photographer')) {
+      const select = form.querySelector('#photographer');
+      const manual = form.querySelector('#manual-slot').checked;
+      const date = form.querySelector(manual ? '#manual-date' : '#wish');
+      const time = form.querySelector(manual ? '#manual-time' : '#wishtime');
+      if (!select.value || !date.value || !time.value) {
+        const status = form.querySelector('#msg');
+        if (status) { status.textContent = 'Choisissez un photographe disponible, une date et une heure avant de continuer.'; status.className = 'pf-msg err'; }
+        return;
+      }
+    }
     const control = invalid(panels[current]);
     if (control) control.reportValidity();
     else show(current + 1);

@@ -33,6 +33,7 @@ export const publicUser = (u) => ({
   docSubtitle: ['owner', 'admin'].includes(u.role) ? u.doc_subtitle || '' : undefined,
   jobTitle: ['owner', 'admin'].includes(u.role) ? u.job_title || '' : undefined,
   needsCode: u.role === 'client' && !u.access_granted,
+  mfaEnabled: Boolean(u.mfa_enabled || u.mfa_secret),
 });
 
 /** Photographe tel que son client le voit : profil et coordonnées qu'il a choisi de renseigner. */
@@ -50,6 +51,7 @@ export const mapPhotographer = (u) => ({
   bio: u.bio || '',
   // Galeries publiées par ce photographe pour ce client : tant qu'il y en a, le client ne peut pas le retirer.
   galleries: Number(u.galleries || 0),
+  subscriptionActive: u.subscription_active !== false,
 });
 
 export const mapClient = (u) => ({
@@ -60,6 +62,7 @@ export const mapClient = (u) => ({
   phone: u.phone || '',
   avatar: avatarUrl(u),
   active: !!u.active,
+  mustChangePassword: !!u.must_change_password,
   createdAt: toIso(u.created_at),
   lastLoginAt: toIso(u.last_login_at),
   whatsapp: u.whatsapp || '',

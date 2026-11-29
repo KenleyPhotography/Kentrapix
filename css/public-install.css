@@ -1,0 +1,26 @@
+.public-install-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 18px; border: 1px solid #1265d8; border-radius: 10px; background: #1265d8; color: #fff; font: inherit; font-size: 14px; font-weight: 600; text-decoration: none; cursor: pointer; }
+.public-install-button:hover { background: #0d50b2; color: #fff; }
+.public-install-button:focus-visible { outline: 3px solid #9ec8ff; outline-offset: 3px; }
+.public-install-button svg, .public-install-symbol svg, .public-install-dialog button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.public-install-nav { white-space: nowrap; }
+.public-install-banner { display: flex; align-items: center; gap: 24px; margin: 40px auto; max-width: 1200px; padding: clamp(24px, 5vw, 48px); background: #edf3fb; color: #082445; border: 1px solid #d3e1f3; border-radius: 18px; }
+.public-install-banner > div { flex: 1; }
+.public-install-banner h2 { font-size: clamp(24px, 3vw, 34px); line-height: 1.2; letter-spacing: -.035em; margin: 0 0 12px; }
+.public-install-banner p { line-height: 1.7; max-width: 58ch; margin: 0; color: #42596d; }
+.public-install-banner .public-install-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .12em; color: #1265d8; margin-bottom: 12px; }
+.public-install-symbol { display: inline-grid; place-items: center; flex: 0 0 auto; width: 56px; height: 56px; border: 1px solid #c4d9f7; border-radius: 16px; background: #fff; color: #1265d8; }
+.public-install-symbol svg { width: 28px; height: 28px; }
+.public-install-dialog { box-sizing: border-box; width: min(480px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); border: 0; padding: 28px; border-radius: 18px; background: #fffaf2; color: #082445; font: 16px/1.7 Inter, Arial, sans-serif; }
+.public-install-dialog::backdrop { background: #041b34b8; backdrop-filter: blur(4px); }
+.public-install-dialog > form { display: flex; justify-content: flex-end; }
+.public-install-dialog button { cursor: pointer; border: 0; background: transparent; color: inherit; padding: 8px; }
+.public-install-dialog h2 { margin: 18px 0 12px; line-height: 1.2; }
+.public-install-note { color: #52677a; font-size: 14px; }
+.photographer-availability { display: inline-flex; align-items: center; gap: 7px; padding: 6px 10px; border-radius: 20px; background: #edf1f5; color: #52677a; font-size: 12px; font-weight: 600; margin: 8px 0; }
+.photographer-availability::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #8191a1; }
+.photographer-availability.is-available { background: #e6f4ec; color: #13804b; }
+.photographer-availability.is-available::before { background: #13804b; }
+.reservation-contact-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
+.reservation-contact-actions a { display: inline-flex; padding: 10px 14px; border: 1px solid currentColor; border-radius: 8px; text-decoration: none; font-weight: 600; }
+[hidden].public-install-banner, [hidden][data-public-install] { display: none !important; }
+@media (max-width: 760px) { .public-install-banner { flex-wrap: wrap; margin: 24px 16px; gap: 16px; } .public-install-banner > div { flex-basis: calc(100% - 80px); min-width: 0; } .public-install-banner > button { width: 100%; } }

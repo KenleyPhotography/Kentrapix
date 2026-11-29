@@ -2,6 +2,20 @@
 
 Le serveur sert le site (HTML/CSS/JS du dossier parent) **et** l'API. Live Server n'est plus utilisé.
 
+## Activation et protection des comptes
+
+Les nouveaux photographes approuvés reçoivent un lien personnel d'activation valable 24 heures et utilisable une seule fois. Le propriétaire peut renvoyer ce lien depuis Équipe. Les nouveaux mots de passe comportent au moins 12 caractères.
+
+Dans **Profil → Sécurité**, configurez l'application d'authentification et conservez les codes de récupération. Cette protection est obligatoire pour les opérations sensibles du propriétaire. Une confirmation du mot de passe et d'un nouveau code protège ensuite les changements de paiement, les accès de l'équipe et les restaurations pendant cinq minutes.
+
+`MFA_ENCRYPTION_KEY` protège les secrets d'authentification enregistrés. Gardez cette clé stable et sauvegardez-la séparément des données. À défaut, `JWT_SECRET` est utilisé. La connexion à une base distante doit utiliser TLS avec vérification du certificat ; fournissez `DATABASE_CA` si votre hébergeur utilise une autorité spécifique.
+
+Les données privées et les photos ne sont plus mises en cache pour un accès hors connexion. Les anciens caches privés sont supprimés lors de l'activation du service worker. Une photo déjà téléchargée sur un appareil reste hors du contrôle du serveur.
+
+Les migrations sont appliquées automatiquement au démarrage. Les rappels d'abonnement conservent leur état et relancent les échecs ; leur suivi est visible dans Tarifs & Abonnements. Le bouton Vérifier contrôle la lecture d'une sauvegarde sans modifier la base. Une restauration révoque les sessions, les anciens liens de réinitialisation et les codes de récupération ; renouvelez ces derniers après la restauration.
+
+Après `npm install`, lancez `npm test`. Les tests PostgreSQL et de restauration utilisent PGlite dans une base isolée en mémoire ; ils ne se connectent pas à la base de production.
+
 ## Installation (une seule fois)
 
 Prérequis : Node.js 20.12+ et un projet [Supabase](https://supabase.com) (base PostgreSQL).

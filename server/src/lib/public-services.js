@@ -14,5 +14,7 @@ export async function publicPhotographers({ enforceSubscription = true } = {}) {
   if (!enforceSubscription) return staff.filter(person => allowed.includes(person.id));
   const eligible = await query(`SELECT u.id FROM users u WHERE ${subscriptionAllows('u.id', true)}`);
   const byId = new Set(eligible.map(person => person.id));
-  return staff.filter(person => allowed.includes(person.id) && byId.has(person.id));
+  const open = await query('SELECT staff_id FROM booking_settings WHERE enabled = 1');
+  const available = new Set(open.map(row => row.staff_id));
+  return staff.filter(person => allowed.includes(person.id) && byId.has(person.id) && available.has(person.id));
 }

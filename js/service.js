@@ -1,9 +1,11 @@
+let reauthenticate=null;
+export const setReauthenticationHandler=handler=>{reauthenticate=handler};
 // Client de l'API KentraPix (backend Node.js + PostgreSQL, dossier server/).
 export const image=(id,w=1100)=>`https://images.unsplash.com/${id}?auto=format&fit=crop&w=${w}&q=85`;
 // Mise à jour / redémarrage du serveur : les appels reprennent tout seuls (jusqu'à ~1 min) au lieu d'afficher une erreur.
 const RETRIES=12;const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const banner=()=>{}; // les nouvelles tentatives se font sans rien afficher
-export async function api(path,{method='GET',body,form}={}){const opts={method,credentials:'same-origin',headers:{Accept:'application/json'}};if(form)opts.body=form;else if(body!==undefined){opts.headers['Content-Type']='application/json';opts.body=JSON.stringify(body)}let res;for(let n=0;;n++){try{res=await fetch(path,opts);if(![502,503,504].includes(res.status)||res.headers.get('X-Maintenance')||n>=RETRIES)break}catch{if(method==='POST'||n>=RETRIES){banner(false);throw Error('Connexion au serveur impossible. Vérifiez votre connexion.')}}banner(true);await sleep(Math.min(8000,1000*(n+1)))}banner(false);
+export async function api(path,{method='GET',body,form,_confirmed=false}={}){const opts={method,credentials:'same-origin',headers:{Accept:'application/json'}};if(form)opts.body=form;else if(body!==undefined){opts.headers['Content-Type']='application/json';opts.body=JSON.stringify(body)}let res;for(let n=0;;n++){try{res=await fetch(path,opts);if(![502,503,504].includes(res.status)||res.headers.get('X-Maintenance')||res.headers.get('X-KentraPix-Offline')||n>=RETRIES)break}catch{if(method==='POST'||!navigator.onLine||n>=RETRIES){banner(false);throw Error('Connexion au serveur impossible. Vérifiez votre connexion.')}}banner(true);await sleep(Math.min(8000,1000*(n+1)))}banner(false);
 // Site fermé pour maintenance par le propriétaire : on recharge, le serveur sert alors la page « en cours de maintenance ».
 if(res.headers.get('X-Maintenance')&&!/^\/(admin|login|maintenance)/.test(location.pathname)){location.reload();throw Error('Site en maintenance.')}
 if(res.status===401&&!path.startsWith('/api/auth/')){location.href='/login';throw Error('Session expirée.')}if(res.status===204)return null;
@@ -11,7 +13,7 @@ if(res.status===401&&!path.startsWith('/api/auth/')){location.href='/login';thro
 if(!(res.headers.get('content-type')||'').includes('application/json'))throw Error('Connexion impossible pour le moment. Réessayez dans un instant.');
 const data=await res.json().catch(()=>({}));if(!res.ok){if(data.locked&&location.pathname.includes('admin')){location.reload();throw Error(data.error)}
 // L'erreur porte aussi la réponse du serveur (err.status, err.data) : certaines pages proposent une suite (compte déjà existant…).
-const err=Error(data.error||'Une erreur est survenue.');err.status=res.status;err.data=data;throw err}return data}
+if(res.status===403&&data.reauthRequired&&reauthenticate&&!_confirmed){await reauthenticate();return api(path,{method,body,form,_confirmed:true})}if(res.status===403&&data.securitySetupRequired)window.dispatchEvent(new Event('kp-security-setup'));const err=Error(data.error||'Une erreur est survenue.');err.status=res.status;err.data=data;throw err}return data}
 const data={clients:[],events:[],photos:[],favorites:[],downloads:[],permissions:{},activity:[],stats:{storageBytes:0},selections:{}};
 export const service={data,readOnly:false,async load(role){Object.assign(data,await api(role==='admin'?'/api/admin/bootstrap':'/api/client/bootstrap'))},
 // Aperçu admin : l'espace d'un client, sans rien enregistrer en son nom.

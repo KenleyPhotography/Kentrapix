@@ -13,6 +13,7 @@ export const hhmm = (min) => `${pad(Math.floor(min / 60))}:${pad(min % 60)}`;
 
 /** Date du jour au studio : 'YYYY-MM-DD'. */
 export const studioToday = (now = new Date()) => now.toLocaleDateString('en-CA', { timeZone: STUDIO_TZ });
+export const studioTime = (now = new Date()) => new Intl.DateTimeFormat('en-GB', { timeZone: STUDIO_TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(now);
 export const addDays = (day, n) => {
   const d = new Date(`${day}T12:00:00Z`);
   d.setUTCDate(d.getUTCDate() + n);
@@ -61,7 +62,7 @@ export async function settingsOf(staffId) {
 }
 
 /** Créneaux libres d'un jour : ['09:00', '11:00', …]. `taken` : réservations actives du jour [{ start_time, duration_min }]. */
-export function slotsForDay(settings, day, { blocked = false, taken = [], today = studioToday() } = {}) {
+export function slotsForDay(settings, day, { blocked = false, taken = [], today = studioToday(), now = Date.now() } = {}) {
   if (!settings.enabled || blocked) return [];
   if (!settings.days.includes(weekdayOf(day))) return [];
   if (day < addDays(today, settings.minNoticeDays) || day > addDays(today, settings.horizonDays)) return [];
@@ -70,6 +71,7 @@ export function slotsForDay(settings, day, { blocked = false, taken = [], today 
   const busy = taken.map((t) => [minutesOf(t.start_time), minutesOf(t.start_time) + Number(t.duration_min)]);
   const out = [];
   for (let t = from; t + settings.durationMin <= to; t += settings.durationMin) {
+    if (day === today && t <= minutesOf(studioTime(new Date(now)))) continue;
     if (!busy.some(([a, b]) => t < b && t + settings.durationMin > a)) out.push(hhmm(t));
   }
   return out;
@@ -125,7 +127,7 @@ async function availableDays(staffId, first, end, settings, includePublic) {
 /** Heures déjà prises entre deux dates : séances confirmées, demandes du portfolio acceptées (jour entier si sans heure), jours bloqués. */
 async function busyBetween(staffId, from, to, dur, excludeRequestId) {
   const [booked, blocked, accepted] = await Promise.all([
-    query("SELECT day, start_time, duration_min FROM bookings WHERE staff_id = ? AND status = 'confirmed' AND day BETWEEN ? AND ?", [staffId, from, to]),
+    query("SELECT day, start_time, duration_min FROM bookings WHERE staff_id = ? AND status IN ('pending', 'confirmed', 'proposed') AND day BETWEEN ? AND ?", [staffId, from, to]),
     query('SELECT day FROM booking_blocked_days WHERE staff_id = ? AND day BETWEEN ? AND ?', [staffId, from, to]),
     query("SELECT id, wished_date, wished_time FROM portfolio_requests WHERE staff_id = ? AND status = 'accepted' AND wished_date BETWEEN ? AND ?", [staffId, from, to]).catch(() => []),
   ]);
@@ -163,6 +165,7 @@ export async function slotConflict(staffId, day, time, { excludeRequestId = null
 
 export const mapBooking = (b) => ({
   id: b.id,
+  sessionCompleted: !!b.session_completed_at,
   day: String(b.day).slice(0, 10),
   start: b.start_time,
   end: hhmm(minutesOf(b.start_time) + Number(b.duration_min)),

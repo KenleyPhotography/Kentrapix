@@ -7,7 +7,7 @@ const period = value => value === 'year' ? '1 an' : '1 mois';
 export async function bindSubscriptions(root, toast) {
   if (!root) return;
   try {
-    const { subscriptions, photographers = [] } = await api('/api/admin/subscriptions');
+    const { subscriptions, photographers = [], reminders = [] } = await api('/api/admin/subscriptions');
     root.innerHTML = `<h2>Abonnements photographes</h2>
       <p>Vérifiez le montant et le TransCode avant d’activer un paiement. Un renouvellement du même forfait conserve les jours restants.</p>
       <label>Afficher<select data-subscription-filter><option value="all">Tous les photographes</option>${Object.entries(labels).map(([key, text]) => `<option value="${key}">${text}</option>`).join('')}</select></label>
@@ -22,6 +22,10 @@ export async function bindSubscriptions(root, toast) {
       <h3>Paiements à vérifier <span class="count-pill">${subscriptions.filter(item => !item.activated_at).length}</span></h3>
       ${subscriptions.map(item => `<article class="settings"><strong>${escape(item.email)}</strong><p>${escape(item.plan === 'studio' ? 'Studio' : 'Portfolio')} · ${period(item.period)} · ${item.amount} GDS · ${escape(item.method)}</p><p>TransCode : <strong>${escape(item.transfer_code)}</strong></p>
         ${item.activated_at ? `<p>Activé le ${date(item.activated_at)} · Échéance : ${date(item.expires_at)}</p>` : `<p>En attente de vérification</p><button type="button" class="btn primary" data-activate-subscription="${escape(item.id)}">Vérifier et activer ${period(item.period)}</button>`}</article>`).join('') || '<p>Aucune demande de paiement.</p>'}`;
+    const delivery = document.createElement('details');
+    delivery.className = 'settings reminder-status';
+    delivery.innerHTML = `<summary>Suivi des rappels par e-mail</summary><p class="small">Les échecs sont conservés et relancés automatiquement.</p>${reminders.map(item => `<div class="reminder-row"><strong>${escape(item.email)}</strong><span>${escape(item.phase)} - ${escape(item.status)} - ${item.attempts} tentative(s)</span>${item.last_error ? `<p class="small">${escape(item.last_error)}</p>` : ''}</div>`).join('') || '<p class="small">Aucun rappel pour le moment.</p>'}`;
+    root.append(delivery);
     root.querySelector('[data-subscription-filter]').onchange = event => {
       let visible = 0;
       root.querySelectorAll('[data-subscription-status]').forEach(row => {

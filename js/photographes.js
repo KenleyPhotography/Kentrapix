@@ -43,7 +43,6 @@
   const status = document.getElementById('status');
   const search = document.getElementById('search');
   const specialty = document.getElementById('specialty-filter');
-  const slotLabel = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', timeZone: 'UTC' });
 
   function element(tag, text, className) {
     const item = document.createElement(tag);
@@ -77,7 +76,7 @@
       const source = new DOMParser().parseFromString(await response.text(), 'text/html');
       const form = source.querySelector('#form');
       form.querySelector('h2')?.remove();
-      section.lastElementChild.replaceWith(form, source.querySelector('#payment-details'));
+      section.lastElementChild.replaceWith(form);
       initReservation(section, person);
     } catch {
       section.lastElementChild.textContent = 'Impossible de charger le formulaire. Rechargez la page pour réessayer.';
@@ -88,18 +87,16 @@
     const article = element('article', '', 'card');
     const shape = Array.from(person.id).reduce((sum, char) => sum + char.charCodeAt(0), 0) % 3;
     const cover = element('div', '', 'card-visual shape-' + shape);
-    cover.append(person.photos[0] ? image(person.photos[0]) : element('div', person.name[0] || '', 'cover'));
+    const repVisual = person.logo ? { src: person.logo, alt: person.name } : null;
+    cover.append(repVisual ? image(repVisual) : element('div', person.name[0] || '', 'cover'));
     const details = element('div', '', 'details');
     details.append(element('h3', person.name));
+    details.append(element('span', person.available ? 'Disponible' : 'Indisponible', 'photographer-availability' + (person.available ? ' is-available' : '')));
     if (person.location) details.append(element('p', person.location));
     if (person.specialties?.length) {
       const tags = element('ul', '', 'specialty-tags');
       for (const name of person.specialties.slice(0, 3)) tags.append(element('li', name));
       details.append(tags);
-    }
-    if (person.bookable && person.nextSlot) {
-      const day = slotLabel.format(new Date(person.nextSlot.day + 'T12:00:00Z'));
-      details.append(element('p', 'Prochain créneau : ' + day + ' à ' + person.nextSlot.time, 'next-slot'));
     }
     const actions = element('div', '', 'actions');
     actions.append(link('Voir le profil', '/photographes?id=' + encodeURIComponent(person.id), 'outline'));
@@ -125,6 +122,7 @@
       intro.append(logo);
     }
     intro.append(heading);
+    intro.append(element('span', person.available ? 'Disponible pour de nouvelles séances' : 'Nouvelles réservations en pause', 'photographer-availability' + (person.available ? ' is-available' : '')));
     if (person.fullName && person.fullName !== person.name) {
       intro.append(element('p', person.fullName, 'profile-full-name'));
     }
@@ -137,7 +135,7 @@
     const reserve = person.bookable ? element('button', 'Réserver une date', 'primary') : null;
     if (reserve) { reserve.type = 'button'; intro.append(reserve); }
     header.append(intro);
-    if (person.photos.length) header.append(image(person.photos[0]));
+    if (person.logo) header.append(image({ src: person.logo, alt: person.name }));
     profile.append(header);
 
     const digits = (person.phone || '').replace(/\D/g, '');
@@ -184,20 +182,21 @@
         if (item.description) box.append(element('p', item.description));
         const actions = element('div', '', 'actions');
         const useBooking = reserve ? message => reserve.dispatchEvent(new CustomEvent('quote-reserve', { detail: message })) : null;
-        if (useBooking) {
-          const choose = element('button', 'Réserver ce forfait', 'primary');
-          choose.type = 'button';
-          choose.onclick = () => useBooking('Forfait souhaité : ' + item.name + ' · tarif affiché : ' + price);
-          actions.append(choose);
+        if (person.bookable) {
+          if (useBooking) {
+            const choose = element('button', 'Réserver ce forfait', 'primary');
+            choose.type = 'button';
+            choose.onclick = () => useBooking('Forfait souhaité : ' + item.name + ' · tarif affiché : ' + price);
+            actions.append(choose);
+          }
+          if (whatsapp || person.email || useBooking) {
+            import('./quote-assistant.js').then(({ quoteButton }) => {
+              const negotiate = quoteButton(person, useBooking, item.name + ' · ' + price);
+              actions.append(negotiate);
+            }).catch(() => {});
+          }
         }
-        if (whatsapp || person.email || useBooking) {
-          import('./quote-assistant.js').then(({ quoteButton }) => {
-            const negotiate = quoteButton(person, useBooking, item.name + ' · ' + price);
-            negotiate.textContent = 'Négocier ce forfait';
-            actions.append(negotiate);
-          }).catch(() => {});
-        }
-        box.append(actions);
+        if (actions.children.length) box.append(actions);
         grid.append(box);
       }
       packages.append(grid);
@@ -252,7 +251,7 @@
     profile.append(personalFooter);
     list.before(profile);
     if (location.hash === '#portfolio') portfolio.scrollIntoView({ block: 'start' });
-    if (person.phone || person.email || reserve) {
+    if (person.bookable && (person.phone || person.email || reserve)) {
       import('./quote-assistant.js').then(({ quoteButton }) => {
         intro.append(quoteButton(person, reserve ? message => {
           reserve.dispatchEvent(new CustomEvent('quote-reserve', { detail: message }));
@@ -269,13 +268,7 @@
       const title = element('strong', 'Réserver avec ' + person.name);
       title.id = 'booking-screen-title';
       const actions = element('div', '', 'actions');
-      for (const [label, href] of [['WhatsApp', whatsapp], ['Instagram', instagram]]) {
-        if (!href) continue;
-        const contact = link(label, href, 'outline');
-        contact.target = '_blank';
-        contact.rel = 'noopener noreferrer';
-        actions.append(contact);
-      }
+      actions.append(element('span', 'Choisissez une date, puis contactez le photographe.', 'small'));
       actions.append(close);
       bar.append(title, actions);
       const section = element('section', '', 'booking-screen-content');
@@ -314,15 +307,24 @@
     list.before(link('Tous les photographes', '/photographes', 'outline'));
   }
 
-  function renderPartners(people) {
+  async function renderPartners(people) {
     const logos = document.getElementById('partner-logos');
-    const withLogo = people.filter(person => person.logo);
+    let partners = [];
+    try {
+      const response = await fetch('/api/public/partners');
+      if (!response.ok) throw new Error();
+      partners = (await response.json()).partners.map(partner => ({
+        ...partner, logo: '/api/public/partners/' + encodeURIComponent(partner.id) + '/logo',
+        href: partner.website || '',
+      }));
+    } catch { document.getElementById('partner-status').textContent = 'Certains partenaires sont indisponibles.'; }
+    const withLogo = [...partners, ...people.filter(person => person.logo).map(person => ({ ...person, href: '/photographes?id=' + encodeURIComponent(person.id) }))];
     logos.replaceChildren(...withLogo.map(person => {
-      const item = link('', '/photographes?id=' + encodeURIComponent(person.id), 'partner-logo');
+      const item = person.href ? link('', person.href, 'partner-logo') : element('div', '', 'partner-logo');
       item.setAttribute('aria-label', person.name);
       const img = document.createElement('img');
       img.src = person.logo;
-      img.alt = '';
+      img.alt = person.name;
       img.loading = 'lazy';
       img.onerror = () => item.remove();
       item.append(img);
@@ -355,5 +357,5 @@
       specialty.addEventListener('change', draw);
       draw();
     })
-    .catch(error => { status.textContent = error.message; document.getElementById('partner-status').textContent = 'Partenaires indisponibles.'; });
+    .catch(error => { status.textContent = error.message; if (!id) renderPartners([]); });
 })();

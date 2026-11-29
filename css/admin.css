@@ -285,3 +285,36 @@ td input { min-height: 38px; min-width: min(160px, 100%); padding: 7px 12px; fon
   .dropzone { padding: var(--space-10) var(--space-4); }
   th, td { padding: var(--space-3) var(--space-4); }
 }
+
+/* ---------- Tarifs & Blog Admin ---------- */
+.tarifs-admin-header, .editorial-admin-head { margin-bottom: 24px; }
+.tarifs-plans-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+}
+.tarifs-plan-card {
+  padding: var(--space-5) var(--space-6);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-xs);
+}
+.tarifs-plan-card.studio-card {
+  border-color: #1465c9;
+  background: linear-gradient(180deg, rgba(20, 101, 201, 0.04) 0%, var(--surface) 100%);
+}
+.tarifs-plan-card h3 { margin: var(--space-3) 0 var(--space-2); font-size: 1.25rem; }
+.tarifs-plan-card .plan-price { font-size: 1.15rem; color: var(--ink); margin-bottom: var(--space-4); }
+.tarifs-plan-card .plan-features { list-style: none; padding: 0; margin: 0; line-height: 1.8; color: var(--muted); font-size: var(--text-sm); }
+.editorial-post-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  padding: var(--space-4) 0;
+  border-bottom: 1px solid var(--border);
+}
+.editorial-post-row h3 { margin: 4px 0; font-size: 1.05rem; }

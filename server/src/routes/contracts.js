@@ -1,3 +1,4 @@
+import { subscriptionAllows } from '../lib/public-tracking.js';
 import { Router } from 'express';
 import crypto from 'node:crypto';
 import { z } from 'zod';
@@ -256,6 +257,12 @@ mountCommon(staffWebContracts, 'web');
 //  Page publique d'un contrat (lien secret envoyé au client, sans connexion)
 // ====================================================================================================
 export const contractApi = Router();
+contractApi.use('/:token', async (req, res, next) => {
+  const token = z.string().regex(/^[A-Za-z0-9_-]{12,64}$/).parse(req.params.token);
+  const [row] = await query(`SELECT c.staff_id, ${subscriptionAllows('c.staff_id')} AS active FROM contracts c WHERE c.public_token = ?`, [token]);
+  if (row && !row.active && req.user?.id !== row.staff_id) throw httpError(403, 'Ce service est en pause. Contactez votre photographe.');
+  next();
+});
 const tokenOf = (req) => z.string().regex(/^[A-Za-z0-9_-]{12,32}$/, 'Lien invalide.').parse(req.params.token);
 
 // Le lien seul ne suffit pas : il faut être connecté avec le compte du client destinataire (ou celui du photographe auteur).
@@ -359,7 +366,7 @@ clientContracts.get('/', async (req, res) => {
     `SELECT c.*, u.name AS client_name, u.email AS client_email, u.phone AS client_phone, u.whatsapp AS client_whatsapp, b.day AS booking_day, b.start_time AS booking_start, b.orig_day AS booking_orig_day,
             s.name AS staff_name, s.sender_name AS staff_sender
      FROM contracts c JOIN users u ON u.id = c.client_id JOIN users s ON s.id = c.staff_id LEFT JOIN bookings b ON b.id = c.booking_id
-     WHERE c.client_id = ? AND c.status <> 'cancelled' ORDER BY c.created_at DESC`,
+     WHERE c.client_id = ? AND ${subscriptionAllows('c.staff_id')} AND c.status <> 'cancelled' ORDER BY c.created_at DESC`,
     [req.user.id],
   );
   res.json({ contracts: rows.map((r) => ({ ...mapContract(r), studio: r.staff_sender || r.staff_name })) });

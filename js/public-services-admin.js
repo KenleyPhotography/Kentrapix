@@ -1,4 +1,5 @@
 import { bindSubscriptions } from './subscriptions-admin.js';
+import { bindPartners } from './partners-admin.js';
 import { api, escape, service } from './service.js';
 
 export function publicServicesSection() {
@@ -11,7 +12,7 @@ export async function bindPublicServices(toast) {
   try {
     const { portfolioEnabled, staff, selected, teamSelected } = await api('/api/admin/public-services');
     section.innerHTML = `<h2>Portfolio, équipe et réservations</h2>
-      <form>
+      <form class="public-services-form">
         <label><input type="checkbox" name="portfolio" ${portfolioEnabled ? 'checked' : ''}> Afficher le portfolio public</label>
         <fieldset><legend>Photographes autorisés à recevoir des réservations</legend>
           ${staff.map(({ id, name }) => `<div><label><input type="checkbox" name="staff" value="${escape(id)}" ${selected.includes(id) ? 'checked' : ''}> ${escape(name)}</label></div>`).join('')}
@@ -21,15 +22,22 @@ export async function bindPublicServices(toast) {
         </fieldset>
         <button class="btn primary" type="submit">Enregistrer</button>
       </form>
-      <h3>Limites des portfolios</h3>
+      <section class="dashboard-section portfolio-quotas"><h3>Limites des portfolios</h3>
+      <div class="quota-grid">
       ${staff.map(({ id, name, portfolioPhotoLimit }) => `<form class="bk-form" data-quota="${escape(id)}">
         <label>${escape(name)}<input name="limit" type="number" min="10" max="2147483647" step="1" required value="${portfolioPhotoLimit}"></label>
         <button class="btn" type="submit">Enregistrer la limite</button>
-      </form>`).join('')}`;
+      </form>`).join('')}</div></section>`;
     const operations = document.createElement('div');
+    operations.className = 'dashboard-section booking-operations';
+    const partners = document.createElement('section');
+    partners.className = 'dashboard-section partner-settings';
+    section.append(partners);
+    bindPartners(partners, toast);
     section.append(operations);
     bindBookingOperations(operations, toast);
     const subscriptions = document.createElement('section');
+    subscriptions.className = 'dashboard-section subscription-settings';
     section.append(subscriptions);
     bindSubscriptions(subscriptions, toast);
     section.querySelectorAll('[data-quota]').forEach(form => {
@@ -46,7 +54,7 @@ export async function bindPublicServices(toast) {
         finally { button.disabled = false; }
       };
     });
-    section.querySelector('form').onsubmit = async (event) => {
+    section.querySelector('.public-services-form').onsubmit = async (event) => {
       event.preventDefault();
       const data = new FormData(event.target);
       const button = event.target.querySelector('button');
@@ -64,18 +72,16 @@ export async function bindBookingOperations(root, toast, applicationsOnly = fals
   if (!root) return;
   try {
     const { settings, applications, payments, team } = await api('/api/admin/booking-operations');
-    root.innerHTML = `${applicationsOnly ? '' : `<h3>Paiements des réservations</h3>
+    root.innerHTML = `${applicationsOnly ? '' : `<h3>Paiements des photographes</h3>
       <form class="bk-form" data-payment-settings>
         <p>Ces numéros sont utilisés sur le formulaire public de paiement des abonnements. Laissez un champ vide pour masquer ce moyen de paiement.</p>
         <label>Numéro MonCash<input name="moncash" type="tel" value="${escape(settings.moncash || '')}"></label>
         <label>Numéro NatCash<input name="natcash" type="tel" value="${escape(settings.natcash || '')}"></label>
-        <label>Acompte (HTG)<input name="amount" type="number" min="0" max="10000000" required value="${settings.amount || 0}"></label>
+
         <label>Frais de candidature (HTG, 0 = gratuit)<input name="applicationAmount" type="number" min="0" max="10000000" required value="${settings.applicationAmount || 0}"></label>
         <button class="btn primary">Enregistrer les paiements</button>
       </form>
-      <h3>Transferts à vérifier</h3>
-      ${payments.map(payment => `<p>${escape(payment.name)} · ${escape(payment.payment_code)} · ${payment.payment_amount} HTG
-        ${payment.payment_verified_at ? '· Vérifié' : `<button type="button" class="btn" data-operation="payments/${payment.id}/verify">Marquer vérifié</button>`}</p>`).join('') || '<p>Aucun transfert à vérifier.</p>'}`}
+      <p>Les reservations sont sans paiement sur la plateforme.</p>`}
       ${applicationsOnly ? `<h3>Candidatures photographes</h3>
       ${applications.map(person => `<article><p><strong>${escape(person.name)}</strong> · ${escape(person.email)} · ${escape(person.phone)}</p>
         <p>${escape(person.message)}</p>
@@ -99,7 +105,7 @@ export async function bindBookingOperations(root, toast, applicationsOnly = fals
       const button = form.querySelector('button');
       button.disabled = true;
       try {
-        await api('/api/admin/booking-operations/payment', { method: 'PUT', body: { moncash, natcash, amount: Number(amount), applicationAmount: Number(applicationAmount) } });
+        await api('/api/admin/booking-operations/payment', { method: 'PUT', body: { moncash, natcash, amount: 0, applicationAmount: Number(applicationAmount) } });
         toast('Réglages de paiement enregistrés.');
       } catch (error) { toast(error.message); }
       finally { button.disabled = false; }

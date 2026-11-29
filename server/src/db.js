@@ -90,7 +90,12 @@ export const placeholders = (n) => Array(n).fill('?').join(', ');
 export const utcStamp = (date) => date.toISOString().slice(0, 19).replace('T', ' ');
 
 /** TIMESTAMP (UTC) -> ISO 8601. */
-export const toIso = (value) => (value ? `${value.replace(' ', 'T')}Z` : null);
+export const toIso = value => {
+  if (!value) return null;
+  if (value instanceof Date) return value.toISOString();
+  const iso = String(value).replace(' ', 'T');
+  return /(?:Z|[+-]\d{2}:?\d{2})$/i.test(iso) ? iso : iso + 'Z';
+};
 
 /** « ? » -> $1, $2… (sauf dans les chaînes 'texte'). */
 function numbered(sql) {

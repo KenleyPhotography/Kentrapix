@@ -29,6 +29,7 @@ export const config = {
   host: process.env.HOST || undefined,
   trustProxy: process.env.TRUST_PROXY === 'true',
   jwtSecret: process.env.JWT_SECRET || '',
+  mfaEncryptionKey: process.env.MFA_ENCRYPTION_KEY || process.env.JWT_SECRET || '',
   sessionDays: Number(process.env.SESSION_DAYS || 7),
   storageDir: path.resolve(serverRoot, process.env.STORAGE_DIR || 'storage'),
   maxUploadMb: Number(process.env.MAX_UPLOAD_MB || 50),
@@ -64,13 +65,19 @@ export const config = {
 export function pgConfig() {
   const url = required('DATABASE_URL').trim();
   const local = /@(localhost|127\.0\.0\.1)[:/]/.test(url);
+  if (config.isProd && !local && process.env.DATABASE_SSL === 'false') throw new Error('La base distante doit utiliser TLS en production.');
   const ssl = process.env.DATABASE_SSL === 'false' || (local && process.env.DATABASE_SSL !== 'true')
     ? false
     : process.env.DATABASE_CA
       // Certificat de Supabase (Database Settings > SSL) : connexion chiffrée ET vérifiée.
-      ? { ca: fs.readFileSync(path.resolve(serverRoot, process.env.DATABASE_CA), 'utf8') }
-      : { rejectUnauthorized: false };
-  return { connectionString: url, ssl, label: new URL(url).host };
+      ? { ca: process.env.DATABASE_CA.includes('-----BEGIN CERTIFICATE-----')
+        ? process.env.DATABASE_CA.replace(/\\n/g, '\n')
+        : fs.readFileSync(path.resolve(serverRoot, process.env.DATABASE_CA), 'utf8'), rejectUnauthorized: true }
+      : { rejectUnauthorized: true };
+  const connection = new URL(url);
+  // pg parses URL options after the explicit SSL object; prevent sslmode from discarding our CA.
+  for (const key of ['ssl', 'sslmode', 'sslrootcert', 'sslcert', 'sslkey']) connection.searchParams.delete(key);
+  return { connectionString: connection.toString(), ssl, label: connection.host };
 }
 
 function s3Config() {
@@ -87,6 +94,7 @@ function s3Config() {
 
 // Appelé au démarrage du serveur web (pas par les scripts de base de données).
 export function assertServerConfig() {
+  if (config.mfaEncryptionKey.length < 32) throw new Error('MFA_ENCRYPTION_KEY doit contenir au moins 32 caractères aléatoires.');
   if (config.jwtSecret.length < 32) {
     throw new Error('JWT_SECRET doit contenir au moins 32 caractères aléatoires (voir server/.env.example).');
   }

@@ -2,7 +2,9 @@ import { Router } from 'express';
 import crypto from 'node:crypto';
 import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
-import { query, utcStamp, toIso } from '../db.js';
+import { query, utcStamp, toIso, transaction } from '../db.js';
+import { accountSecurity, createMfaChallenge } from './account-security.js';
+import { requireRecentAuth } from '../middleware/recent-auth.js';
 import { httpError } from '../lib/errors.js';
 import { publicUser, getPermissions } from '../lib/data.js';
 import { config } from '../config.js';
@@ -19,10 +21,12 @@ import { hashPassword, verifyPassword } from '../lib/passwords.js';
 export const BCRYPT_COST = 12;
 export const passwordRule = z
   .string()
-  .min(8, 'Le mot de passe doit contenir au moins 8 caractères.')
-  .max(200, 'Mot de passe trop long.');
+  .min(12, 'Choisissez un mot de passe ou une phrase d’au moins 12 caractères.')
+  .max(200, 'Mot de passe trop long.')
+  .refine(value => Buffer.byteLength(value, 'utf8') <= 72, 'Ce mot de passe contient trop de caractères pour être enregistré en sécurité.');
 
 const router = Router();
+router.use(accountSecurity);
 
 // Max 10 tentatives ratées par compte et par connexion internet, toutes les 15 minutes.
 // Compté par « connexion + e-mail » et seulement sur les échecs : plusieurs clients derrière la même
@@ -58,6 +62,11 @@ router.post('/login', loginLimiter, async (req, res) => {
     audit(req, 'auth.login_blocked', { userId: user.id });
     throw httpError(403, 'Ce compte est en pause. Contactez votre photographe.');
   }
+
+  if (user.must_change_password && ['owner', 'admin'].includes(user.role) && password === '12345678') {
+    throw httpError(403, 'Activez votre compte avec votre lien personnel ou utilisez « Mot de passe oublié ».');
+  }
+  if (user.mfa_secret) return res.json(await createMfaChallenge(user, remember));
 
   await query('UPDATE users SET last_login_at = CURRENT_TIMESTAMP WHERE id = ?', [user.id]);
   audit(req, 'auth.login', { userId: user.id });
@@ -230,7 +239,7 @@ router.post('/forgot', resetLimiter, async (req, res) => {
     audit(req, 'auth.reset_request', { userId: user.id });
     await sendMail({
       to: user.email, userId: user.id, kind: 'password_reset',
-      ...resetLinkEmail({ name: user.name, url: `${config.appUrl}/login?reset=${token}` }),
+      ...resetLinkEmail({ name: user.name, url: `${config.appUrl}/login#reset=${token}` }),
     });
   }
   res.json({ ok: true, message: 'Si un compte existe avec cet e-mail, un lien vient de lui être envoyé.' });
@@ -238,20 +247,20 @@ router.post('/forgot', resetLimiter, async (req, res) => {
 
 router.post('/reset', resetLimiter, async (req, res) => {
   const { token, password } = z.object({ token: z.string().min(20).max(200), password: passwordRule }).parse(req.body);
-  const [reset] = await query(
-    "SELECT * FROM password_resets WHERE token_hash = ? AND kind = 'login' AND used_at IS NULL AND expires_at > CURRENT_TIMESTAMP",
-    [sha256(token)],
-  );
-  if (!reset) throw httpError(400, 'Ce lien n’est plus valable. Refaites une demande « Mot de passe oublié ».');
   const hash = await hashPassword(password);
-  await query('UPDATE password_resets SET used_at = CURRENT_TIMESTAMP WHERE id = ?', [reset.id]);
-  await query(
-    'UPDATE users SET password_hash = ?, must_change_password = 0, token_version = token_version + 1, studio_password_hash = NULL WHERE id = ?',
-    [hash, reset.user_id],
-  );
-  audit(req, 'auth.reset_done', { userId: reset.user_id });
-  const [user] = await query('SELECT * FROM users WHERE id = ? AND active = 1', [reset.user_id]);
-  if (!user) throw httpError(403, 'Ce compte est en pause. Contactez votre photographe.');
+  const user = await transaction(async conn => {
+    const [[reset]] = await conn.execute("SELECT * FROM password_resets WHERE token_hash = ? AND kind = 'login' AND used_at IS NULL AND expires_at > CURRENT_TIMESTAMP FOR UPDATE", [sha256(token)]);
+    if (!reset) throw httpError(400, 'Ce lien est expiré ou déjà utilisé. Demandez un nouveau lien.');
+    const [[active]] = await conn.execute('SELECT id FROM users WHERE id = ? AND active = 1 FOR UPDATE', [reset.user_id]);
+    if (!active) throw httpError(403, 'Ce compte est en pause.');
+    await conn.execute('UPDATE password_resets SET used_at = CURRENT_TIMESTAMP WHERE id = ?', [reset.id]);
+    const [[updated]] = await conn.execute(`UPDATE users SET password_hash = ?, must_change_password = 0,
+      token_version = token_version + 1, studio_password_hash = NULL WHERE id = ? RETURNING *`, [hash, reset.user_id]);
+    return updated;
+  });
+  await revokeSessions(user.id);
+  audit(req, 'auth.reset_done', { userId: user.id });
+  if (user.mfa_secret) return res.json(await createMfaChallenge(user));
   await issueSession(res, user, false, req, { revokeOthers: true });
   res.json({ user: publicUser(user) });
 });
@@ -369,7 +378,14 @@ const cleanInstagram = (v) => {
   return handle || null;
 };
 
-router.patch('/profile', requireRole(), async (req, res) => {
+router.patch('/profile', requireRole(), (req, res, next) => {
+  if (['owner', 'admin'].includes(req.user.role)) {
+    const fields = { moncash: 'moncash_number', natcash: 'natcash_number', payNote: 'pay_note' };
+    const changed = Object.entries(fields).some(([input, column]) => req.body?.[input] !== undefined && String(req.body[input] || '').trim() !== String(req.user[column] || '').trim());
+    if (changed) return requireRecentAuth(req, res, next);
+  }
+  next();
+}, async (req, res) => {
   const {
     name, phone, senderName, whatsapp, website, instagram, address, bio, moncash, natcash, payNote,
     docTitle, docSubtitle, jobTitle,

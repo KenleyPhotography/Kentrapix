@@ -146,27 +146,6 @@ export function initReservation(root = document, person = null) {
   const application = $('photographer-application');
   if (application) initPhotographerApplication(application);
 
-  function showPayment(payment) {
-    const box = $('payment-details');
-    box.replaceChildren();
-    box.hidden = !payment;
-    if (!payment) return;
-    const lines = [
-      ['h2', 'Acompte de réservation'],
-      ['p', payment.amount + ' HTG'],
-      ...[['MonCash', payment.moncash], ['NatCash', payment.natcash]].filter(([, number]) => number).map(([method, number]) => ['p', method + ' · ' + number]),
-      ['p', 'Code à inscrire dans la description du transfert :'],
-      ['strong', payment.code],
-      ['p', 'Conservez ce code. Le propriétaire vérifiera le transfert.'],
-    ];
-    for (const [tag, text] of lines) {
-      const item = document.createElement(tag);
-      item.textContent = text;
-      box.append(item);
-    }
-    box.scrollIntoView({ block: 'nearest' });
-  }
-
   $('form').addEventListener('submit', function (e) {
     e.preventDefault();
     var f = e.target, msg = $('msg'), btn = $('send');
@@ -181,7 +160,33 @@ export function initReservation(root = document, person = null) {
     fetch('/api/public/inquiry', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (r) {
-        if (r.ok) { showPayment(r.j.payment); const staff = photographer.value; f.reset(); resetSteps(); photographer.value = staff; syncTime(); syncPlace(); msg.className = 'pf-msg ok'; msg.textContent = 'Votre demande a été envoyée. '; if (r.j.tracking) { const link = document.createElement('a'); link.href = r.j.tracking; link.textContent = 'Suivre ma réservation'; msg.append(link); } }
+        if (r.ok) {
+          const staff = photographer.value;
+          f.reset(); resetSteps(); photographer.value = staff; syncTime(); syncPlace();
+          month.value = month.min;
+          f.querySelectorAll('[data-step], .reservation-steps, .reservation-step-actions').forEach(el => { el.hidden = true; });
+          msg.className = 'pf-msg ok';
+          msg.textContent = 'Votre demande de date est enregistrée. Contactez maintenant votre photographe pour finaliser la séance. La date reste à confirmer. ';
+          const actions = document.createElement('div');
+          actions.className = 'reservation-contact-actions';
+          for (const [label, href] of [['Contacter sur WhatsApp', r.j.contact?.whatsapp], ['Envoyer un e-mail', r.j.contact?.email], ['Suivre ma réservation', r.j.tracking]]) {
+            if (!href) continue;
+            const link = document.createElement('a');
+            link.href = href; link.textContent = label;
+            if (href.startsWith('https://')) { link.target = '_blank'; link.rel = 'noopener noreferrer'; }
+            actions.append(link);
+          }
+          msg.append(actions);
+          const another = document.createElement('button');
+          another.type = 'button'; another.className = 'pf-btn'; another.textContent = 'Faire une autre demande';
+          another.onclick = () => {
+            f.querySelector('.reservation-steps').hidden = false;
+            f.querySelector('.reservation-step-actions').hidden = false;
+            resetSteps(); loadCalendar();
+          };
+          actions.append(another);
+          msg.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        }
         else { msg.className = 'pf-msg err'; msg.textContent = (r.j && (r.j.error || r.j.message)) || 'Envoi impossible. Écrivez-nous sur WhatsApp.'; }
       })
       .catch(function () { msg.className = 'pf-msg err'; msg.textContent = 'Connexion impossible. Réessayez.'; })

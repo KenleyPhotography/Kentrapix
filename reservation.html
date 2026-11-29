@@ -16,10 +16,14 @@
   <link rel="apple-touch-icon" href="/logo/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400..700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap">
   <link rel="stylesheet" href="/css/portfolio.css">
-  <link rel="stylesheet" href="https://fontlibrary.org/face/glacial-indifference" media="screen">
   <link rel="stylesheet" href="/css/public-refresh.css">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#1265d8">
+  <link rel="apple-touch-icon" href="/logo/apple-touch-icon.png">
+  <link rel="stylesheet" href="/css/public-install.css">
+  <link rel="stylesheet" href="/css/design-system.css">
 </head>
 <body class="public-site reservation-page">
   <header class="pf-bar">
@@ -37,21 +41,13 @@
         <p class="public-eyebrow">Faisons place à vos souvenirs</p>
         <h1>Réservez votre séance photo</h1>
         <p>Choisissez votre photographe et indiquez le moment qui vous convient. Vous recevrez sa réponse par e-mail ou WhatsApp.</p>
-        <a class="pf-wa" id="wa" href="https://wa.me/50935022418" target="_blank" rel="noopener"> WhatsApp</a>
+        <p class="reservation-form-note">Choisissez votre date, envoyez la demande, puis contactez votre photographe pour finaliser.</p>
       </div>
       <form id="form" class="pf-form">
         <h2>Votre demande</h2>
         <ol class="reservation-steps" aria-label="Étapes de réservation">
-          <li data-step-indicator><span>1</span> Coordonnées</li><li data-step-indicator><span>2</span> Date et heure</li><li data-step-indicator><span>3</span> Séance</li>
+          <li data-step-indicator><span>1</span> Date et heure</li><li data-step-indicator><span>2</span> Coordonnées</li><li data-step-indicator><span>3</span> Séance</li>
         </ol>
-        <section data-step><h3 tabindex="-1">Vos coordonnées</h3>
-          <p class="reservation-form-note">Le photographe vous répondra par e-mail ou WhatsApp.</p>
-        <div class="reservation-contact-grid">
-        <label>Nom<input name="name" autocomplete="name" required maxlength="80"></label>
-        <label>E-mail <span class="pf-opt">(facultatif)</span><input name="email" type="email" autocomplete="email" maxlength="190"></label>
-        <label>Téléphone / WhatsApp<input name="phone" type="tel" autocomplete="tel" inputmode="tel" required maxlength="40" placeholder="+509 …"></label>
-        </div>
-        </section>
         <section data-step><h3 tabindex="-1">Date et heure souhaitées</h3>
         <label>Photographe<select name="staffId" id="photographer" required></select></label>
         <label class="pf-check"><input type="checkbox" id="manual-slot"> Saisir une date et une heure</label>
@@ -65,6 +61,14 @@
         <div id="manual-slots" class="pf-two" hidden>
           <label>Date souhaitée<input id="manual-date" type="date" required disabled></label>
           <label>Heure souhaitée<input id="manual-time" type="time" required disabled></label>
+        </div>
+        </section>
+        <section data-step><h3 tabindex="-1">Vos coordonnées</h3>
+          <p class="reservation-form-note">Le photographe vous répondra par e-mail ou WhatsApp.</p>
+        <div class="reservation-contact-grid">
+        <label>Nom<input name="name" autocomplete="name" required maxlength="80"></label>
+        <label>E-mail <span class="pf-opt">(facultatif)</span><input name="email" type="email" autocomplete="email" maxlength="190"></label>
+        <label>Téléphone / WhatsApp<input name="phone" type="tel" autocomplete="tel" inputmode="tel" required maxlength="40" placeholder="+509 …"></label>
         </div>
         </section>
         <section data-step><h3 tabindex="-1">Détails de la séance</h3>
@@ -87,7 +91,7 @@
         </div>
         <p class="pf-msg" id="msg" role="status" aria-live="polite"></p>
       </form>
-      <section class="pf-form" id="payment-details" hidden aria-live="polite"></section>
+
     </section>
     <section hidden id="devenir-photographe" class="pf-section pf-book application-screen">
       <div class="pf-book-copy"><h2>Devenir photographe</h2><p>Présentez votre travail à Kentra Pix. Le propriétaire examine votre candidature et vous contacte.</p></div>
@@ -125,5 +129,6 @@
   <script src="/js/public-links.js" defer></script>
   <script type="module" src="/js/reservation.js"></script>
 <a class="public-mobile-whatsapp" href="https://wa.me/50935022418" target="_blank" rel="noopener noreferrer" aria-label="Contacter KentraPix sur WhatsApp"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 11.5a9 9 0 0 1-13.4 7.9L3 21l1.6-4.6A9 9 0 1 1 21 11.5Z"/><path d="M8 7.5c0 4 4.5 8 8 8l1-2.5-2.5-1-1 1a9 9 0 0 1-3-3l1-1L10 6.5Z"/></svg><span>WhatsApp</span></a>
+  <script type="module" src="/js/public-install.js"></script>
 </body>
 </html>

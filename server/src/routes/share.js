@@ -1,3 +1,4 @@
+import { subscriptionAllows } from '../lib/public-tracking.js';
 import { Router } from 'express';
 import archiver from 'archiver';
 import jwt from 'jsonwebtoken';
@@ -26,7 +27,7 @@ const token = z.string().regex(/^[A-Za-z0-9_-]{12,32}$/, 'Lien invalide.');
 async function findShare(rawToken) {
   const [link] = await query(
     `SELECT l.*, e.name AS event_name, e.type, e.event_date, e.location, e.selection_mode, e.music_key, e.allow_download AS event_download, e.unlock_limit, e.unlock_numbers,
-       COALESCE(s.sender_name, s.name) AS studio
+       COALESCE(s.sender_name, s.name) AS studio, ${subscriptionAllows('e.created_by')} AS subscription_active
      FROM share_links l
      JOIN events e ON e.id = l.event_id AND (e.client_id = l.user_id OR EXISTS (SELECT 1 FROM event_clients ec WHERE ec.event_id = e.id AND ec.client_id = l.user_id))
      JOIN users u ON u.id = l.user_id AND u.active = 1
@@ -35,6 +36,7 @@ async function findShare(rawToken) {
     [token.parse(rawToken)],
   );
   if (!link || !(await getPermissions()).sharing) throw httpError(404, 'Ce lien n’existe pas ou n’est plus disponible.');
+  if (!link.subscription_active) throw httpError(403, 'Acces en pause. Contactez votre photographe pour renouveler son abonnement.');
   // Galerie de sélection : un lien créé par le client lui-même (ancien ou non) ne donne plus accès ; seuls ceux du studio fonctionnent.
   if (link.selection_mode && !link.created_by) throw httpError(404, 'Ce lien n’existe pas ou n’est plus disponible.');
   return link;

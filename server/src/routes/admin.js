@@ -1,4 +1,10 @@
+import { verifyBackup } from '../lib/backup.js';
+import { sendAccountActivation } from '../lib/activation.js';
+import { requireRecentAuth } from '../middleware/recent-auth.js';
 import { publicServices, bookingStaff, publicPhotographers } from '../lib/public-services.js';
+import { adminPartners } from './partners.js';
+import { adminEditorial } from './editorial.js';
+import { staffCommunity } from './community.js';
 import { subscriptionAllows } from '../lib/public-tracking.js';
 import { Router } from 'express';
 import crypto from 'node:crypto';
@@ -56,9 +62,16 @@ router.use(requireStudio);
 router.use(async (req, _res, next) => {
   if (req.user.role !== 'admin') return next();
   const [access] = await query(`SELECT ${subscriptionAllows('u.id')} AS portfolio, ${subscriptionAllows('u.id', true)} AS studio,
-    u.subscription_exempt, u.subscription_suspended FROM users u WHERE u.id = ?`, [req.user.id]);
+    u.subscription_exempt, u.subscription_suspended,
+    s.plan, s.period, s.expires_at,
+    CEIL(EXTRACT(EPOCH FROM (s.expires_at - CURRENT_TIMESTAMP)) / 86400)::int AS days_left,
+    (SELECT COUNT(*) FROM photographer_subscriptions pending WHERE pending.email = lower(u.email) AND pending.activated_at IS NULL) AS pending_payments
+    FROM users u LEFT JOIN LATERAL (SELECT plan, period, expires_at FROM photographer_subscriptions
+      WHERE staff_id = u.id AND activated_at IS NOT NULL ORDER BY activated_at DESC, id DESC LIMIT 1) s ON TRUE WHERE u.id = ?`, [req.user.id]);
   req.subscriptionAccess = access;
+  if (access?.expires_at) access.expires_at = toIso(access.expires_at);
   if (req.path === '/bootstrap') return next();
+  if (/^\/community(?:\/|$)/.test(req.path) && access?.portfolio) return next();
   const portfolio = /^\/portfolio(?:\/|$)/.test(req.path);
   if (portfolio && req.method === 'GET') return next();
   if (!access?.[portfolio ? 'portfolio' : 'studio']) throw httpError(403,
@@ -68,6 +81,12 @@ router.use(async (req, _res, next) => {
 // Administration : factures, paiements, rappels (billing.js).
 router.use(billingRouter);
 router.use('/booking', staffBooking);
+router.use('/community', staffCommunity);
+router.use((req, res, next) => {
+  const sensitive = /^(?:\/backups(?:\/restore)?$|\/booking-operations\/payment$|\/subscriptions\/[^/]+\/(?:activate|access)$|\/subscriptions\/access\/|\/settings\/email|\/team(?:\/|$)|\/permissions$)/.test(req.path);
+  if (req.user.role === 'owner' && sensitive && !['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return requireRecentAuth(req, res, next);
+  next();
+});
 router.use('/portfolio', staffPortfolio);
 // Visites du site public : réservé au propriétaire.
 router.get('/visits', requireOwner, async (req, res) => { res.set('Cache-Control', 'no-store').json(await visitStats()); });
@@ -1310,6 +1329,8 @@ router.put('/permissions', requireOwner, async (req, res) => {
 
 export default router;
 
+router.use('/partners', requirePlatformOwner, adminPartners);
+router.use('/editorial', requirePlatformOwner, adminEditorial);
 router.get('/public-services', requirePlatformOwner, async (_req, res) => {
   const [settings, staff, selected] = await Promise.all([publicServices(), bookingStaff(), publicPhotographers({ enforceSubscription: false })]);
   res.json({ portfolioEnabled: settings.portfolio_enabled, staff: staff.map(({ id, name, portfolio_photo_limit }) => ({ id, name, portfolioPhotoLimit: portfolio_photo_limit })), selected: selected.map(({ id }) => id), teamSelected: staff.filter(({ id }) => settings.team_staff.includes(id)).map(({ id }) => id) });
@@ -1394,7 +1415,7 @@ router.put('/team/applications/:id/approve', requirePlatformOwner, async (req, r
       throw httpError(409, 'Ce compte existe déjà. Activez-le comme photographe dans Équipe avant d’approuver sa candidature.');
     }
     const staffId = existing?.id || crypto.randomUUID();
-    const password = existing ? null : crypto.randomBytes(16).toString('base64url');
+    const password = existing ? null : crypto.randomBytes(32).toString('base64url');
     if (!existing) {
       await conn.execute(`INSERT INTO users (id, role, created_by, name, email, phone, password_hash, must_change_password, access_code)
         VALUES (?, 'admin', ?, ?, ?, ?, ?, 1, ?)`,
@@ -1409,8 +1430,7 @@ router.put('/team/applications/:id/approve', requirePlatformOwner, async (req, r
   });
   let invitation = null;
   if (result.password) {
-    invitation = await mailTo(req, { id: result.staffId, email: result.email },
-      adminInviteEmail({ name: result.name, email: result.email, password: result.password }), { kind: 'admin_invite' });
+    invitation = await sendAccountActivation({ id: result.staffId, email: result.email, name: result.name });
   }
   audit(req, 'photographer.application_approved', { entity: 'user', entityId: result.staffId });
   res.json({ staffId: result.staffId, invitation });
@@ -1428,7 +1448,13 @@ router.get('/subscriptions', requirePlatformOwner, async (_req, res) => {
     FROM users u LEFT JOIN LATERAL (SELECT * FROM photographer_subscriptions WHERE staff_id = u.id
       AND activated_at IS NOT NULL ORDER BY activated_at DESC, id DESC LIMIT 1) s ON TRUE
     WHERE u.role = 'admin' AND u.active = 1 ORDER BY u.name, u.id`);
-  res.set('Cache-Control', 'no-store').json({ subscriptions, photographers });
+  const reminders = await query(`SELECT r.subscription_id, r.phase, r.status, r.attempts, r.last_error, r.sent_at, r.next_attempt_at, s.email
+    FROM subscription_reminders r JOIN photographer_subscriptions s ON s.id = r.subscription_id
+    ORDER BY r.next_attempt_at DESC LIMIT 100`);
+  res.set('Cache-Control', 'no-store').json({
+    subscriptions: subscriptions.map(row => ({ ...row, activated_at: toIso(row.activated_at), expires_at: toIso(row.expires_at) })),
+    photographers: photographers.map(row => ({ ...row, activated_at: toIso(row.activated_at), expires_at: toIso(row.expires_at) })), reminders,
+  });
 });
 
 router.put('/subscriptions/access/:id', requirePlatformOwner, async (req, res) => {
@@ -1446,14 +1472,42 @@ router.put('/subscriptions/:id/activate', requirePlatformOwner, async (req, res)
     const [[row]] = await conn.execute('SELECT * FROM photographer_subscriptions WHERE id = ? FOR UPDATE', [id]);
     if (!row) throw httpError(404, 'Abonnement introuvable.');
     if (row.activated_at) return row;
-    const [[staff]] = await conn.execute("SELECT id FROM users WHERE lower(email) = ? AND active = 1 AND role IN ('owner','admin') FOR UPDATE", [row.email]);
-    if (!staff) throw httpError(409, 'Créez ou approuvez d’abord le compte photographe associé à cet e-mail.');
+    // Serialize first activation for the same email across concurrent payments.
+    await conn.execute('SELECT pg_advisory_xact_lock(hashtext(?))', [row.email.toLowerCase()]);
+    const [[existing]] = await conn.execute('SELECT id, role, active, name FROM users WHERE lower(email) = ? FOR UPDATE', [row.email.toLowerCase()]);
+    if (existing && (!existing.active || !STAFF_ROLES.includes(existing.role))) throw httpError(409, 'Cet e-mail appartient deja a un autre compte.');
+    const staff = existing || { id: crypto.randomUUID(), name: row.email.split('@')[0] };
+    const password = existing ? null : crypto.randomBytes(32).toString('base64url');
+    if (!existing) {
+      await conn.execute(`INSERT INTO users (id, role, created_by, name, email, password_hash, must_change_password, access_code)
+        VALUES (?, 'admin', ?, ?, ?, ?, 1, ?)`,
+        [staff.id, req.user.id, staff.name, row.email.toLowerCase(), await hashPassword(password), await freshCode()]);
+      await conn.execute('INSERT INTO photographer_profiles (staff_id) VALUES (?) ON CONFLICT DO NOTHING', [staff.id]);
+      await conn.execute(`UPDATE site_public_services SET team_staff = team_staff || jsonb_build_array(?::varchar),
+        booking_staff = booking_staff || jsonb_build_array(?::varchar) WHERE id = 1`, [staff.id, staff.id]);
+    }
     const [[updated]] = await conn.execute(`UPDATE photographer_subscriptions SET staff_id = ?, activated_at = CURRENT_TIMESTAMP,
       expires_at = GREATEST(CURRENT_TIMESTAMP, COALESCE((SELECT MAX(expires_at) FROM photographer_subscriptions WHERE staff_id = ? AND plan = ?), CURRENT_TIMESTAMP))
       + CASE WHEN period = 'year' THEN INTERVAL '1 year' ELSE INTERVAL '1 month' END
       WHERE id = ? RETURNING id, plan, period, expires_at`, [staff.id, staff.id, row.plan, id]);
-    return updated;
+    return { ...updated, invitationUser: password ? { id: staff.id, name: staff.name, email: row.email, password } : null };
   });
+  let invitation = null;
+  if (subscription.invitationUser) {
+    const user = subscription.invitationUser;
+    invitation = await sendAccountActivation(user);
+  }
   audit(req, 'subscription.activate', { entity: 'subscription', entityId: id });
-  res.json({ id: subscription.id, plan: subscription.plan, expiresAt: subscription.expires_at });
+  res.json({ id: subscription.id, plan: subscription.plan, expiresAt: subscription.expires_at, invitation });
+});
+
+router.post('/team/:id/activation', requirePlatformOwner, async (req, res) => {
+  const [user] = await query("SELECT id, name, email FROM users WHERE id = ? AND active = 1 AND role = 'admin' AND must_change_password = 1", [uuid.parse(req.params.id)]);
+  if (!user) throw httpError(404, 'Compte en attente introuvable.');
+  res.json({ invitation: await sendAccountActivation(user) });
+});
+
+router.post('/backups/verify', requirePlatformOwner, async (req, res) => {
+  const { key } = z.object({ key: z.string().max(200) }).strict().parse(req.body);
+  res.json(await verifyBackup(key));
 });

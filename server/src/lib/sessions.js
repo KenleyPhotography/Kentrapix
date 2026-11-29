@@ -20,6 +20,7 @@ export function maskIp(ip = '') {
 
 // Sessions valides gardées 30 s en mémoire : évite une requête de plus à chaque appel (la révocation l'efface aussitôt).
 const alive = new Map();
+export const invalidateSessionCache = () => alive.clear();
 export const forgetSession = (sid) => alive.delete(sid);
 
 /** La session existe-t-elle et n'est-elle pas révoquée ? Met à jour « dernière activité » (au plus toutes les 5 min). */

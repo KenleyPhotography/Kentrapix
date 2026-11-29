@@ -1,3 +1,4 @@
+import { subscriptionAllows } from '../lib/public-tracking.js';
 import { Router } from 'express';
 import crypto from 'node:crypto';
 import archiver from 'archiver';
@@ -38,7 +39,7 @@ router.use('/reviews', clientReviews);
 router.use('/invoices', clientInvoices);
 
 // Une galerie expirée disparaît de l'espace du client (le studio la garde).
-const VISIBLE = `${CLIENT_HAS()} AND e.published = 1 AND e.archived = 0 AND ${NOT_EXPIRED}`;
+const VISIBLE = `${subscriptionAllows('e.created_by')} AND ${CLIENT_HAS()} AND e.published = 1 AND e.archived = 0 AND ${NOT_EXPIRED}`;
 const DOWNLOAD_LINK_MINUTES = 10;
 
 /** Tout ce dont l'espace client a besoin, en un seul appel. */
@@ -52,7 +53,7 @@ router.get('/bootstrap', async (req, res) => {
  */
 async function photographersOf(clientId) {
   return query(
-    `SELECT s.*, (SELECT COUNT(*) FROM events e2
+    `SELECT s.*, ${subscriptionAllows('s.id')} AS subscription_active, (SELECT COUNT(*) FROM events e2
        WHERE e2.created_by = s.id AND e2.published = 1 AND e2.archived = 0 AND ${CLIENT_HAS('e2')}) AS galleries
      FROM (
        SELECT staff_id AS sid, created_at AS since FROM client_photographers WHERE client_id = ?
@@ -136,6 +137,7 @@ export async function clientBootstrap(id, onlyBy = null) {
     : {};
   return {
     photographers: photographers.map(mapPhotographer),
+    pausedPhotographers: photographers.filter(person => !person.subscription_active).map(mapPhotographer),
     events: events.map((e) => {
       const m = mapEvent(e);
       // Pas de couverture choisie : la première photo ouverte au client sert de couverture (jamais une photo verrouillée).

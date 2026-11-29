@@ -1,6 +1,8 @@
 .git
 .deploy-checkout
 .deploy-source
+.tmp-*
+**/storage-qa
 **/.db-backups
 .github
 .wrangler

@@ -1,3 +1,4 @@
+import { bookingProgress } from './booking-progress.js';
 // Rendez-vous : le client choisit un jour et une heure ; le photographe confirme, bloque des jours et règle ses horaires.
 import { api, escape, hello } from './service.js';
 import { icon } from './icons.js';
@@ -40,6 +41,8 @@ export async function bindClientBooking({ toast }) {
   const open = data.photographers.filter((p) => p.open);
   const now = new Date(`${data.today}T12:00:00Z`);
   const st = { staffId: open[0]?.id || null, year: now.getUTCFullYear(), month: now.getUTCMonth(), days: {}, day: null, slot: null, loading: false };
+  let followup = null;
+  const contactHtml = () => followup ? `<section class="settings bill-block" role="status"><h2>${icon('check')} Votre demande de date est enregistrée</h2><p>Contactez ${escape(followup.name)} pour préciser les détails de votre séance.</p><div class="row">${followup.whatsapp ? `<a class="btn primary" href="${escape(followup.whatsapp)}" target="_blank" rel="noopener noreferrer">${icon('chat')} Contacter sur WhatsApp</a>` : ''}${followup.email ? `<a class="btn" href="${escape(followup.email)}">${icon('mail')} Envoyer un e-mail</a>` : ''}${!followup.whatsapp && !followup.email ? '<p class="small">Votre photographe a été prévenu. Sa réponse apparaîtra dans vos rendez-vous.</p>' : ''}</div></section>` : '';
 
   const load = async () => {
     if (!st.staffId) return;
@@ -51,7 +54,7 @@ export async function bindClientBooking({ toast }) {
   const mine = () => {
     const list = data.bookings.filter((b) => b.day >= data.today || b.status === 'pending');
     if (!list.length) return '';
-    return `<section class="settings bill-block"><h2>Mes rendez-vous</h2><ul class="rem-list">${list.map((b) => `<li class="rem-row"><span class="rem-ico">${icon('events')}</span><div><strong style="text-transform:capitalize">${escape(fday(b.day))}</strong><span>${escape(b.start)} – ${escape(b.end)}${b.sessionType ? ` · ${escape(b.sessionType)}` : ''} · ${escape(b.staff?.name || '')}${b.reply ? ` · « ${escape(b.reply)} »` : ''}</span>${b.originalDay ? `<span>${b.status === 'proposed' ? 'Vous aviez demandé' : 'Reporté · date d’origine'} : ${escape(fday(b.originalDay))}${b.originalStart ? `, ${escape(b.originalStart)}` : ''}</span>` : ''}</div><div class="actions">${pill(b.status)}${b.status === 'proposed' ? `<button type="button" class="btn sm primary" data-bk-yes="${b.id}">Accepter</button><button type="button" class="btn sm" data-bk-no="${b.id}">Refuser</button>` : ''}${['pending', 'confirmed'].includes(b.status) ? `<button type="button" class="btn sm" data-bk-cancel="${b.id}">Annuler</button>` : ''}</div></li>`).join('')}</ul></section>`;
+    return `<section class="settings bill-block"><h2>Mes rendez-vous</h2><ul class="rem-list">${list.map((b) => `<li class="rem-row"><span class="rem-ico">${icon('events')}</span><div><strong style="text-transform:capitalize">${escape(fday(b.day))}</strong><span>${escape(b.start)} – ${escape(b.end)}${b.sessionType ? ` · ${escape(b.sessionType)}` : ''} · ${escape(b.staff?.name || '')}${b.reply ? ` · « ${escape(b.reply)} »` : ''}</span>${b.originalDay ? `<span>${b.status === 'proposed' ? 'Vous aviez demandé' : 'Reporté · date d’origine'} : ${escape(fday(b.originalDay))}${b.originalStart ? `, ${escape(b.originalStart)}` : ''}</span>` : ''}${bookingProgress(b)}</div><div class="actions">${pill(b.status)}${b.status === 'proposed' ? `<button type="button" class="btn sm primary" data-bk-yes="${b.id}">Accepter</button><button type="button" class="btn sm" data-bk-no="${b.id}">Refuser</button>` : ''}${['pending', 'confirmed'].includes(b.status) ? `<button type="button" class="btn sm" data-bk-cancel="${b.id}">Annuler</button>` : ''}</div></li>`).join('')}</ul></section>`;
   };
 
   const draw = () => {
@@ -60,7 +63,7 @@ export async function bindClientBooking({ toast }) {
       return;
     }
     if (!open.length) {
-      root.innerHTML = `${mine()}<div class="empty">${icon('events')}<h2>Les réservations ne sont pas encore ouvertes</h2><p class="small">Votre photographe n’a pas encore ouvert de créneaux. Revenez bientôt ou écrivez-lui directement.</p></div>`;
+      root.innerHTML = `${contactHtml()}${mine()}<div class="empty">${icon('events')}<h2>Les réservations ne sont pas encore ouvertes</h2><p class="small">Votre photographe n’a pas encore ouvert de créneaux. Revenez bientôt ou écrivez-lui directement.</p></div>`;
       wire(); return;
     }
     const p = open.find((x) => x.id === st.staffId) || open[0];
@@ -72,7 +75,7 @@ export async function bindClientBooking({ toast }) {
       return `<button type="button" class="bk-cell ${free ? 'is-free' : ''} ${st.day === c.day ? 'is-picked' : ''} ${c.day === data.today ? 'is-today' : ''}" ${free ? `data-bk-day="${c.day}"` : 'disabled'} ${free ? `aria-label="${escape(fday(c.day))}, ${free.length} créneaux"` : ''}>${c.n}</button>`;
     }).join('');
     const slots = st.day ? (st.days[st.day] || []) : [];
-    root.innerHTML = `${mine()}
+    root.innerHTML = `${contactHtml()}${mine()}
       <section class="settings bill-block bk-book">
         <h2>Réserver une séance</h2>
         ${open.length > 1 ? `<label>Photographe<select id="bk-staff">${open.map((x) => `<option value="${x.id}" ${x.id === p.id ? 'selected' : ''}>${escape(x.name)}</option>`).join('')}</select></label>` : `<p class="small">${icon('camera')} ${escape(p.name)} · séance de ${Math.round(p.durationMin / 60 * 10) / 10} h</p>`}
@@ -109,6 +112,7 @@ export async function bindClientBooking({ toast }) {
       const v = Object.fromEntries(new FormData(e.target)); const btn = e.target.querySelector('.btn.primary'); btn.disabled = true;
       try {
         const r = await api('/api/client/booking', { method: 'POST', body: { staffId: st.staffId, day: st.day, start: st.slot, sessionType: v.sessionType || '', note: v.note || '' } });
+        followup = r.contact || null;
         toast(r.booking.status === 'confirmed' ? 'Rendez-vous confirmé !' : 'Demande envoyée : votre photographe va la confirmer.');
         st.day = null; st.slot = null; data = await api('/api/client/booking'); await load();
       } catch (err) { toast(err.message); btn.disabled = false; await load(); }
@@ -155,7 +159,7 @@ export async function bindAdminBooking({ toast, modal, clients, requestsOnly = f
     if (!list.length) return '';
     const open = list.filter((r) => r.status === 'pending');
     const label = { accepted: 'Acceptée', declined: 'Refusée', cancelled: 'Annulée' };
-    return `<section class="settings bill-block"><h2>Demandes de réservation ${open.length ? `<span class="count-pill">${open.length}</span>` : ''}</h2><ul class="rem-list">${list.map((r) => `<li class="rem-row ${r.status === 'pending' ? 'is-late' : ''}"><span class="rem-ico">${icon(r.status === 'pending' ? 'bell' : 'check')}</span><div><strong>${escape(r.name)}</strong><span>${escape(r.sessionType || 'Séance')}${r.location ? ` · lieu : ${escape(r.location)}` : ''}${r.date ? ` · souhaitée le ${escape(r.date)}${r.time ? ` à ${escape(r.time)}` : ''}` : ''}</span><span>${escape(r.phone || '')}${r.email ? ` · ${escape(r.email)}` : ' · pas d’e-mail'}</span>${r.message ? `<span>« ${escape(r.message)} »</span>` : ''}</div><div class="actions">${r.status === 'pending' ? `<button type="button" class="btn sm primary" data-req-ok="${r.id}">Accepter</button><button type="button" class="btn sm" data-req-no="${r.id}">Refuser</button>${waBtn(r.phone, `${hello()} ${firstName(r.name)}, à propos de votre demande de séance${r.date ? ` du ${fday(r.date)}${r.time ? ` à ${r.time}` : ''}` : ''}.`)}` : `<span class="pill">${label[r.status]}</span>${r.status === 'accepted' ? `<button type="button" class="btn sm" data-req-cancel="${r.id}">Annuler</button>` : ''}`}</div></li>`).join('')}</ul><p class="small">Quand vous acceptez ou refusez, la personne est prévenue par e-mail (si elle en a donné un) ou par WhatsApp.</p></section>`;
+    return `<section class="settings bill-block"><h2>Demandes de réservation ${open.length ? `<span class="count-pill">${open.length}</span>` : ''}</h2><ul class="rem-list">${list.map((r) => `<li class="rem-row ${r.status === 'pending' ? 'is-late' : ''}"><span class="rem-ico">${icon(r.status === 'pending' ? 'bell' : 'check')}</span><div><strong>${escape(r.name)}</strong><span>${escape(r.sessionType || 'Séance')}${r.location ? ` · lieu : ${escape(r.location)}` : ''}${r.date ? ` · souhaitée le ${escape(r.date)}${r.time ? ` à ${escape(r.time)}` : ''}` : ''}</span><span>${escape(r.phone || '')}${r.email ? ` · ${escape(r.email)}` : ' · pas d’e-mail'}</span>${r.message ? `<span>« ${escape(r.message)} »</span>` : ''}</div><div class="actions">${r.status === 'pending' ? `<button type="button" class="btn sm primary" data-req-ok="${r.id}">Accepter</button><button type="button" class="btn sm" data-req-no="${r.id}">Refuser</button>${waBtn(r.phone, `${hello()} ${firstName(r.name)}, à propos de votre demande de séance${r.date ? ` du ${fday(r.date)}${r.time ? ` à ${r.time}` : ''}` : ''}.`)}` : `<span class="pill">${label[r.status]}</span>${r.status === 'accepted' && !r.sessionCompleted ? `<button class="btn sm" type="button" data-progress-kind="request" data-progress-id="${r.id}" data-progress-stage="session">Séance réalisée</button>` : ''}${r.status === 'accepted' && r.sessionCompleted && !r.delivered ? `<button class="btn sm" type="button" data-progress-kind="request" data-progress-id="${r.id}" data-progress-stage="delivered">Photos livrées</button>` : ''}${r.status === 'accepted' ? `<button type="button" class="btn sm" data-req-cancel="${r.id}">Annuler</button>` : ''}`}</div></li>`).join('')}</ul><p class="small">Quand vous acceptez ou refusez, la personne est prévenue par e-mail (si elle en a donné un) ou par WhatsApp.</p></section>`;
   };
 
   const calendarHtml = () => {
@@ -175,7 +179,7 @@ export async function bindAdminBooking({ toast, modal, clients, requestsOnly = f
       <p class="small bk-legend"><span class="bk-dot has"></span> rendez-vous <span class="bk-dot blk"></span> jour bloqué</p>
       ${sel ? `<div class="bk-slots"><strong style="text-transform:capitalize">${escape(fday(sel))}</strong>
         ${dayReqs.length ? `<ul class="rem-list">${dayReqs.map((r) => `<li class="rem-row ${r.status === 'pending' ? 'is-late' : ''}"><span class="rem-ico">${icon('calendar')}</span><div><strong>${escape(r.name)} · demande du portfolio</strong><span>${escape(r.sessionType || 'Séance')}${r.time ? ` · ${escape(r.time)}` : ''}${r.phone ? ` · ${escape(r.phone)}` : ''}</span></div><div class="actions"><span class="pill">${r.status === 'pending' ? 'À traiter' : 'Acceptée'}</span>${waBtn(r.phone, `${hello()} ${firstName(r.name)}, à propos de votre demande de séance du ${fday(sel)}.`)}</div></li>`).join('')}</ul>` : ''}
-        ${dayList.length ? `<ul class="rem-list">${dayList.map((b) => `<li class="rem-row"><span class="rem-ico">${icon('clock')}</span><div><strong>${escape(b.start)} – ${escape(b.end)} · ${escape(b.client.name)}</strong><span>${escape(b.sessionType || '')}${b.client.whatsapp ? ` · ${escape(b.client.whatsapp)}` : ''}${b.client.guest ? ' · sans compte' : ''}${b.location ? ` · Lieu : ${escape(b.location)}` : ''}${b.contractSigned ? ' · contrat signé' : ''}</span>${b.originalDay ? `<span>Reporté · date d’origine : ${escape(fday(b.originalDay))}${b.originalStart ? ` à ${escape(b.originalStart)}` : ''}</span>` : ''}${b.status === 'confirmed' ? `<span>${b.delivered ? 'Photos remises' : b.deliveryDate ? `Remise des photos : ${escape(fday(b.deliveryDate))}` : 'Remise des photos : date à fixer'}</span>` : ''}</div><div class="actions">${pill(b.status)}${b.status === 'confirmed' ? `<button type="button" class="btn sm" data-bka-deliv="${b.id}">Remise</button>` : ''}<button type="button" class="btn sm" data-bka-move="${b.id}">Reporter</button>${waBtn(b.client.whatsapp, `${hello()} ${firstName(b.client.name)}, rappel de votre rendez-vous le ${fday(b.day)} à ${b.start}. À bientôt !`, 'Rappeler par WhatsApp')}<button type="button" class="btn sm" data-bka-cancel="${b.id}">Annuler</button></div></li>`).join('')}</ul>` : (dayReqs.length ? '' : '<p class="small">Aucun rendez-vous ce jour-là.</p>')}
+        ${dayList.length ? `<ul class="rem-list">${dayList.map((b) => `<li class="rem-row"><span class="rem-ico">${icon('clock')}</span><div><strong>${escape(b.start)} – ${escape(b.end)} · ${escape(b.client.name)}</strong><span>${escape(b.sessionType || '')}${b.client.whatsapp ? ` · ${escape(b.client.whatsapp)}` : ''}${b.client.guest ? ' · sans compte' : ''}${b.location ? ` · Lieu : ${escape(b.location)}` : ''}${b.contractSigned ? ' · contrat signé' : ''}</span>${b.originalDay ? `<span>Reporté · date d’origine : ${escape(fday(b.originalDay))}${b.originalStart ? ` à ${escape(b.originalStart)}` : ''}</span>` : ''}${b.status === 'confirmed' ? `<span>${b.delivered ? 'Photos remises' : b.deliveryDate ? `Remise des photos : ${escape(fday(b.deliveryDate))}` : 'Remise des photos : date à fixer'}</span>` : ''}</div><div class="actions">${pill(b.status)}${b.status === 'confirmed' && !b.sessionCompleted ? `<button class="btn sm" type="button" data-progress-kind="booking" data-progress-id="${b.id}" data-progress-stage="session">Séance réalisée</button>` : ''}${b.status === 'confirmed' && b.sessionCompleted && !b.delivered ? `<button class="btn sm" type="button" data-progress-kind="booking" data-progress-id="${b.id}" data-progress-stage="delivered">Photos livrées</button>` : ''}${b.status === 'confirmed' ? `<button type="button" class="btn sm" data-bka-deliv="${b.id}">Remise</button>` : ''}<button type="button" class="btn sm" data-bka-move="${b.id}">Reporter</button>${waBtn(b.client.whatsapp, `${hello()} ${firstName(b.client.name)}, rappel de votre rendez-vous le ${fday(b.day)} à ${b.start}. À bientôt !`, 'Rappeler par WhatsApp')}<button type="button" class="btn sm" data-bka-cancel="${b.id}">Annuler</button></div></li>`).join('')}</ul>` : (dayReqs.length ? '' : '<p class="small">Aucun rendez-vous ce jour-là.</p>')}
         <div class="row"><button type="button" class="btn sm" data-bka-toggle="${sel}">${d.blocked.includes(sel) ? 'Débloquer ce jour' : 'Bloquer ce jour'}</button><button type="button" class="btn sm" data-bka-add="${sel}">${icon('plus')} Ajouter un rendez-vous</button></div></div>` : '<p class="small">Touchez un jour pour le bloquer ou voir ses rendez-vous.</p>'}
       </section>`;
   };
@@ -193,10 +197,31 @@ export async function bindAdminBooking({ toast, modal, clients, requestsOnly = f
         <button class="btn primary">${icon('check')} Enregistrer</button></form></section>`;
   };
 
+  const availabilityHtml = () => `<section class="settings availability-panel">
+    <span class="availability-symbol ${d.settings.enabled ? 'is-available' : ''}">${icon('camera')}</span>
+    <div><h2>${d.settings.enabled ? 'Je suis disponible' : 'Je suis indisponible'}</h2><p class="small">${d.settings.enabled ? 'Les clients peuvent choisir un créneau dans votre calendrier.' : 'Les nouvelles réservations sont en pause. Vos rendez-vous existants sont conservés.'}</p></div>
+    <button type="button" class="btn ${d.settings.enabled ? '' : 'primary'}" data-availability aria-pressed="${d.settings.enabled}">${d.settings.enabled ? 'Me rendre indisponible' : 'Me rendre disponible'}</button>
+  </section>`;
+
   const draw = () => {
     root.innerHTML = requestsOnly
       ? (requestsHtml() + pendingHtml() || '<div class="empty"><h2>Aucune demande</h2><p>Les demandes de réservation reçues apparaîtront ici.</p></div>')
-      : `<button type="button" class="btn primary" data-bka-add>Ajouter un rendez-vous</button>${requestsHtml()}${pendingHtml()}${deliveriesHtml()}${calendarHtml()}${settingsHtml()}`;
+      : `${availabilityHtml()}<button type="button" class="btn primary" data-bka-add>Ajouter un rendez-vous</button>${requestsHtml()}${pendingHtml()}${deliveriesHtml()}${calendarHtml()}${settingsHtml()}`;
+    root.querySelectorAll('[data-progress-id]').forEach(button => button.onclick = guard(async () => {
+      button.disabled = true;
+      try { await api('/api/admin/booking/progress/' + button.dataset.progressKind + '/' + button.dataset.progressId, { method: 'PATCH', body: { stage: button.dataset.progressStage } }); await reload(); toast('Suivi de la séance mis à jour.'); }
+      finally { button.disabled = false; }
+    }));
+    root.querySelector('[data-availability]')?.addEventListener('click', async event => {
+      const button = event.currentTarget;
+      button.disabled = true;
+      try {
+        const result = await api('/api/admin/booking/availability', { method: 'PUT', body: { available: !d.settings.enabled } });
+        d.settings = result.settings;
+        toast(result.available ? 'Vous êtes maintenant disponible.' : 'Les nouvelles réservations sont en pause.');
+        draw();
+      } catch (error) { toast(error.message); button.disabled = false; }
+    });
     root.querySelector('[data-bk-prev]')?.addEventListener('click', () => { st.month -= 1; if (st.month < 0) { st.month = 11; st.year -= 1; } draw(); });
     root.querySelector('[data-bk-next]')?.addEventListener('click', () => { st.month += 1; if (st.month > 11) { st.month = 0; st.year += 1; } draw(); });
     root.querySelectorAll('[data-bka-day]').forEach((b) => b.addEventListener('click', () => { st.day = b.dataset.bkaDay; draw(); }));

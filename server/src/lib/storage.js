@@ -172,13 +172,16 @@ function signedGet(key, filename) {
  * `filename` : téléchargement sous ce nom au lieu d'un affichage.
  */
 export async function sendPrivate(res, key, filename = null) {
+  res.set('Cache-Control', 'private, no-store');
+  if (filename) res.attachment(filename);
   if (isRemote) {
-    res.set('Cache-Control', 'private, max-age=900');
-    return res.redirect(302, await signedGet(key, filename));
+    const stream = await readStream(key);
+    if (!filename) res.type(path.extname(key));
+    stream.on('error', error => res.destroy(error));
+    return stream.pipe(res);
   }
-  if (filename) return res.download(resolveKey(key), filename);
-  res.set('Cache-Control', 'private, max-age=3600');
-  res.sendFile(resolveKey(key));
+  if (filename) return res.download(resolveKey(key), filename, { cacheControl: false });
+  res.sendFile(resolveKey(key), { cacheControl: false, lastModified: false });
 }
 
 /**

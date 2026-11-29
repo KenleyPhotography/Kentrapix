@@ -1,5 +1,7 @@
 import { subscriptionAllows } from '../lib/public-tracking.js';
-import { mapSettings, nextPublicSlot } from '../lib/booking.js';
+import { publicPartners } from './partners.js';
+import { publicEditorial } from './editorial.js';
+import { mapSettings } from '../lib/booking.js';
 import { publicServices, publicPhotographers } from '../lib/public-services.js';
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
@@ -127,6 +129,8 @@ staffPortfolio.delete('/:id', async (req, res) => {
 
 // ---------- Public ----------
 export const publicPortfolio = Router();
+publicPortfolio.use('/partners', publicPartners);
+publicPortfolio.use('/editorial', publicEditorial);
 
 // Photos ajoutées depuis le studio (le portfolio les affiche avec celles de kenleyelysee.com).
 publicPortfolio.get('/portfolio', async (req, res) => {
@@ -218,13 +222,9 @@ publicPortfolio.get('/photographers', async (req, res) => {
     return {
       id: profile.id, name: profile.name, bio: profile.bio, location: profile.location,
       specialties: [...new Set(profile.booking_settings ? settings.sessionTypes : photos.map(photo => photo.category))],
-      nextSlot: !id && bookable ? await nextPublicSlot(profile.id, settings).catch(error => {
-        console.error('Disponibilités publiques :', error.message);
-        return null;
-      }) : null,
       logo: profile.logo_key ? `/api/public/photographers/${profile.id}/logo` : null,
       ...(id ? { fullName: profile.full_name, phone: profile.phone, email: profile.email, instagram: profile.instagram, website: profile.website, portfolioUrl: profile.portfolio_url, facebook: profile.facebook || '', otherLinks: profile.other_links || [], packages: profile.packages || [] } : {}),
-      bookable, photos,
+      bookable, available: settings.enabled, photos,
     };
   }));
   res.set('Cache-Control', 'no-store').json({ photographers });

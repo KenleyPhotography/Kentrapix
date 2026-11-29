@@ -41,6 +41,9 @@ export function errorHandler(err, req, res, next) {
     message = err.code === 'LIMIT_FILE_SIZE'
       ? `Fichier trop volumineux (maximum ${config.maxUploadMb} Mo).`
       : 'Envoi de fichier invalide.';
+  } else if (err.code === '23P01' || err.code === '23505' && err.constraint === 'uq_bookings_slot') {
+    status = 409;
+    message = 'Ce créneau vient d’être pris ou bloqué. Choisissez une autre date.';
   } else if (err.code === '23505') { // doublon (contrainte UNIQUE)
     status = 409;
     message = 'Cette adresse e-mail est déjà utilisée.';
@@ -57,6 +60,8 @@ export function errorHandler(err, req, res, next) {
   res.status(status).json({
     error: message,
     ...(err.locked ? { locked: true } : {}),
+    ...(err.reauthRequired ? { reauthRequired: true } : {}),
+    ...(err.securitySetupRequired ? { securitySetupRequired: true } : {}),
     // Détail exploitable par la page : compte déjà existant qu'on peut rattacher au lieu d'en créer un.
     ...(err.existing ? { existing: err.existing } : {}),
   });

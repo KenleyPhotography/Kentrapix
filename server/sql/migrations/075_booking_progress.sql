@@ -1,0 +1,3 @@
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS session_completed_at TIMESTAMPTZ;
+ALTER TABLE portfolio_requests ADD COLUMN IF NOT EXISTS session_completed_at TIMESTAMPTZ,
+  ADD COLUMN IF NOT EXISTS delivered_at TIMESTAMPTZ;

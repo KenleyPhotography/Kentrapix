@@ -1,4 +1,5 @@
 import { config } from '../config.js';
+import { bookingContact } from '../lib/booking-contact.js';
 import { trackingLink, subscriptionAllows } from '../lib/public-tracking.js';
 import { Router } from 'express';
 import crypto from 'node:crypto';
@@ -30,6 +31,30 @@ const fire = (promise) => promise.catch((err) => console.error('E-mail rendez-vo
 // ====================================================================================================
 export const staffBooking = Router();
 
+staffBooking.put('/availability', async (req, res) => {
+  const { available } = z.object({ available: z.boolean() }).strict().parse(req.body);
+  await query(`INSERT INTO booking_settings (staff_id, enabled) VALUES (?, ?)
+    ON CONFLICT (staff_id) DO UPDATE SET enabled = EXCLUDED.enabled, updated_at = CURRENT_TIMESTAMP`,
+    [req.user.id, available ? 1 : 0]);
+  res.json({ available, settings: await settingsOf(req.user.id) });
+});
+
+staffBooking.patch('/progress/:kind/:id', async (req, res) => {
+  const kind = z.enum(['booking', 'request']).parse(req.params.kind);
+  const { stage } = z.object({ stage: z.enum(['session', 'delivered']) }).strict().parse(req.body);
+  const table = kind === 'booking' ? 'bookings' : 'portfolio_requests';
+  const dayColumn = kind === 'booking' ? 'day' : 'wished_date';
+  const state = kind === 'booking' ? 'confirmed' : 'accepted';
+  const column = stage === 'session' ? 'session_completed_at' : 'delivered_at';
+  const rows = await query(`UPDATE ${table} SET ${column} = COALESCE(${column}, CURRENT_TIMESTAMP)
+    WHERE id = ? AND staff_id = ? AND status = ? AND ${dayColumn} <= ?
+      ${stage === 'delivered' ? 'AND session_completed_at IS NOT NULL' : ''} RETURNING id`,
+    [uuid.parse(req.params.id), req.user.id, state, studioToday()]);
+  if (!rows.length) throw httpError(409, 'Vérifiez la confirmation, la date et la réalisation de la séance avant cette étape.');
+  audit(req, 'booking.progress', { entity: table, entityId: req.params.id, details: { stage } });
+  res.json({ ok: true });
+});
+
 const settingsSchema = z.object({
   enabled: z.boolean(),
   days: z.array(z.number().int().min(0).max(6)).max(7),
@@ -49,7 +74,7 @@ staffBooking.get('/', async (req, res) => {
     query('SELECT day FROM booking_blocked_days WHERE staff_id = ? AND day >= ? ORDER BY day', [req.user.id, today]),
     query(`${BOOKING_SELECT} WHERE b.staff_id = ? AND (b.day >= ? OR (b.status = 'confirmed' AND b.delivery_date IS NOT NULL AND b.delivered_at IS NULL)) ORDER BY b.day, b.start_time`, [req.user.id, addDays(today, -30)]),
     // Demandes du portfolio public (visiteurs sans compte) ; vide si la migration n'est pas encore appliquée.
-    query(`SELECT id, name, email, phone, session_type, location, wished_date, wished_time, message, status, reply, created_at FROM portfolio_requests
+    query(`SELECT id, name, email, phone, session_type, location, wished_date, wished_time, message, status, reply, created_at, session_completed_at, delivered_at FROM portfolio_requests
            WHERE staff_id = ? AND (status = 'pending' OR created_at > CURRENT_TIMESTAMP - INTERVAL '30 days') ORDER BY created_at DESC LIMIT 50`, [req.user.id]).catch(() => []),
     // Séances dont le contrat est déjà signé : on le dit avant de reporter (le contrat reste valable).
     query("SELECT booking_id FROM contracts WHERE staff_id = ? AND status = 'signed' AND booking_id IS NOT NULL", [req.user.id]).catch(() => []),
@@ -57,7 +82,7 @@ staffBooking.get('/', async (req, res) => {
   const signed = new Set(signedContracts.map((c) => c.booking_id));
   res.json({
     today, settings, blocked: blocked.map((b) => String(b.day).slice(0, 10)), bookings: rows.map(mapBooking).map((b) => ({ ...b, contractSigned: signed.has(b.id) })),
-    requests: requests.map((r) => ({ id: r.id, name: r.name, email: r.email, phone: r.phone, sessionType: r.session_type, location: r.location || '', date: r.wished_date, time: r.wished_time || '', message: r.message, status: r.status, reply: r.reply, createdAt: r.created_at })),
+    requests: requests.map((r) => ({ id: r.id, name: r.name, email: r.email, phone: r.phone, sessionType: r.session_type, location: r.location || '', date: r.wished_date, time: r.wished_time || '', message: r.message, status: r.status, reply: r.reply, createdAt: r.created_at, sessionCompleted: !!r.session_completed_at, delivered: !!r.delivered_at })),
   });
 });
 
@@ -346,6 +371,7 @@ export function clientBooking({ photographersOf }) {
     const taken = await query("SELECT start_time, duration_min FROM bookings WHERE staff_id = ? AND day = ? AND status IN ('pending', 'confirmed', 'proposed')", [staff.id, data.day]);
     if (!slotsForDay(settings, data.day, { blocked: !!blocked, taken }).includes(data.start)) throw httpError(409, 'Ce créneau n’est plus disponible. Choisissez-en un autre.');
     if (settings.sessionTypes.length && data.sessionType && !settings.sessionTypes.includes(data.sessionType)) throw httpError(400, 'Type de séance invalide.');
+    const contact = await bookingContact(staff, { date: data.day, time: data.start, name: req.user.name, sessionType: data.sessionType });
     const id = crypto.randomUUID();
     const status = settings.autoConfirm ? 'confirmed' : 'pending';
     try {
@@ -367,7 +393,7 @@ export function clientBooking({ photographersOf }) {
       }));
     }
     audit(req, 'booking.request', { entity: 'booking', entityId: id });
-    res.status(201).json({ booking });
+    res.status(201).json({ booking, contact });
   });
 
   // Le client répond à une autre date proposée : accepter (confirmé) ou refuser (annulé).

@@ -1,39 +1,31 @@
-Déploiement Cloudflare Worker KentraPix
-=======================================
+﻿KentraPix sur Cloudflare Containers
+==================================
 
-Le Worker sert les fichiers statiques de dist/ et l'API du serveur Express.
-Le build est configuré dans wrangler.toml.
+wrangler.toml utilise deploy/cloudflare/container-worker.js : Express et Sharp
+fonctionnent dans Cloudflare Containers. Aucun appel a Render dans cette entree.
+L'ancien deploy/cloudflare/worker.js n'est plus utilise par le deploy principal.
 
-Préserver les comptes et les photos existants
----------------------------------------------
-- Garder la même base Supabase et créer Hyperdrive vers cette base. Ne pas initialiser
-  une nouvelle base et ne pas modifier les lignes ni les identifiants des photos.
-- Configurer sur le Worker le même JWT_SECRET que la production actuelle pour ne pas
-  invalider les sessions existantes.
-- Réutiliser le même bucket et les mêmes paramètres B2/R2 (B2_KEY_ID,
-  B2_APPLICATION_KEY, B2_BUCKET et B2_ENDPOINT). Les clés originals/, previews/,
-  thumbs/ et watermarks/ doivent rester inchangées.
-- Exécuter server/scripts/cloudflare-pgcrypto.sql dans le SQL Editor Supabase. Cela
-  permet au Worker gratuit de vérifier les hash bcrypt déjà enregistrés sans les
-  remplacer.
+Prerequis : Wrangler recent, Docker actif et compte Cloudflare avec Containers.
+Secrets du Worker kentrapix-containers-staging (nom historique) :
+DATABASE_URL, JWT_SECRET, CLOUDFLARE_PROXY_SECRET,
+S3_ENDPOINT, S3_BUCKET, S3_KEY_ID, S3_SECRET.
+Les equivalents B2_* du stockage sont aussi acceptes.
+Conserver la base Supabase, JWT_SECRET et le bucket existants pour garder les
+comptes et les photos. Ne pas initialiser une nouvelle base.
+Reprendre egalement les variables mail/push necessaires.
+APP_URL est conserve dans les secrets existants, avec le domaine public comme valeur par defaut. KEEP_ALIVE est desactive dans le container.
+Le secret proxy doit etre fort et ne doit jamais etre expose au frontend.
 
-Images et watermark
--------------------
-Les objets restent privés dans le bucket existant. Le Worker les lit uniquement après
-les contrôles d'accès, puis utilise le binding Images pour les transformations et les
-watermarks. Sharp reste disponible pour le serveur Node local; sur Workers Free, les
-opérations d'image passent par le binding Images car Sharp/libvips natif ne s'exécute
-pas dans cet environnement. Le plan Images gratuit inclut jusqu'à 5 000 transformations
-uniques par mois; les transformations ne signifient pas que les originaux sont déplacés
-vers Cloudflare Images.
+Depuis la racine :
+  npm run build
+  npx wrangler deploy --config wrangler.toml
 
-Build et déploiement
---------------------
-Depuis la racine du dépôt :
-     npm ci --prefix server
-     npm run build
-     npx wrangler deploy
+Docker installe les dependances backend pendant le build.
+Le domaine public transmis par le Worker est reconnu seulement quand le secret
+proxy est valide, sans faire confiance aux simples en-tetes X-Forwarded-Host.
 
-Configurer d'abord le binding Hyperdrive HYPERDRIVE et les secrets du Worker. Garder
-Render actif jusqu'à ce que le login d'un compte existant, la galerie privée, la
-sélection des photos et le watermark soient vérifiés en production.
+Verifier /api/health, la connexion avec un compte existant, une galerie privee,
+le telechargement et l'envoi de photos apres publication.
+Ensuite supprimer le service Render dans son tableau de bord pour l'arreter.
+La publication Cloudflare ne supprime pas le service Render automatiquement.
+wrangler.containers.toml reste une configuration distincte de staging.

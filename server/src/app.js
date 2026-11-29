@@ -1,3 +1,4 @@
+import { clientSubscriptionGate } from './middleware/subscription.js';
 import express from 'express';
 import path from 'node:path';
 import fs from 'node:fs';
@@ -73,6 +74,10 @@ export function createApp() {
   app.use(express.json({ limit: '200kb' }));
   app.use(cookieParser());
   app.use(loadUser);
+  app.use((req, res, next) => {
+    if (/^\/(?:api\/(?:auth|admin|client)(?:\/|$)|media(?:\/|$))/.test(req.path)) res.set('Cache-Control', 'private, no-store');
+    next();
+  });
   // Plafonds généraux de l'API (par compte quand on est connecté, sinon par connexion internet).
   app.use('/api', apiGuestLimiter, apiUserLimiter, guestWriteLimiter);
 
@@ -95,7 +100,7 @@ export function createApp() {
 
   app.use('/api/auth', authRoutes);
   app.use('/api/push', pushRoutes); // notifications sur téléphone (abonnement des appareils)
-  app.use('/api/client', clientRoutes);
+  app.use('/api/client', clientSubscriptionGate, clientRoutes);
   app.use('/api/admin', adminRoutes);
   app.use('/api/invoice', publicLinkLimiter, invoiceApi); // page publique d'une facture (lien secret)
   app.use('/api/public', publicPortfolio);
@@ -104,7 +109,7 @@ export function createApp() {
   app.use('/api/share', shareApi); // lien de partage famille (sans compte)
   app.use('/api', apiNotFound);
   app.use('/media/share', shareMediaLimiter, shareMedia);
-  app.use('/media', mediaRoutes);
+  app.use('/media', clientSubscriptionGate, mediaRoutes);
   app.use(pageRoutes);
   app.use((req, res) => res.status(404).sendFile(path.join(frontendRoot, '404.html')));
   app.use(errorHandler);

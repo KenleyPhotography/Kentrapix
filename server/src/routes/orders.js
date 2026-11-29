@@ -1,3 +1,4 @@
+import { subscriptionAllows } from '../lib/public-tracking.js';
 import { Router } from 'express';
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
@@ -261,12 +262,12 @@ export function clientOrders({ photographersOf, visiblePhotos }) {
   const router = Router();
 
   router.get('/', async (req, res) => {
-    const staff = await photographersOf(req.user.id);
+    const staff = (await photographersOf(req.user.id)).filter(person => person.subscription_active !== false);
     const ids = staff.map((s) => s.id);
     const products = ids.length
       ? await query(`SELECT * FROM print_products WHERE active = 1 AND staff_id IN (${ids.map(() => '?').join(', ')}) ORDER BY position, created_at`, ids)
       : [];
-    const rows = await query(`${ORDER_SELECT} WHERE o.client_id = ? ORDER BY o.created_at DESC LIMIT 100`, [req.user.id]);
+    const rows = await query(`${ORDER_SELECT} WHERE o.client_id = ? AND ${subscriptionAllows('o.staff_id')} ORDER BY o.created_at DESC LIMIT 100`, [req.user.id]);
     res.json({
       photographers: staff.map((s) => ({ id: s.id, name: studioName(s), products: products.filter((p) => p.staff_id === s.id).map(mapProduct) })),
       orders: await mapOrders(rows),

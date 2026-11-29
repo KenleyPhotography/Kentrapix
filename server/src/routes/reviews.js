@@ -1,4 +1,5 @@
 import { trackingToken, trackingLink, subscriptionPrices } from '../lib/public-tracking.js';
+import { bookingContact } from '../lib/booking-contact.js';
 import multer from 'multer';
 import sharp from 'sharp';
 import { isRemote, putFile, removeKeys } from '../lib/storage.js';
@@ -14,7 +15,7 @@ import rateLimit from 'express-rate-limit';
 import { pushLater } from '../lib/push.js';
 import { sendMail } from '../lib/mailer.js';
 import { inquiryEmail, messageEmail } from '../lib/emails.js';
-import { needsPlace, settingsOf, slotConflict, studioToday } from '../lib/booking.js';
+import { needsPlace, settingsOf, slotConflict, studioToday, studioTime } from '../lib/booking.js';
 
 // Avis des clients après livraison : 1 à 5 étoiles + commentaire, un par galerie (modifiable).
 // Le photographe décide de montrer ou non un avis sur la page de connexion.
@@ -271,14 +272,12 @@ publicApi.post('/inquiry', inquiryLimiter, async (req, res) => {
     const parsed = new Date(d.date + 'T12:00:00Z');
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d.date) || !Number.isFinite(+parsed) || parsed.toISOString().slice(0, 10) !== d.date || d.date < today) throw httpError(400, 'Choisissez une date à venir.');
     if (!d.time) throw httpError(400, 'Choisissez aussi une heure.');
+    if (d.date === today && d.time <= studioTime()) throw httpError(400, 'Cette heure est déjà passée. Choisissez un créneau à venir.');
     const c = await slotConflict(o.id, d.date, d.time);
     if (c) return res.status(409).json({ error: 'Cette date et cette heure sont déjà prises. Choisissez un autre moment.', ...c });
   }
-  const [settings] = await query('SELECT booking_payment FROM site_public_services WHERE id = 1');
-  const methods = settings.booking_payment;
-  const payment = methods.amount && (methods.moncash || methods.natcash)
-    ? { ...methods, code: 'KP-' + crypto.randomBytes(8).toString('hex').toUpperCase() }
-    : null;
+  const payment = null; // Reservations never collect platform payments.
+  const contact = await bookingContact(o, d);
   const token = trackingToken();
   await query(
     'INSERT INTO portfolio_requests (id, staff_id, name, email, phone, session_type, location, wished_date, wished_time, message, payment_code, payment_amount, tracking_token) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
@@ -287,7 +286,7 @@ publicApi.post('/inquiry', inquiryLimiter, async (req, res) => {
   pushLater(o.id, { title: 'Nouvelle demande de séance', body: `${d.name}${d.sessionType ? ` · ${d.sessionType}` : ''}`, url: '/admin', tag: `inquiry-${Date.now()}` });
   sendMail({ to: o.email, userId: o.id, kind: 'inquiry', replyTo: d.email || undefined, ...inquiryEmail({ staffName: o.name, ...d }) })
     .catch((err) => console.error('E-mail demande portfolio :', err.message));
-  res.set('Cache-Control', 'no-store').status(201).json({ ok: true, payment, tracking: trackingLink('reservation', token) });
+  res.set('Cache-Control', 'no-store').status(201).json({ ok: true, payment, contact, tracking: trackingLink('reservation', token) });
 });
 
 const tokenSchema = z.string().regex(/^[a-f0-9]{64}$/);
@@ -295,7 +294,7 @@ const trackingSchema = z.object({ kind: z.enum(['reservation', 'candidature', 'a
 publicApi.post('/tracking', async (req, res) => {
   const { kind, token } = trackingSchema.parse(req.body);
   const sql = {
-    reservation: 'SELECT status, wished_date, wished_time, proposed_date, proposed_time FROM portfolio_requests WHERE tracking_token = ?',
+    reservation: 'SELECT status, wished_date, wished_time, proposed_date, proposed_time, session_completed_at, delivered_at FROM portfolio_requests WHERE tracking_token = ?',
     candidature: "SELECT CASE WHEN approved_staff_id IS NOT NULL THEN 'approved' WHEN reviewed_at IS NOT NULL THEN 'reviewed' ELSE 'pending' END AS status FROM photographer_applications WHERE tracking_token = ?",
     abonnement: `SELECT s.plan, s.period, s.amount, s.expires_at, CASE
       WHEN u.subscription_suspended THEN 'suspended' WHEN s.activated_at IS NULL THEN 'pending'

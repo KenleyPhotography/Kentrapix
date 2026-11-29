@@ -1,3 +1,4 @@
+import { subscriptionAllows } from '../lib/public-tracking.js';
 import { Router } from 'express';
 import crypto from 'node:crypto';
 import { z } from 'zod';
@@ -266,6 +267,12 @@ billingRouter.delete('/reminders/:id', async (req, res) => {
 
 // ---------- Page publique d'une facture (lien secret envoyé au client, sans connexion) ----------
 export const invoiceApi = Router();
+invoiceApi.use('/:token', async (req, res, next) => {
+  const token = z.string().regex(/^[A-Za-z0-9_-]{12,32}$/).parse(req.params.token);
+  const [row] = await query(`SELECT i.staff_id, ${subscriptionAllows('i.staff_id')} AS active FROM invoices i WHERE i.public_token = ?`, [token]);
+  if (row && !row.active && req.user?.id !== row.staff_id) throw httpError(403, 'Ce service est en pause. Contactez votre photographe.');
+  next();
+});
 
 invoiceApi.get('/:token', async (req, res) => {
   const token = z.string().regex(/^[A-Za-z0-9_-]{12,32}$/, 'Lien invalide.').parse(req.params.token);
@@ -308,7 +315,7 @@ export const payInfo = (s) => ({
 });
 
 clientInvoices.get('/', async (req, res) => {
-  const rows = await query(`${INVOICE_SELECT} WHERE i.client_id = ? AND i.cancelled = 0 ORDER BY i.issued_at DESC, i.created_at DESC`, [req.user.id]);
+  const rows = await query(`${INVOICE_SELECT} WHERE i.client_id = ? AND ${subscriptionAllows('i.staff_id')} AND i.cancelled = 0 ORDER BY i.issued_at DESC, i.created_at DESC`, [req.user.id]);
   const payments = rows.length
     ? await query(`SELECT * FROM payments WHERE invoice_id IN (${rows.map(() => '?').join(', ')}) ORDER BY paid_at, created_at`, rows.map((r) => r.id))
     : [];

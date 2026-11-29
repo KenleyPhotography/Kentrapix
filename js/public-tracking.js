@@ -1,3 +1,4 @@
+import { bookingProgress } from './booking-progress.js';
 const box = document.getElementById('tracking');
 const [kind, token] = location.hash.slice(1).split('/');
 const labels = { pending: 'En attente', accepted: 'Acceptée', declined: 'Refusée', cancelled: 'Annulée', reviewed: 'En cours d’examen', approved: 'Approuvée', active: 'Actif', expired: 'Expiré', expiring: 'Expire bientôt', suspended: 'Suspendu' };
@@ -25,6 +26,11 @@ async function load() {
   try {
     const record = await post('/api/public/tracking', { kind, token });
     append('h2', record.proposed_date ? 'Autre créneau proposé' : labels[record.status] || record.status);
+    if (kind === 'reservation') {
+      const progress = document.createElement('div');
+      progress.innerHTML = bookingProgress({ status: record.status, sessionCompleted: !!record.session_completed_at, delivered: !!record.delivered_at });
+      box.append(progress);
+    }
     append('p', 'Référence : ' + token.slice(-10).toUpperCase());
     if (record.plan) append('p', `Kentra Pix ${record.plan === 'studio' ? 'Studio' : 'Portfolio'} · ${record.amount} GDS · ${record.period === 'year' ? 'Annuel' : 'Mensuel'}`);
     if (record.expires_at) append('p', 'Échéance : ' + record.expires_at.slice(0, 10));

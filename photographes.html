@@ -1,40 +1,67 @@
 <!doctype html>
 <html lang="fr">
+
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Découvrez les photographes de Kentra Pix, explorez leurs portfolios et choisissez un créneau pour votre séance.">
+  <meta name="description"
+    content="Découvrez les photographes de Kentra Pix, explorez leurs portfolios et contactez votre photographe.">
   <title>Photographes — Kentra Pix</title>
   <link rel="icon" href="/logo/kentrapix-icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/css/portfolio.css">
   <link rel="stylesheet" href="/css/photographes.css">
-  <link rel="stylesheet" href="https://fontlibrary.org/face/glacial-indifference" media="screen">
   <link rel="stylesheet" href="/css/public-refresh.css">
+  <link rel="stylesheet" href="/css/public-editorial.css">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#1265d8">
+  <link rel="apple-touch-icon" href="/logo/apple-touch-icon.png">
+  <link rel="stylesheet" href="/css/public-install.css">
+  <link rel="stylesheet" href="/css/design-system.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap">
 </head>
+
 <body class="public-site">
   <header class="top">
-    <a class="public-nav-logo" href="/photographes" aria-label="KentraPix, accueil"><img src="/logo/kentrapix-icon.svg" width="36" height="36" alt=""></a>
-    <button class="nav-toggle" type="button" aria-label="Ouvrir ou fermer la navigation" aria-controls="site-nav" aria-expanded="false"><span aria-hidden="true">☰</span></button>
-    <nav id="site-nav" aria-label="Navigation"><a href="/photographes#annuaire">Trouver un photographe</a><a href="/tarifs">Tarifs</a></nav>
+    <a class="public-nav-logo" href="/photographes" aria-label="KentraPix, accueil"><img src="/logo/kentrapix-icon.svg"
+        width="36" height="36" alt=""></a>
+    <button class="nav-toggle" type="button" aria-label="Ouvrir ou fermer la navigation" aria-controls="site-nav"
+      aria-expanded="false"><span aria-hidden="true">☰</span></button>
+    <nav id="site-nav" aria-label="Navigation"><a href="/photographes#annuaire">Photographes</a><a
+        href="/photographes#journal">Le journal</a><a href="/photographes#a-propos">À propos</a><a
+        href="https://chat.whatsapp.com/CbVOx78brFwCzzuZl2AyRS?s=cl&p=a&iam=2" target="_blank"
+        rel="noopener noreferrer" id="nav-communaute" class="nav-communaute-link" title="Rejoindre notre communauté WhatsApp">Communauté</a><a
+        href="/photographes#contact">Contact</a><a href="/tarifs">Tarifs</a></nav>
   </header>
   <main>
     <section class="hero" id="intro">
+      <div class="hero-art">
+        <img src="/img/equipe-kentra.png" alt="L’équipe Kentra Pix avec un appareil photo et des ordinateurs portables"
+          fetchpriority="high" width="700" height="600">
+        <span class="hero-stamp">Un regard.<br>Une rencontre.<br>Un souvenir.</span>
+      </div>
       <div class="hero-copy">
         <p class="public-eyebrow">Photographes en Haïti</p>
         <h1>Le bon regard pour <em>vos plus beaux moments.</em></h1>
-        <p>Découvrez les photographes de Kentra Pix en Haïti, réservez une séance et retrouvez vos photos dans votre galerie privée.</p>
-        <div class="hero-actions"><a class="primary" href="#annuaire">Trouver mon photographe</a><a class="hero-login" href="/login">Connexion</a></div>
+        <p>Découvrez les photographes de Kentra Pix en Haïti, réservez une séance et retrouvez vos photos dans votre
+          galerie privée.</p>
+        <div class="hero-actions"><a class="primary" href="#annuaire">Trouver mon photographe</a><a class="hero-login"
+            href="/login">Connexion</a></div>
         <p class="public-hero-note">Votre séance, votre photographe, vos souvenirs.</p>
       </div>
-      <img src="/img/equipe-kentra.png" alt="L’équipe Kentra avec un appareil photo et des ordinateurs portables" fetchpriority="high">
     </section>
+    <div class="editorial-ribbon" aria-label="L’univers KentraPix"><span>Des regards singuliers.</span><span
+        aria-hidden="true">✦</span><span>Des histoires à garder.</span><a href="#journal">Explorez le journal <span
+          aria-hidden="true"></span></a></div>
     <section id="annuaire" class="directory" aria-labelledby="directory-title">
       <p class="public-eyebrow">Un regard qui vous ressemble</p>
       <h2 id="directory-title">Trouver votre photographe</h2>
-      <p class="public-section-lead">Explorez les profils et choisissez le photographe qui donnera vie à votre projet.</p>
+      <p class="public-section-lead">Explorez les profils et choisissez le photographe qui donnera vie à votre projet.
+      </p>
       <div class="directory-filters" id="directory-filters">
         <label id="search-label">Rechercher un nom ou une ville <input type="search" id="search"></label>
-        <label>Type de séance <select id="specialty-filter"><option value="">Tous les services</option></select></label>
+        <label>Type de séance <select id="specialty-filter">
+            <option value="">Tous les services</option>
+          </select></label>
       </div>
       <p id="status" role="status">Chargement…</p>
       <div class="cards" id="profiles"></div>
@@ -45,7 +72,8 @@
       <p class="public-section-lead">Un aperçu des dernières photos publiées dans nos portfolios.</p>
       <p id="featured-status" role="status">Chargement des photos…</p>
       <div class="public-featured-grid" id="featured-photos"></div>
-      <a class="outline public-section-link" id="latest-portfolio" href="/photographes#annuaire" hidden>Découvrir le portfolio</a>
+      <a class="outline public-section-link" id="latest-portfolio" href="/photographes#annuaire" hidden>Découvrir le
+        portfolio</a>
     </section>
     <section class="directory public-testimonials" id="temoignages" aria-labelledby="testimonials-title">
       <p class="public-eyebrow">Leurs mots, leurs souvenirs</p>
@@ -55,19 +83,155 @@
     </section>
     <section id="how-it-works" class="directory how-it-works">
       <h2>Comment ça marche ?</h2>
-      <ol><li>Choisissez un photographe</li><li>Demandez une date</li><li>Recevez sa réponse par e-mail ou WhatsApp</li></ol>
+      <ol>
+        <li>Choisissez un photographe</li>
+        <li>Demandez une date</li>
+        <li>Recevez sa réponse par e-mail ou WhatsApp</li>
+      </ol>
     </section>
 
 
     <section class="directory public-photographer-payment" aria-labelledby="photographer-payment-title">
       <p class="public-eyebrow">Espace photographes</p>
       <h2 id="photographer-payment-title">Votre abonnement, en toute simplicité.</h2>
-      <p class="public-section-lead">Activez ou renouvelez votre forfait pour un mois ou un an. Les moyens de paiement disponibles et le numéro à utiliser sont indiqués dans le formulaire.</p>
+      <p class="public-section-lead">Activez ou renouvelez votre forfait pour un mois ou un an. Les moyens de paiement
+        disponibles et le numéro à utiliser sont indiqués dans le formulaire.</p>
       <a class="primary public-section-link" href="/tarifs#souscrire">Payer ou renouveler</a>
     </section>
-<section class="team-banner" aria-labelledby="team-banner-title">
-      <div><h2 id="team-banner-title">Devenez photographe<br>sur Kentra Pix</h2><p>Présentez votre travail et rejoignez notre équipe de photographes.</p></div>
-      <a href="/reservation#devenir-photographe" data-open-application>Présenter ma candidature <span aria-hidden="true">↗</span></a>
+    <section class="team-banner" aria-labelledby="team-banner-title">
+      <div>
+        <h2 id="team-banner-title">Devenez photographe<br>sur Kentra Pix</h2>
+        <p>Présentez votre travail et rejoignez notre équipe de photographes.</p>
+      </div>
+      <a href="/reservation#devenir-photographe" data-open-application>Présenter ma candidature <span
+          aria-hidden="true"></span></a>
+    </section>
+    <section class="directory editorial-about" id="a-propos" aria-labelledby="about-title">
+      <div class="about-art"><img src="/img/equipe-kentra.png" alt="L’équipe KentraPix, entre photographie et création"
+          loading="lazy" width="700" height="600"><span class="about-stamp">Un regard.<br>Une rencontre.<br>Un
+          souvenir.</span></div>
+      <div class="about-copy">
+        <p class="public-eyebrow">À propos de KentraPix</p>
+        <h2 id="about-title">Les souvenirs passent. Les images restent.</h2>
+        <p id="about-text">KentraPix rapproche les photographes et celles et ceux qui veulent garder une trace de leurs
+          plus beaux moments. Explorez les portfolios, trouvez votre photographe en Haïti et retrouvez vos souvenirs
+          dans votre galerie privée.</p>
+        <div class="about-highlights">
+          <div class="about-highlight-item">
+            <span class="highlight-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg>
+            </span>
+            <div><strong>Galeries privées sécurisées</strong><small>Vos photos en haute définition, protégées et accessibles partout.</small></div>
+          </div>
+          <div class="about-highlight-item">
+            <span class="highlight-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M9 3L7.17 5H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2h-3.17L15 3H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.65 0-3 1.35-3 3s1.35 3 3 3 3-1.35 3-3-1.35-3-3-3z"/></svg>
+            </span>
+            <div><strong>Photographes en Haïti</strong><small>Des talents vérifiés pour mariages, portraits, événements et studio.</small></div>
+          </div>
+          <div class="about-highlight-item">
+            <span class="highlight-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-2 12H6v-2h12v2zm0-3H6V9h12v2zm0-3H6V6h12v2z"/></svg>
+            </span>
+            <div><strong>Réservation directe</strong><small>Échangez sans intermédiaire, réservez facilement sur WhatsApp.</small></div>
+          </div>
+        </div>
+        <a class="editorial-text-link" href="#annuaire">Rencontrer les photographes <span
+            aria-hidden="true"></span></a>
+      </div>
+    </section>
+    <section class="directory editorial-journal" id="journal" aria-labelledby="journal-title">
+      <div class="editorial-section-head">
+        <div>
+          <p class="public-eyebrow">Le journal KentraPix</p>
+          <h2 id="journal-title">L’image a aussi<br>ses histoires.</h2>
+        </div>
+        <p>Conseils, inspirations et coulisses.<br>Un autre regard sur la photographie.</p>
+      </div>
+      <div class="journal-tools">
+        <div id="journal-filters" class="journal-filters" role="group" aria-label="Catégories du blog"></div><label
+          class="journal-search">Rechercher un article<input type="search" id="journal-search"
+            placeholder="Un sujet, une envie…"></label>
+      </div>
+      <p id="journal-status" role="status">Chargement du journal…</p>
+      <div class="journal-grid" id="journal-posts"></div><button class="outline journal-more" id="journal-more"
+        type="button" hidden>Voir plus d’articles</button>
+    </section>
+    <section class="editorial-community" id="communaute" aria-labelledby="community-title">
+      <div>
+        <p class="public-eyebrow">La photo nous rassemble</p>
+        <h2 id="community-title">Rejoignez notre<br><em>communauté.</em></h2>
+        <p id="community-text">Un espace pour celles et ceux qui aiment la photographie. Découvrez les coulisses,
+          échangez et gardez le lien avec KentraPix.</p>
+        <div class="community-perks">
+          <span class="community-pill">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M4 4h3l2-2h6l2 2h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6c0-1.1.9-2 2-2zm8 3a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 2a3 3 0 1 1 0 6 3 3 0 0 1 0-6z"/></svg>
+            Coulisses &amp; Shootings
+          </span>
+          <span class="community-pill">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z"/></svg>
+            Conseils &amp; Astuces
+          </span>
+          <span class="community-pill">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M16 11c1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 3-1.34 3-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+            Réseau de Passionnés
+          </span>
+          <span class="community-pill">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 2l2.4 7.2h7.6l-6 4.8 2.4 7.2-6.4-4.8-6.4 4.8 2.4-7.2-6-4.8h7.6z"/></svg>
+            Exclusivités KentraPix
+          </span>
+        </div>
+        <a class="community-join" id="community-join"
+          href="https://chat.whatsapp.com/CbVOx78brFwCzzuZl2AyRS?s=cl&p=a&iam=2" target="_blank"
+          rel="noopener noreferrer" title="Rejoindre notre communauté officielle sur WhatsApp">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
+            <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2zm5.78 14.07c-.24.68-1.39 1.3-1.92 1.38-.5.08-1.14.11-3.66-.93-2.68-1.11-4.38-3.83-4.51-4.01-.13-.18-1.08-1.44-1.08-2.75 0-1.31.69-1.95.93-2.22.25-.26.54-.33.72-.33.18 0 .36 0 .52.01.17.01.4.06.62.53.24.52.81 1.97.88 2.12.07.15.12.33.02.53-.1.2-.15.32-.3.49-.15.18-.32.4-.45.54-.15.15-.31.31-.13.62.18.31.8 1.32 1.72 2.14 1.18 1.05 2.18 1.38 2.49 1.53.31.15.49.13.67-.08.18-.21.78-.91.99-1.22.21-.31.42-.26.7-.16.28.1 1.79.84 2.1 1 .31.15.52.23.6.36.07.13.07.76-.17 1.44z"/>
+          </svg>
+          <span>Rejoindre la communauté WhatsApp <span aria-hidden="true"></span></span>
+        </a>
+      </div>
+      <div class="community-art" aria-hidden="true">
+        <span class="community-orbit"></span>
+        <span class="community-word">Créer.<br>Partager.<br><em>Se retrouver.</em></span>
+        <span class="community-star">✳</span>
+      </div>
+    </section>
+    <section class="directory editorial-contact" id="contact" aria-labelledby="contact-title">
+      <div>
+        <p class="public-eyebrow">On en parle ?</p>
+        <h2 id="contact-title">Une idée, une question ?<br>Faisons le premier pas.</h2>
+        <p>Un projet photo, une collaboration ou une question sur KentraPix : choisissez comment nous joindre.</p>
+        <div class="contact-badges">
+          <span class="contact-badge-pill">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M11 21h-1l1-7H7.5c-.88 0-.33-.75-.31-.78C8.48 10.94 10.42 7.54 13 3h1l-1 7h3.5c.49 0 .56.33.47.51l-6 10.49z"/></svg>
+            Réponse rapide garantie
+          </span>
+          <span class="contact-badge-pill">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>
+            Port-au-Prince &amp; tout Haïti
+          </span>
+        </div>
+      </div>
+      <div class="contact-options">
+        <a href="https://wa.me/50935022418" id="contact-whatsapp" target="_blank" rel="noopener noreferrer">
+          <span class="contact-option-main">
+            <span class="contact-icon contact-icon-wa" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2zm5.78 14.07c-.24.68-1.39 1.3-1.92 1.38-.5.08-1.14.11-3.66-.93-2.68-1.11-4.38-3.83-4.51-4.01-.13-.18-1.08-1.44-1.08-2.75 0-1.31.69-1.95.93-2.22.25-.26.54-.33.72-.33.18 0 .36 0 .52.01.17.01.4.06.62.53.24.52.81 1.97.88 2.12.07.15.12.33.02.53-.1.2-.15.32-.3.49-.15.18-.32.4-.45.54-.15.15-.31.31-.13.62.18.31.8 1.32 1.72 2.14 1.18 1.05 2.18 1.38 2.49 1.53.31.15.49.13.67-.08.18-.21.78-.91.99-1.22.21-.31.42-.26.7-.16.28.1 1.79.84 2.1 1 .31.15.52.23.6.36.07.13.07.76-.17 1.44z"/></svg>
+            </span>
+            <span>Discuter sur WhatsApp<small>Écrivez-nous directement</small></span>
+          </span>
+          <span aria-hidden="true"></span>
+        </a>
+        <a href="mailto:kentrapix@gmail.com" id="contact-email">
+          <span class="contact-option-main">
+            <span class="contact-icon contact-icon-mail" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+            </span>
+            <span>Un mot par e-mail<small>kentrapix@gmail.com</small></span>
+          </span>
+          <span aria-hidden="true"></span>
+        </a>
+      </div>
     </section>
     <section id="partenaires" class="directory partner-section" aria-labelledby="partners-title">
       <h2 id="partners-title">Nos partenaires</h2>
@@ -76,31 +240,91 @@
     </section>
   </main>
   <dialog id="application-dialog" class="booking-screen reservation-page" aria-labelledby="application-title">
-    <header class="booking-screen-bar"><strong id="application-title">Devenir photographe</strong><form method="dialog"><button class="outline">Fermer ×</button></form></header>
+    <header class="booking-screen-bar"><strong id="application-title">Devenir photographe</strong>
+      <form method="dialog"><button class="outline">Fermer ×</button></form>
+    </header>
     <div class="booking-screen-content" id="application-content"></div>
   </dialog>
-  <footer class="site-footer">
-    <div class="footer-content">
-      <div><a class="public-footer-logo" href="/photographes" aria-label="KentraPix"><img src="/logo/kentrapix-icon.svg" alt="" width="48" height="48" loading="lazy"><span>Kentra<b>Pix</b></span></a><p>Photographes, réservations et galeries privées en Haïti.</p></div>
-      <nav aria-label="Liens utiles"><strong>Explorer</strong><a href="/photographes#annuaire">Photographes</a><a href="/reservation#devenir-photographe" data-open-application>Devenir photographe</a><a href="/login">Espace client</a></nav>
-      <div><strong>Contact</strong><a href="https://wa.me/50935022418">WhatsApp · +509 3502-2418</a><a href="mailto:kentrapix@gmail.com">kentrapix@gmail.com</a></div>
+  <footer class="site-footer editorial-footer">
+    <div class="editorial-footer-brand">
+      <a class="public-footer-logo" href="/photographes" aria-label="KentraPix, accueil"><img
+          src="/logo/kentrapix-icon.svg" alt="" width="36" height="36"><span>Kentra<b>Pix</b></span></a>
+      <p class="footer-tagline">Vos plus beaux souvenirs, capturés et préservés pour toujours.</p>
     </div>
-    <div class="footer-bottom"><span>© Kentra Pix</span><a href="/conditions">Conditions d’utilisation</a></div>
+    <nav class="footer-nav" aria-label="Liens du pied de page">
+      <a href="/photographes#annuaire">Photographes</a>
+      <a href="#journal">Le journal</a>
+      <a href="#a-propos">À propos</a>
+      <a href="https://chat.whatsapp.com/CbVOx78brFwCzzuZl2AyRS?s=cl&p=a&iam=2" target="_blank" rel="noopener noreferrer" id="footer-communaute" title="Rejoindre notre communauté WhatsApp">Communauté</a>
+      <a href="#contact">Contact</a>
+      <a href="/tarifs">Tarifs</a>
+      <a href="/conditions">Conditions</a>
+    </nav>
+    <div class="footer-socials" id="footer-socials" aria-label="Réseaux sociaux"></div>
+    <div class="footer-bottom">
+      <small>© <span id="footer-year">2026</span> KentraPix · Fait avec passion en Haïti</small>
+      <button type="button" class="footer-back-to-top" id="back-to-top" aria-label="Retourner en haut de la page">
+        <span>Haut de page</span>
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"
+          aria-hidden="true">
+          <path d="M18 15l-6-6-6 6" />
+        </svg>
+      </button>
+    </div>
   </footer>
+  <link rel="stylesheet" href="/css/login-modal.css">
+  <script src="/js/login-modal.js" defer></script>
   <script src="/js/photographes.js" defer></script>
+  <script src="/js/partners-carousel.js" defer></script>
   <script src="/js/public-home.js" defer></script>
-<a class="public-mobile-whatsapp" href="https://wa.me/50935022418" target="_blank" rel="noopener noreferrer" aria-label="Contacter KentraPix sur WhatsApp"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 11.5a9 9 0 0 1-13.4 7.9L3 21l1.6-4.6A9 9 0 1 1 21 11.5Z"/><path d="M8 7.5c0 4 4.5 8 8 8l1-2.5-2.5-1-1 1a9 9 0 0 1-3-3l1-1L10 6.5Z"/></svg><span>WhatsApp</span></a>
-    <section class="public-faq public-faq-panel" id="questions" hidden role="region" aria-labelledby="customer-faq-title">
-      <button class="public-faq-close" type="button" aria-label="Fermer les questions">&times;</button><p class="public-eyebrow">Avant votre séance</p>
-      <h2 id="customer-faq-title">Vos questions, simplement.</h2>
-      <details><summary>Comment réserver une séance ?</summary><p>Choisissez un photographe dans l’annuaire, ouvrez son profil et cliquez sur « Réserver une date ». Renseignez vos coordonnées, la date et le type de séance souhaités. Le photographe vous répondra par e-mail ou WhatsApp.</p></details>
-      <details><summary>Ma demande confirme-t-elle ma réservation ?</summary><p>Après l’envoi, consultez la réponse du photographe et le lien de suivi de votre demande pour connaître son statut. Attendez la confirmation avant de vous déplacer.</p></details>
-      <details><summary>Comment connaître le prix et effectuer le paiement ?</summary><p>Consultez les forfaits affichés sur le profil du photographe ou contactez-le pour préciser votre projet. Vérifiez avec lui le montant, l’acompte éventuel et les moyens de paiement avant tout transfert.</p></details>
-      <details><summary>Quand et comment recevrai-je mes photos ?</summary><p>Convenez du délai de livraison avec votre photographe avant la séance. Pour les séances livrées via KentraPix, vous retrouvez les photos dans votre galerie privée avec les accès qui vous sont communiqués.</p></details>
-      <details><summary>Puis-je modifier la date de ma séance ?</summary><p>Contactez votre photographe dès que possible par les coordonnées de son profil. Le report dépend de ses disponibilités et des conditions convenues pour votre séance.</p></details>
-      <p>Une autre question ? <a href="https://wa.me/50935022418" target="_blank" rel="noopener noreferrer">Écrivez-nous sur WhatsApp</a>.</p>
-    </section>
-<button class="public-faq-toggle" type="button" aria-controls="questions" aria-expanded="false" aria-label="Ouvrir les questions fr&#233;quentes"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 11a8 8 0 0 1-8 8H8l-5 3V11a9 9 0 0 1 18 0Z"/><path d="M8 10h8M8 14h5"/></svg><span>Aide</span></button>
-<script src="/js/public-faq.js" defer></script>
+  <script type="module" src="/js/public-editorial.js"></script>
+  <a class="public-mobile-whatsapp" href="https://wa.me/50935022418" target="_blank" rel="noopener noreferrer"
+    aria-label="Contacter KentraPix sur WhatsApp"><svg viewBox="0 0 24 24" width="22" height="22" fill="none"
+      stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+      <path d="M21 11.5a9 9 0 0 1-13.4 7.9L3 21l1.6-4.6A9 9 0 1 1 21 11.5Z" />
+      <path d="M8 7.5c0 4 4.5 8 8 8l1-2.5-2.5-1-1 1a9 9 0 0 1-3-3l1-1L10 6.5Z" />
+    </svg><span>WhatsApp</span></a>
+  <section class="public-faq public-faq-panel" id="questions" hidden role="region" aria-labelledby="customer-faq-title">
+    <button class="public-faq-close" type="button" aria-label="Fermer les questions">&times;</button>
+    <p class="public-eyebrow">Avant votre séance</p>
+    <h2 id="customer-faq-title">Vos questions, simplement.</h2>
+    <details>
+      <summary>Comment réserver une séance ?</summary>
+      <p>Choisissez un photographe dans l’annuaire, ouvrez son profil et cliquez sur « Réserver une date ». Renseignez
+        vos coordonnées, la date et le type de séance souhaités. Le photographe vous répondra par e-mail ou WhatsApp.
+      </p>
+    </details>
+    <details>
+      <summary>Ma demande confirme-t-elle ma réservation ?</summary>
+      <p>Après l’envoi, consultez la réponse du photographe et le lien de suivi de votre demande pour connaître son
+        statut. Attendez la confirmation avant de vous déplacer.</p>
+    </details>
+    <details>
+      <summary>Comment connaître le prix et effectuer le paiement ?</summary>
+      <p>Consultez les forfaits affichés sur le profil du photographe ou contactez-le pour préciser votre projet.
+        Vérifiez avec lui le montant, l’acompte éventuel et les moyens de paiement avant tout transfert.</p>
+    </details>
+    <details>
+      <summary>Quand et comment recevrai-je mes photos ?</summary>
+      <p>Convenez du délai de livraison avec votre photographe avant la séance. Pour les séances livrées via KentraPix,
+        vous retrouvez les photos dans votre galerie privée avec les accès qui vous sont communiqués.</p>
+    </details>
+    <details>
+      <summary>Puis-je modifier la date de ma séance ?</summary>
+      <p>Contactez votre photographe dès que possible par les coordonnées de son profil. Le report dépend de ses
+        disponibilités et des conditions convenues pour votre séance.</p>
+    </details>
+    <p>Une autre question ? <a href="https://wa.me/50935022418" target="_blank" rel="noopener noreferrer">Écrivez-nous
+        sur WhatsApp</a>.</p>
+  </section>
+  <button class="public-faq-toggle" type="button" aria-controls="questions" aria-expanded="false"
+    aria-label="Ouvrir les questions fr&#233;quentes"><svg viewBox="0 0 24 24" width="26" height="26" fill="none"
+      stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+      <path d="M21 11a8 8 0 0 1-8 8H8l-5 3V11a9 9 0 0 1 18 0Z" />
+      <path d="M8 10h8M8 14h5" />
+    </svg><span>Aide</span></button>
+  <script src="/js/public-faq.js" defer></script>
+  <script type="module" src="/js/public-install.js"></script>
 </body>
+
 </html>
