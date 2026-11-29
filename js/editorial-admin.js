@@ -13,6 +13,9 @@ export async function bindEditorial(root, toast) {
     ]);
 
     const isBlogVisible = settings.showBlog !== false && settings.showBlog !== 0 && settings.showBlog !== '0';
+    const isProfilesVisible = settings.showProfiles !== false && settings.showProfiles !== 0 && settings.showProfiles !== '0';
+    const isPartnersVisible = Boolean(settings.showPartners && settings.showPartners !== '0' && settings.showPartners !== 0);
+    const isBrandLogoVisible = settings.showBrandLogo !== false && settings.showBrandLogo !== 0 && settings.showBrandLogo !== '0';
 
     root.innerHTML = `<div class="editorial-admin-head">
       <div class="row between">
@@ -284,6 +287,9 @@ export async function bindEditorial(root, toast) {
       const formData = new FormData(event.currentTarget);
       const payload = Object.fromEntries(formData);
       payload.showBlog = event.currentTarget.elements.showBlog.checked ? 1 : 0;
+      payload.showProfiles = event.currentTarget.elements.showProfiles.checked ? 1 : 0;
+      payload.showPartners = event.currentTarget.elements.showPartners.checked ? 1 : 0;
+      payload.showBrandLogo = event.currentTarget.elements.showBrandLogo.checked ? 1 : 0;
       try {
         await api('/api/admin/editorial/settings', {
           method: 'PUT',

@@ -65,6 +65,27 @@ function applySettings(s) {
   if (journalRibbon) journalRibbon.hidden = !isBlogShown;
   journalNavLinks.forEach(a => { a.hidden = !isBlogShown; });
 
+  const isProfilesShown = s.showProfiles !== false && s.showProfiles !== 0 && s.showProfiles !== '0';
+  const directorySection = document.getElementById('photographes');
+  if (directorySection) directorySection.hidden = !isProfilesShown;
+  document.querySelectorAll('#nav-photographes, #footer-photographes, a[href="#photographes"]').forEach(a => {
+    a.hidden = !isProfilesShown;
+  });
+
+  const isPartnersShown = Boolean(s.showPartners && s.showPartners !== 0 && s.showPartners !== '0');
+  const partnersSection = document.getElementById('partenaires');
+  if (partnersSection && !isPartnersShown) {
+    partnersSection.hidden = true;
+    partnersSection.style.display = 'none';
+  }
+  document.querySelectorAll('a[href="#partenaires"]').forEach(a => { a.hidden = !isPartnersShown; });
+
+  const isBrandLogoShown = s.showBrandLogo !== false && s.showBrandLogo !== 0 && s.showBrandLogo !== '0';
+  document.querySelectorAll('.public-nav-logo img, .public-footer-logo img').forEach(img => {
+    img.hidden = !isBrandLogoShown;
+    img.style.display = isBrandLogoShown ? '' : 'none';
+  });
+
   if (s.aboutTitle) $('#about-title').textContent = s.aboutTitle;
   if (s.aboutText) $('#about-text').textContent = s.aboutText;
   if (s.communityText) $('#community-text').textContent = s.communityText;

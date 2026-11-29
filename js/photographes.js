@@ -319,29 +319,36 @@
   }
 
   async function renderPartners(people) {
+    const section = document.getElementById('partenaires');
     const logos = document.getElementById('partner-logos');
+    if (!logos) return;
     let partners = [];
     try {
       const response = await fetch('/api/public/partners');
-      if (!response.ok) throw new Error();
-      partners = (await response.json()).partners.map(partner => ({
-        ...partner, logo: '/api/public/partners/' + encodeURIComponent(partner.id) + '/logo',
-        href: partner.website || '',
-      }));
-    } catch { document.getElementById('partner-status').textContent = 'Certains partenaires sont indisponibles.'; }
-    const withLogo = [...partners, ...people.filter(person => person.logo).map(person => ({ ...person, href: '/photographes?id=' + encodeURIComponent(person.id) }))];
-    logos.replaceChildren(...withLogo.map(person => {
-      const item = person.href ? link('', person.href, 'partner-logo') : element('div', '', 'partner-logo');
-      item.setAttribute('aria-label', person.name);
+      if (response.ok) {
+        partners = (await response.json()).partners.map(partner => ({
+          ...partner, logo: '/api/public/partners/' + encodeURIComponent(partner.id) + '/logo',
+          href: partner.website || '',
+        }));
+      }
+    } catch { }
+    if (!partners.length) {
+      if (section) {
+        section.hidden = true;
+        section.style.display = 'none';
+      }
+      return;
+    }
+    logos.replaceChildren(...partners.map(partner => {
+      const item = partner.href ? link('', partner.href, 'partner-logo') : element('div', '', 'partner-logo');
+      item.setAttribute('aria-label', partner.name);
       const img = document.createElement('img');
-      img.src = person.logo;
-      img.alt = person.name;
-      img.loading = 'lazy';
-      img.onerror = () => item.remove();
+      img.src = partner.logo;
       item.append(img);
       return item;
     }));
-    document.getElementById('partner-status').textContent = withLogo.length ? '' : 'Aucun logo publié pour le moment.';
+    const status = document.getElementById('partner-status');
+    if (status) status.textContent = '';
   }
 
   fetch('/api/public/photographers' + (id ? '?id=' + encodeURIComponent(id) : ''))

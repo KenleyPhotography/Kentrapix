@@ -19,6 +19,9 @@ const settingsSchema = z.object({
   otherUrl: url, otherLabel: z.string().trim().max(40),
   communityUrl: url, communityText: z.string().trim().min(1).max(350),
   showBlog: z.union([z.boolean(), z.number(), z.string()]).optional().default(1),
+  showProfiles: z.union([z.boolean(), z.number(), z.string()]).optional().default(1),
+  showPartners: z.union([z.boolean(), z.number(), z.string()]).optional().default(0),
+  showBrandLogo: z.union([z.boolean(), z.number(), z.string()]).optional().default(1),
 }).passthrough();
 const postSchema = z.object({
   title: z.string().trim().min(1).max(160), category: z.string().trim().min(1).max(60),
@@ -35,7 +38,7 @@ const defaults = {
   tiktok: 'https://www.tiktok.com/@kentrapix1?_r=1&_t=ZS-9BmvXZdRJRp',
   otherUrl: '', otherLabel: '', communityUrl: 'https://chat.whatsapp.com/CbVOx78brFwCzzuZl2AyRS?s=cl&p=a&iam=2',
   communityText: 'Un espace pour celles et ceux qui aiment la photographie. Découvrez les coulisses, échangez et gardez le lien avec KentraPix.',
-  showBlog: 1,
+  showBlog: 1, showProfiles: 1, showPartners: 0, showBrandLogo: 1,
 };
 const columns = 'id, title, category, excerpt, published, published_at, updated_at, cover IS NOT NULL AS has_cover';
 const readingTime = "GREATEST(1, CEIL(cardinality(regexp_split_to_array(trim(body), '\\s+')) / 200.0))::int AS reading_minutes";
