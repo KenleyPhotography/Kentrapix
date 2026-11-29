@@ -4,12 +4,15 @@ const status = form.querySelector('[role=status]');
 const submit = form.querySelector('[type=submit]');
 const number = document.getElementById('subscription-number');
 let config;
+let sending = false;
+form.dataset.asyncReady = '1';
 
 function sync() {
   if (!config) return;
   number.value = config[method.value] || '';
+  document.getElementById('subscription-holder').value = config[method.value + 'Name'] || 'Nom non renseigné : confirmez avec KentraPix avant le transfert.';
   document.getElementById('subscription-amount').textContent = config.prices[plan.value][period.value] + ' GDS';
-  submit.disabled = !number.value;
+  submit.disabled = sending || !number.value;
   document.querySelectorAll('[data-payment-method]').forEach(button => {
     button.hidden = !config[button.dataset.paymentMethod];
     button.setAttribute('aria-pressed', String(method.value === button.dataset.paymentMethod));
@@ -33,6 +36,8 @@ document.getElementById('subscription-copy').onclick = async () => {
 };
 form.onsubmit = async event => {
   event.preventDefault();
+  if (sending) return;
+  sending = true;
   submit.disabled = true;
   try {
     const response = await fetch('/api/public/subscriptions', {
@@ -47,7 +52,7 @@ form.onsubmit = async event => {
     status.replaceChildren('Demande reçue. ', link);
     form.elements.transferCode.value = '';
   } catch (error) { status.textContent = error.message; }
-  finally { sync(); }
+  finally { sending = false; sync(); }
 };
 fetch('/api/public/subscriptions/payment').then(async response => {
   if (!response.ok) throw new Error();

@@ -76,6 +76,8 @@ export async function bindBookingOperations(root, toast, applicationsOnly = fals
       <form class="bk-form" data-payment-settings>
         <p>Ces numéros sont utilisés sur le formulaire public de paiement des abonnements. Laissez un champ vide pour masquer ce moyen de paiement.</p>
         <label>Numéro MonCash<input name="moncash" type="tel" value="${escape(settings.moncash || '')}"></label>
+        <label>Nom sur le compte MonCash<input name="moncashName" maxlength="120" value="${escape(settings.moncashName || '')}" placeholder="Nom exact du titulaire"></label>
+        <label>Nom sur le compte NatCash<input name="natcashName" maxlength="120" value="${escape(settings.natcashName || '')}" placeholder="Nom exact du titulaire"></label>
         <label>Numéro NatCash<input name="natcash" type="tel" value="${escape(settings.natcash || '')}"></label>
 
         <label>Frais de candidature (HTG, 0 = gratuit)<input name="applicationAmount" type="number" min="0" max="10000000" required value="${settings.applicationAmount || 0}"></label>
@@ -101,11 +103,11 @@ export async function bindBookingOperations(root, toast, applicationsOnly = fals
     const form = root.querySelector('[data-payment-settings]');
     if (form) form.onsubmit = async (event) => {
       event.preventDefault();
-      const { moncash, natcash, amount, applicationAmount } = Object.fromEntries(new FormData(form));
+      const { moncash, natcash, moncashName, natcashName, amount, applicationAmount } = Object.fromEntries(new FormData(form));
       const button = form.querySelector('button');
       button.disabled = true;
       try {
-        await api('/api/admin/booking-operations/payment', { method: 'PUT', body: { moncash, natcash, amount: 0, applicationAmount: Number(applicationAmount) } });
+        await api('/api/admin/booking-operations/payment', { method: 'PUT', body: { moncash, natcash, moncashName, natcashName, amount: 0, applicationAmount: Number(applicationAmount) } });
         toast('Réglages de paiement enregistrés.');
       } catch (error) { toast(error.message); }
       finally { button.disabled = false; }

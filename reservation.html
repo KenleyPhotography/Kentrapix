@@ -26,6 +26,7 @@
   <link rel="stylesheet" href="/css/design-system.css">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="/css/photographer-profile.css">
+  <script src="/js/form-stability.js"></script>
 </head>
 <body class="public-site reservation-page">
   <header class="pf-bar">
@@ -45,7 +46,7 @@
         <p>Choisissez votre photographe et indiquez le moment qui vous convient. Vous recevrez sa réponse par e-mail ou WhatsApp.</p>
         <p class="reservation-form-note">Choisissez votre date, envoyez la demande, puis contactez votre photographe pour finaliser.</p>
       </div>
-      <form id="form" class="pf-form">
+      <form id="form" class="pf-form" data-async-form>
         <h2>Votre demande</h2>
         <ol class="reservation-steps" aria-label="Étapes de réservation">
           <li data-step-indicator><span>1</span> Date et heure</li><li data-step-indicator><span>2</span> Coordonnées</li><li data-step-indicator><span>3</span> Séance</li>
@@ -97,7 +98,7 @@
     </section>
     <section hidden id="devenir-photographe" class="pf-section pf-book application-screen">
       <div class="pf-book-copy"><h2>Devenir photographe</h2><p>Présentez votre travail à Kentra Pix. Le propriétaire examine votre candidature et vous contacte.</p></div>
-      <form id="photographer-application" class="pf-form">
+      <form id="photographer-application" data-async-form class="pf-form">
         <div class="application-fields" data-details>
         <label>Nom complet<input name="name" autocomplete="name" minlength="2" maxlength="80" required></label>
         <label>E-mail<input name="email" type="email" autocomplete="email" maxlength="190" required></label>
@@ -114,6 +115,7 @@
           <div class="application-fields" data-payment-fields>
             <label>Service<select name="method" required disabled></select></label>
             <label>Numéro de paiement<input data-number readonly></label>
+            <label>Nom du titulaire du compte<input data-holder readonly aria-live="polite"></label>
             <button type="button" class="pf-btn" data-copy>Copier le numéro</button>
             <label>TransCode du transfert<input name="transferCode" required disabled minlength="3" maxlength="60" pattern="[A-Za-z0-9\-]+"></label>
           </div>

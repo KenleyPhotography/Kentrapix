@@ -10,6 +10,8 @@ export function initApplication(form, loadPayment, sendApplication) {
   const submit = form.querySelector('[data-send]');
   let payment;
   let review = false;
+  let sending = false;
+  form.dataset.asyncReady = '1';
 
   function show(nextStep) {
     review = nextStep;
@@ -22,7 +24,11 @@ export function initApplication(form, loadPayment, sendApplication) {
     form.querySelector('[data-back]').hidden = !nextStep;
   }
 
-  method.onchange = () => { number.value = payment?.[method.value] || ''; };
+  method.onchange = () => {
+    number.value = payment?.[method.value] || '';
+    const holder = form.querySelector('[data-holder]');
+    if (holder) holder.value = payment?.[method.value + 'Name'] || 'Nom non renseigné : confirmez avec KentraPix avant le transfert.';
+  };
   copy.onclick = async () => {
     try {
       await navigator.clipboard.writeText(number.value);
@@ -35,6 +41,8 @@ export function initApplication(form, loadPayment, sendApplication) {
   form.querySelector('[data-back]').onclick = () => { show(false); status.textContent = ''; };
   form.onsubmit = async event => {
     event.preventDefault();
+    if (sending) return;
+    sending = true;
     status.textContent = '';
     const button = review ? submit : next;
     button.disabled = true;
@@ -60,7 +68,7 @@ export function initApplication(form, loadPayment, sendApplication) {
         }
       }
     } catch (error) { status.textContent = error.message; }
-    finally { button.disabled = false; }
+    finally { sending = false; button.disabled = false; }
   };
   show(false);
 }

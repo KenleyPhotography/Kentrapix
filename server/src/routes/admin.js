@@ -1366,9 +1366,9 @@ router.get('/booking-operations', requirePlatformOwner, async (_req, res) => {
 
 router.put('/booking-operations/payment', requirePlatformOwner, async (req, res) => {
   const number = z.string().trim().regex(/^(?:\+?509)?[0-9]{8}$|^$/, 'Saisissez 8 chiffres, avec ou sans indicatif +509.');
-  const settings = z.object({ moncash: number, natcash: number, amount: z.number().int().min(0).max(10000000), applicationAmount: z.number().int().min(0).max(10000000).optional().default(0) }).strict().parse(req.body);
+  const settings = z.object({ moncash: number, natcash: number, moncashName: z.string().trim().max(120).optional(), natcashName: z.string().trim().max(120).optional(), amount: z.number().int().min(0).max(10000000), applicationAmount: z.number().int().min(0).max(10000000).optional().default(0) }).strict().parse(req.body);
   if (settings.applicationAmount && !settings.moncash && !settings.natcash) throw httpError(400, 'Ajoutez un numéro MonCash ou NatCash pour les frais de candidature.');
-  await query('UPDATE site_public_services SET booking_payment = ?::jsonb WHERE id = 1', [JSON.stringify(settings)]);
+  await query("UPDATE site_public_services SET booking_payment = COALESCE(booking_payment, '{}'::jsonb) || ?::jsonb WHERE id = 1", [JSON.stringify(settings)]);
   res.json({ ok: true });
 });
 

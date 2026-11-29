@@ -180,8 +180,8 @@ publicApi.get('/slot-check', async (req, res) => {
 
 async function applicationPayment() {
   const [row] = await query('SELECT booking_payment FROM site_public_services WHERE id = 1');
-  const { applicationAmount, moncash, natcash } = row.booking_payment;
-  return applicationAmount && (moncash || natcash) ? { amount: applicationAmount, moncash, natcash } : null;
+  const { applicationAmount, moncash, natcash, moncashName = '', natcashName = '' } = row.booking_payment;
+  return applicationAmount && (moncash || natcash) ? { amount: applicationAmount, moncash, natcash, moncashName, natcashName } : null;
 }
 
 publicApi.get('/photographer-applications/payment', async (_req, res) => {
@@ -327,8 +327,8 @@ publicApi.post('/tracking/respond', inquiryLimiter, async (req, res) => {
 
 publicApi.get('/subscriptions/payment', async (_req, res) => {
   const [row] = await query('SELECT booking_payment FROM site_public_services WHERE id = 1');
-  const { moncash = '', natcash = '' } = row.booking_payment;
-  res.set('Cache-Control', 'no-store').json({ moncash, natcash, prices: subscriptionPrices });
+  const { moncash = '', natcash = '', moncashName = '', natcashName = '' } = row.booking_payment;
+  res.set('Cache-Control', 'no-store').json({ moncash, natcash, moncashName, natcashName, prices: subscriptionPrices });
 });
 
 publicApi.post('/subscriptions', inquiryLimiter, async (req, res) => {

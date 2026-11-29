@@ -146,8 +146,11 @@ export function initReservation(root = document, person = null) {
   const application = $('photographer-application');
   if (application) initPhotographerApplication(application);
 
+  let sending = false;
+  $('form').dataset.asyncReady = '1';
   $('form').addEventListener('submit', function (e) {
     e.preventDefault();
+    if (sending) return;
     var f = e.target, msg = $('msg'), btn = $('send');
     var data = {}; new FormData(f).forEach(function (v, k) { data[k] = v; });
     if (manual.checked) Object.assign(data, { date: manualDate.value, time: manualTime.value, manual: true });
@@ -156,7 +159,7 @@ export function initReservation(root = document, person = null) {
     delete data.placeMode; data.location = placeValue();
     if (!data.location) { msg.className = 'pf-msg err'; msg.textContent = 'Indiquez le lieu de la séance.'; $('place').focus(); return; }
     if (!data.staffId || !data.date || !data.time) { msg.className = 'pf-msg err'; msg.textContent = 'Choisissez aussi l’heure souhaitée.'; return; }
-    btn.disabled = true; msg.className = 'pf-msg'; msg.textContent = 'Envoi…';
+    sending = true; btn.disabled = true; msg.className = 'pf-msg'; msg.textContent = 'Envoi…';
     fetch('/api/public/inquiry', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (r) {
@@ -190,7 +193,7 @@ export function initReservation(root = document, person = null) {
         else { msg.className = 'pf-msg err'; msg.textContent = (r.j && (r.j.error || r.j.message)) || 'Envoi impossible. Écrivez-nous sur WhatsApp.'; }
       })
       .catch(function () { msg.className = 'pf-msg err'; msg.textContent = 'Connexion impossible. Réessayez.'; })
-      .then(function () { syncSubmit(); });
+      .then(function () { sending = false; syncSubmit(); });
   });
 }
 

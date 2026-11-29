@@ -2,7 +2,8 @@
 .public-install-button:hover { background: #0d50b2; color: #fff; }
 .public-install-button:focus-visible { outline: 3px solid #9ec8ff; outline-offset: 3px; }
 .public-install-button svg, .public-install-symbol svg, .public-install-dialog button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.public-install-nav { white-space: nowrap; }
+.public-install-nav { white-space: nowrap; width: 40px; height: 40px; min-width: 40px; padding: 9px; background: transparent; color: #1265d8; border-color: #d3e1f3; }
+html, body { overscroll-behavior-y: contain; }
 .public-install-banner { display: flex; align-items: center; gap: 24px; margin: 40px auto; max-width: 1200px; padding: clamp(24px, 5vw, 48px); background: #edf3fb; color: #082445; border: 1px solid #d3e1f3; border-radius: 18px; }
 .public-install-banner > div { flex: 1; }
 .public-install-banner h2 { font-size: clamp(24px, 3vw, 34px); line-height: 1.2; letter-spacing: -.035em; margin: 0 0 12px; }

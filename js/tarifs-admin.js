@@ -65,6 +65,12 @@ export async function bindTarifsAdmin(root, toast) {
             </label>
           </div>
           <div class="row2">
+            <label>Nom sur le compte MonCash
+              <input name="moncashName" maxlength="120" value="${escape(settings.moncashName || '')}" placeholder="Nom exact du titulaire">
+            </label>
+            <label>Nom sur le compte NatCash
+              <input name="natcashName" maxlength="120" value="${escape(settings.natcashName || '')}" placeholder="Nom exact du titulaire">
+            </label>
             <label>Acompte standard réservation (HTG)
               <input name="amount" type="number" min="0" max="10000000" value="${settings.amount || 0}">
             </label>
@@ -93,6 +99,8 @@ export async function bindTarifsAdmin(root, toast) {
           body: {
             moncash: data.moncash || '',
             natcash: data.natcash || '',
+            moncashName: data.moncashName || '',
+            natcashName: data.natcashName || '',
             amount: Number(data.amount) || 0,
             applicationAmount: Number(data.applicationAmount) || 0
           }
