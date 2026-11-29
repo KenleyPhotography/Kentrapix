@@ -3,7 +3,11 @@ import { config } from '../config.js';
 import { query } from '../db.js';
 
 // Contrats : un lien secret par contrat ; une fois signé, le texte est figé (empreinte SHA-256).
-export const contractUrl = (token) => `${config.appUrl}/c/${token}`; // lien court ; /contrat?t=… (anciens liens) fonctionne toujours
+export const contractUrl = (token, baseUrl) => {
+  const base = (baseUrl || config.appUrl || 'https://kentrapix.com').replace(/\/$/, '');
+  const cleanBase = base.includes('localhost') || base.includes('127.0.0.1') ? 'https://kentrapix.com' : base;
+  return `${cleanBase}/c/${token}`;
+};
 export const newContractToken = () => crypto.randomBytes(9).toString('base64url'); // 12 caractères (72 bits) ; les anciens (32) restent valides
 
 export const bodyHash = (body, name, signedAt) => crypto.createHash('sha256').update(`${body}\n${name}\n${signedAt}`).digest('hex');

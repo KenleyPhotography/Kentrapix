@@ -18,7 +18,11 @@ export function invoiceStatus(i, day = today()) {
   return Number(i.paid) > 0 ? 'partial' : 'unpaid';
 }
 
-export const invoiceUrl = (token) => `${config.appUrl}/f/${token}`; // lien court ; /facture?t=… (anciens liens) fonctionne toujours
+export const invoiceUrl = (token, baseUrl) => {
+  const base = (baseUrl || config.appUrl || 'https://kentrapix.com').replace(/\/$/, '');
+  const cleanBase = base.includes('localhost') || base.includes('127.0.0.1') ? 'https://kentrapix.com' : base;
+  return `${cleanBase}/f/${token}`;
+};
 
 // Client inscrit (users) ou client « hors système » (guest_* sur la facture) : mêmes colonnes client_* dans les deux cas.
 export const INVOICE_SELECT = `SELECT i.*, COALESCE(u.name, i.guest_name) AS client_name, COALESCE(u.email, i.guest_email) AS client_email,

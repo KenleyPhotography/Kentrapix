@@ -1,3 +1,6 @@
+const localInvoiceUrl = (url) => {
+  try { const u = new URL(url, window.location.origin); return u.pathname + u.search; } catch { return url; }
+};
 // Espace client : mes factures, avec « Payer par MonCash / NatCash ». Aucun paiement ne passe par le site :
 // on montre le numéro du photographe, le montant et la référence ; le client envoie l'argent puis prévient son photographe.
 import { api, escape, hello } from './service.js';
@@ -21,7 +24,7 @@ export async function bindClientInvoices({ toast, modal }) {
     <header><span class="inv-ico">${icon('file')}</span><div><strong>${escape(i.number)}</strong><span>${escape(i.title)} · ${escape(i.studio)}</span></div><span class="badge ${STATUS[i.status][1]}">${STATUS[i.status][0]}</span></header>
     <dl class="inv-amounts"><div><dt>Total</dt><dd>${escape(money(i.total, i.currency))}</dd></div><div><dt>Payé</dt><dd>${escape(money(i.paid, i.currency))}</dd></div><div><dt>Reste</dt><dd class="${i.status === 'overdue' ? 'amt-late' : ''}">${escape(money(Math.max(0, i.balance), i.currency))}</dd></div></dl>
     <p class="inv-foot"><span>Émise le ${escape(fday(i.issuedAt))}</span>${i.balance > 0 ? `<span>Échéance : ${escape(fday(i.dueDate))}</span>` : ''}</p>
-    <div class="actions"><a class="btn sm" href="${escape(i.url)}" target="_blank" rel="noopener noreferrer">${icon('eye')} Voir la facture</a>
+    <div class="actions"><a class="btn sm" href="${escape(localInvoiceUrl(i.url))}" target="_blank" rel="noopener noreferrer">${icon('eye')} Voir la facture</a>
       ${canPay(i) ? `<button type="button" class="btn sm primary" data-inv-pay="${i.id}">${icon('cash')} Payer (MonCash / NatCash)</button>` : ''}</div>
   </article>`;
   const open = list.filter((i) => i.balance > 0), paid = list.filter((i) => i.balance <= 0);

@@ -5,7 +5,11 @@ import { config } from '../config.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const firstName = (name) => String(name || '').trim().split(/\s+/)[0] || '';
-const loginUrl = () => `${config.appUrl}/login`;
+const appBase = () => {
+  const u = (config.appUrl || 'https://kentrapix.com').replace(/\/$/, '');
+  return u.includes('localhost') || u.includes('127.0.0.1') ? 'https://kentrapix.com' : u;
+};
+const loginUrl = () => `${appBase()}/login`;
 /** Nom du studio par défaut : celui de MAIL_FROM (« Kenley Photography <…> »). */
 const defaultStudio = () => config.mail.from.replace(/\s*<.*$/, '').replace(/"/g, '').trim() || 'KentraPix';
 
@@ -59,7 +63,7 @@ export function welcomeEmail({ name, email, password, studio = defaultStudio() }
 
 export function galleryReadyEmail({ name, eventName, count, studio = defaultStudio() }) {
   const title = 'Vos photos sont prêtes';
-  const url = `${config.appUrl}/client`;
+  const url = `${appBase()}/client`;
   return {
     subject: `Vos photos « ${eventName} » sont prêtes`,
     html: layout({
@@ -77,7 +81,7 @@ const longDate = (iso) => new Date(`${String(iso).slice(0, 10)}T12:00:00Z`).toLo
 
 export function expiryEmail({ name, eventName, expiresAt, daysLeft, studio = defaultStudio() }) {
   const when = daysLeft <= 0 ? 'aujourd’hui' : daysLeft === 1 ? 'demain' : `dans ${daysLeft} jours`;
-  const url = `${config.appUrl}/client`;
+  const url = `${appBase()}/client`;
   return {
     subject: `Votre galerie « ${eventName} » ferme ${when}`,
     html: layout({
@@ -113,9 +117,9 @@ export function adminInviteEmail({ name, email, password, studio = defaultStudio
       preheader: 'Vous avez maintenant accès au studio.',
       title: `Bienvenue dans l’équipe, ${firstName(name)} !`,
       body: `Vous avez maintenant accès au studio KentraPix : clients, galeries et photos.${password ? credentials(email, password) : '<br><br>Connectez-vous avec votre mot de passe habituel.'}`,
-      cta: { label: 'Ouvrir le studio', url: `${config.appUrl}/admin` },
+      cta: { label: 'Ouvrir le studio', url: `${appBase()}/admin` },
     }),
-    text: `Bienvenue dans l'équipe KentraPix.\n${password ? `E-mail : ${email}\nMot de passe temporaire : ${password}\n` : ''}\n${config.appUrl}/admin`,
+    text: `Bienvenue dans l'équipe KentraPix.\n${password ? `E-mail : ${email}\nMot de passe temporaire : ${password}\n` : ''}\n${appBase()}/admin`,
   };
 }
 
@@ -199,9 +203,9 @@ export function signupEmail({ name }) {
       preheader: 'Votre compte est créé.',
       title: `Bienvenue ${firstName(name)} !`,
       body: 'Votre compte KentraPix est prêt. Vos galeries apparaîtront ici dès que votre photographe les aura publiées.',
-      cta: { label: 'Ouvrir mon espace', url: `${config.appUrl}/client` },
+      cta: { label: 'Ouvrir mon espace', url: `${appBase()}/client` },
     }),
-    text: `Bienvenue ${firstName(name)} !\n\nVotre compte KentraPix est prêt.\n${config.appUrl}/client`,
+    text: `Bienvenue ${firstName(name)} !\n\nVotre compte KentraPix est prêt.\n${appBase()}/client`,
   };
 }
 
@@ -211,7 +215,7 @@ export function signupEmail({ name }) {
  */
 export function clientLinkedEmail({ name, studio = defaultStudio() }) {
   const title = `${studio} vous a ajouté à ses clients`;
-  const url = `${config.appUrl}/client`;
+  const url = `${appBase()}/client`;
   return {
     subject: `${studio} vous a ajouté à ses clients`,
     html: layout({
@@ -240,7 +244,7 @@ export function selectionEmail({ clientName, eventName, numbers, note, requests 
         <div style="margin:16px 0;padding:16px 18px;border-radius:14px;background:#e8f1ff;color:#082445;font-size:15px;line-height:1.7;font-weight:700">N° ${esc(list)}</div>
         ${requests.length ? `<strong style="color:#082445">Retouches demandées :</strong><ul style="margin:8px 0 16px;padding-left:18px;color:#082445;line-height:1.7">${requests.map((r) => `<li><strong>N° ${r.number}</strong> — ${esc(r.note)}</li>`).join('')}</ul>` : ''}
         ${note ? `Message du client :<br><em>« ${esc(note).replace(/\r?\n/g, '<br>')} »</em>` : ''}`,
-      cta: { label: 'Ouvrir le studio', url: `${config.appUrl}/admin` },
+      cta: { label: 'Ouvrir le studio', url: `${appBase()}/admin` },
     }),
     text: `${clientName} a choisi ${numbers.length} photo(s) dans « ${eventName} » : N° ${list}${requests.length ? '\n\nRetouches demandées :\n' + requests.map((r) => `N° ${r.number} — ${r.note}`).join('\n') : ''}${note ? `\n\nMessage : ${note}` : ''}`,
   };
@@ -248,7 +252,7 @@ export function selectionEmail({ clientName, eventName, numbers, note, requests 
 
 /** Notification écrite dans le studio (page « Notifications »), avec la galerie liée s'il y en a une. */
 export function announcementEmail({ name, title, body, eventName = null, studio = defaultStudio() }) {
-  const url = `${config.appUrl}/client`;
+  const url = `${appBase()}/client`;
   return {
     subject: title,
     html: layout({
@@ -270,9 +274,9 @@ export function messageEmail({ name, subject, message, studio = defaultStudio() 
       preheader: message.slice(0, 90),
       title: subject,
       body: `Bonjour ${esc(firstName(name))},<br><br>${esc(message).replace(/\r?\n/g, '<br>')}`,
-      cta: { label: 'Ouvrir mon espace', url: `${config.appUrl}/client` },
+      cta: { label: 'Ouvrir mon espace', url: `${appBase()}/client` },
     }),
-    text: `Bonjour ${firstName(name)},\n\n${message}\n\n${config.appUrl}/client`,
+    text: `Bonjour ${firstName(name)},\n\n${message}\n\n${appBase()}/client`,
   };
 }
 
@@ -290,9 +294,9 @@ export function bookingRequestEmail({ staffName, clientName, booking, auto }) {
       preheader: `${clientName} · ${booking.start}`,
       title: auto ? 'Nouveau rendez-vous' : 'Demande de rendez-vous',
       body: `Bonjour ${esc(firstName(staffName))},<br><br><strong style="color:#082445">${esc(clientName)}</strong> ${auto ? 'a réservé' : 'demande'} un rendez-vous :${bookingBox(booking)}${auto ? 'Il est confirmé automatiquement.' : 'Ouvrez le studio pour le confirmer ou le refuser.'}`,
-      cta: { label: 'Ouvrir mes rendez-vous', url: `${config.appUrl}/admin` },
+      cta: { label: 'Ouvrir mes rendez-vous', url: `${appBase()}/admin` },
     }),
-    text: `${clientName} ${auto ? 'a réservé' : 'demande'} un rendez-vous le ${frDay(booking.day)} de ${booking.start} à ${booking.end}.${booking.note ? `\n« ${booking.note} »` : ''}\n${config.appUrl}/admin`,
+    text: `${clientName} ${auto ? 'a réservé' : 'demande'} un rendez-vous le ${frDay(booking.day)} de ${booking.start} à ${booking.end}.${booking.note ? `\n« ${booking.note} »` : ''}\n${appBase()}/admin`,
   };
 }
 
@@ -320,9 +324,9 @@ export function bookingStatusEmail({ clientName, studio = defaultStudio(), booki
       preheader: `${frDay(booking.day)} · ${booking.start}`,
       title: titles[status],
       body: `Bonjour ${esc(firstName(clientName))},<br><br>${lead}${bookingBox(booking)}${before}${reply ? `Message : <em>« ${esc(reply)} »</em><br><br>` : ''}${end}`,
-      cta: { label: ['confirmed', 'moved'].includes(status) ? 'Voir mon rendez-vous' : status === 'proposed' ? 'Répondre' : 'Choisir un autre créneau', url: `${config.appUrl}/client` },
+      cta: { label: ['confirmed', 'moved'].includes(status) ? 'Voir mon rendez-vous' : status === 'proposed' ? 'Répondre' : 'Choisir un autre créneau', url: `${appBase()}/client` },
     }),
-    text: `${titles[status]} : ${frDay(booking.day)} de ${booking.start} à ${booking.end}.${before ? `\nAncienne date : ${frDay(from.day)} à ${from.start}.` : ''}${reply ? `\nMessage : ${reply}` : ''}\n${config.appUrl}/client`,
+    text: `${titles[status]} : ${frDay(booking.day)} de ${booking.start} à ${booking.end}.${before ? `\nAncienne date : ${frDay(from.day)} à ${from.start}.` : ''}${reply ? `\nMessage : ${reply}` : ''}\n${appBase()}/client`,
   };
 }
 
@@ -357,10 +361,10 @@ export function deliveryReminderEmail({ staffName, clientName, bookingDay, deliv
       preheader: `${clientName} · séance du ${frDay(bookingDay)}`,
       title: 'Photos à remettre',
       body: `Bonjour ${esc(firstName(staffName))},<br><br>C’est le moment de remettre les photos de <strong style="color:#082445">${esc(clientName)}</strong> (séance du ${esc(frDay(bookingDay))}, remise prévue le ${esc(frDay(deliveryDate))}).`,
-      cta: { label: 'Ouvrir mes rendez-vous', url: `${config.appUrl}/admin` },
+      cta: { label: 'Ouvrir mes rendez-vous', url: `${appBase()}/admin` },
     }),
     text: `Photos à remettre : ${clientName} (séance du ${frDay(bookingDay)}, remise prévue le ${frDay(deliveryDate)}).
-${config.appUrl}/admin`,
+${appBase()}/admin`,
   };
 }
 
@@ -373,7 +377,7 @@ export function bookingReminderEmail({ name, studio = defaultStudio(), booking, 
       preheader: `Demain à ${booking.start}`,
       title: 'Rendez-vous demain',
       body: `Bonjour ${esc(firstName(name))},<br><br>Petit rappel : ${forStaff ? `vous avez rendez-vous demain avec <strong style="color:#082445">${esc(clientName)}</strong>` : `votre rendez-vous avec ${esc(studio)} a lieu demain`} :${bookingBox(booking)}`,
-      cta: { label: forStaff ? 'Ouvrir mes rendez-vous' : 'Ouvrir mon espace', url: `${config.appUrl}/${forStaff ? 'admin' : 'client'}` },
+      cta: { label: forStaff ? 'Ouvrir mes rendez-vous' : 'Ouvrir mon espace', url: `${appBase()}/${forStaff ? 'admin' : 'client'}` },
     }),
     text: `Rappel : rendez-vous demain (${frDay(booking.day)}) de ${booking.start} à ${booking.end}${forStaff ? ` avec ${clientName}` : ` avec ${studio}`}.`,
   };
@@ -396,9 +400,9 @@ export function orderRequestEmail({ staffName, order }) {
       preheader: `${order.client.name} · ${orderMoney(order.total, order.currency)}`,
       title: 'Nouvelle commande',
       body: `Bonjour ${esc(firstName(staffName))},<br><br><strong style="color:#082445">${esc(order.client.name)}</strong> vient de passer une commande :${orderBox(order)}Retrouvez les numéros et les noms de fichiers dans le studio, page « Commandes ».`,
-      cta: { label: 'Ouvrir les commandes', url: `${config.appUrl}/admin` },
+      cta: { label: 'Ouvrir les commandes', url: `${appBase()}/admin` },
     }),
-    text: `${order.client.name} a commandé ${order.product} × ${order.quantity} (${orderMoney(order.total, order.currency)}). Photos N° ${photoNumbers(order)}.\n${config.appUrl}/admin`,
+    text: `${order.client.name} a commandé ${order.product} × ${order.quantity} (${orderMoney(order.total, order.currency)}). Photos N° ${photoNumbers(order)}.\n${appBase()}/admin`,
   };
 }
 
@@ -421,9 +425,9 @@ export function orderStatusEmail({ clientName, studio = defaultStudio(), order, 
       preheader: titles[status],
       title: titles[status],
       body: `Bonjour ${esc(firstName(clientName))},<br><br>${lead}${orderBox(order)}${reply ? `Message : <em>« ${esc(reply)} »</em>` : ''}`,
-      cta: { label: 'Voir ma commande', url: `${config.appUrl}/client` },
+      cta: { label: 'Voir ma commande', url: `${appBase()}/client` },
     }),
-    text: `${titles[status]} : ${order.product} × ${order.quantity}.${reply ? `\nMessage : ${reply}` : ''}\n${config.appUrl}/client`,
+    text: `${titles[status]} : ${order.product} × ${order.quantity}.${reply ? `\nMessage : ${reply}` : ''}\n${appBase()}/client`,
   };
 }
 

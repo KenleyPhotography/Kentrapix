@@ -7,6 +7,16 @@ import { waLink, firstName } from './whatsapp.js';
 import { openSignatureModal } from './signature.js';
 
 // Les boutons « Aperçu / Signer » ouvrent le contrat sur le site où l'on se trouve (même en essai sur localhost) ; les liens copiés ou envoyés restent complets.
+const cleanPublicUrl = (url) => {
+  try {
+    const u = new URL(url, window.location.origin);
+    if (u.hostname === 'localhost' || u.hostname === '127.0.0.1') {
+      const base = window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1' ? window.location.origin : 'https://kentrapix.com';
+      return `${base}${u.pathname}${u.search}`;
+    }
+    return u.href;
+  } catch { return url; }
+};
 const local = (url) => { try { const u = new URL(url); return u.pathname + u.search; } catch { return url; } };
 const STATUS = { pending: ['En attente de signature', 'is-draft'], signed: ['Signé', 'is-live'], cancelled: ['Annulé', 'is-muted'] };
 const fday = (iso) => (iso ? new Date(`${iso}T12:00:00Z`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }) : '');
@@ -158,7 +168,7 @@ export async function bindAdminContracts({ toast, modal, clients }) {
   const pill = (s) => `<span class="badge ${STATUS[s][1]} ctr-status">${s === 'pending' ? `${icon('clock')} ` : s === 'signed' ? `${icon('check')} ` : ''}${STATUS[s][0]}</span>`;
 
   const card = (c) => {
-    const text = `${hello()} ${firstName(c.client.name)}, c’est ${studioName()}. Voici le contrat « ${c.title} » à lire et signer en ligne (1 minute). ${c.client.guest ? `Ouvrez simplement ce lien : ${c.url}` : `Connectez-vous d’abord à votre compte KentraPix : ${c.url}`}`;
+    const text = `${hello()} ${firstName(c.client.name)}, c’est ${studioName()}. Voici le contrat « ${c.title} » à lire et signer en ligne (1 minute). ${c.client.guest ? `Ouvrez simplement ce lien : ${cleanPublicUrl(c.url)}` : `Connectez-vous d’abord à votre compte KentraPix : ${cleanPublicUrl(c.url)}`}`;
     const wa = waLink(c.client.whatsapp, text);
     return `<article class="inv-card ${c.status === 'cancelled' ? 'is-off' : ''}">
       <header><span class="inv-ico">${icon('file')}</span><div><strong>${escape(c.title)}</strong><span>${escape(c.client.name)}${c.client.guest ? ' · sans compte' : ''}${c.bookingDay ? ` · séance du ${escape(fday(c.bookingDay))}` : ''}${c.bookingMovedFrom ? ` · reportée (le texte signé indique le ${escape(fday(c.bookingMovedFrom))})` : ''}</span></div>${pill(c.status)}</header>
@@ -197,7 +207,7 @@ export async function bindAdminContracts({ toast, modal, clients }) {
       toast(r.email.status === 'sent' ? 'Contrat envoyé par e-mail.' : r.email.status === 'skipped' ? 'E-mail non envoyé : l’envoi d’e-mails n’est pas actif. Copiez le lien ou utilisez WhatsApp.' : `E-mail non envoyé : ${r.email.error || 'erreur'}`);
       await reload();
     }); });
-    root.querySelectorAll('[data-ctr-copy]').forEach((b) => { b.onclick = guard(async () => { await navigator.clipboard.writeText(find(b.dataset.ctrCopy).url); toast('Lien copié.'); }); });
+    root.querySelectorAll('[data-ctr-copy]').forEach((b) => { b.onclick = guard(async () => { await navigator.clipboard.writeText(cleanPublicUrl(find(b.dataset.ctrCopy).url)); toast('Lien copié.'); }); });
     root.querySelectorAll('[data-ctr-cancel]').forEach((b) => { b.onclick = guard(async () => {
       if (!confirm('Annuler ce contrat ? Le lien ne fonctionnera plus.')) return;
       await api(`/api/admin/contracts/${b.dataset.ctrCancel}`, { method: 'PATCH', body: { cancelled: true } }); await reload();

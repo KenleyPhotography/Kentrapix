@@ -37,8 +37,11 @@ export const config = {
   // de toute façon que le JPEG extrait par l'appareil.
   maxRawUploadMb: Number(process.env.MAX_RAW_UPLOAD_MB || 100),
   previewWidth: Number(process.env.PREVIEW_WIDTH || 1600),
-  // Adresse publique du site, utilisée dans les liens des e-mails.
-  appUrl: (process.env.APP_URL || `http://localhost:${process.env.PORT || 3000}`).replace(/\/$/, ''),
+  // Adresse publique du site, utilisée dans les liens des e-mails et des factures.
+  // Par défaut : domaine officiel KentraPix (jamais localhost dans les e-mails ni liens envoyés aux clients).
+  appUrl: (process.env.APP_URL && !process.env.APP_URL.includes('localhost') && !process.env.APP_URL.includes('127.0.0.1')
+    ? process.env.APP_URL
+    : 'https://kentrapix.com').replace(/\/$/, ''),
   // Autres sites autorisés à appeler l'API (CORS), séparés par des virgules. Vide = seulement ce site.
   corsOrigins: (process.env.CORS_ORIGINS || '').split(',').map((s) => s.trim().replace(/\/$/, '')).filter(Boolean),
   mail: {

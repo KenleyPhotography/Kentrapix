@@ -30,9 +30,22 @@ const pill = (status) => `<span class="badge ${STATUS[status][1]}">${status === 
 const person = (name, sub, avatar) => `<div class="person">${avatar ? `<img class="avatar" src="${escape(avatar)}" alt="">` : `<span class="avatar">${escape(initials(name))}</span>`}<div><strong>${escape(name)}</strong><span>${escape(sub || '')}</span></div></div>`;
 const daysBetween = (a, b) => Math.round((Date.parse(`${a}T12:00:00Z`) - Date.parse(`${b}T12:00:00Z`)) / 864e5);
 
+const localInvoiceUrl = (url) => {
+  try { const u = new URL(url, window.location.origin); return u.pathname + u.search; } catch { return url; }
+};
+const cleanPublicInvoiceUrl = (url) => {
+  try {
+    const u = new URL(url, window.location.origin);
+    if (u.hostname === 'localhost' || u.hostname === '127.0.0.1') {
+      const base = window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1' ? window.location.origin : 'https://kentrapix.com';
+      return `${base}${u.pathname}${u.search}`;
+    }
+    return u.href;
+  } catch { return url; }
+};
 const waLink = (number, text) => (digits(number) ? `https://wa.me/${digits(number)}?text=${encodeURIComponent(text)}` : '');
-const reminderText = (inv) => `${hello()} ${first(inv.client.name)}, c’est ${studioName()}. Petit rappel : il reste ${money(inv.balance, inv.currency)} à régler pour « ${inv.title} » (facture ${inv.number}). Vous pouvez la consulter ici : ${inv.url}. Merci !`;
-const invoiceText = (inv) => `${hello()} ${first(inv.client.name)}, c’est ${studioName()}. Voici votre facture ${inv.number} (« ${inv.title} ») : ${money(inv.total, inv.currency)}. Vous pouvez la consulter ici : ${inv.url}. Merci !`;
+const reminderText = (inv) => `${hello()} ${first(inv.client.name)}, c’est ${studioName()}. Petit rappel : il reste ${money(inv.balance, inv.currency)} à régler pour « ${inv.title} » (facture ${inv.number}). Vous pouvez la consulter ici : ${cleanPublicInvoiceUrl(inv.url)}. Merci !`;
+const invoiceText = (inv) => `${hello()} ${first(inv.client.name)}, c’est ${studioName()}. Voici votre facture ${inv.number} (« ${inv.title} ») : ${money(inv.total, inv.currency)}. Vous pouvez la consulter ici : ${cleanPublicInvoiceUrl(inv.url)}. Merci !`;
 
 async function load() {
   bill = await api('/api/admin/billing');
@@ -132,7 +145,7 @@ function invoiceCard(i) {
     <p class="inv-client">${icon('users')} ${escape(i.client.name)}${i.client.guest ? ' <span class="badge is-draft">Hors système</span>' : ''}${i.eventName ? ` · ${escape(i.eventName)}` : ''}</p>
     <dl class="inv-amounts"><div><dt>Total</dt><dd>${escape(money(i.total, i.currency))}</dd></div><div><dt>Payé</dt><dd>${escape(money(i.paid, i.currency))}</dd></div><div><dt>Solde</dt><dd class="${i.status === 'overdue' ? 'amt-late' : ''}">${escape(money(Math.max(0, i.balance), i.currency))}</dd></div></dl>
     <p class="inv-foot"><span>Échéance : ${fday(i.dueDate)}</span>${i.sentAt ? '<span>Envoyée par e-mail</span>' : ''}${lastRem(i)}</p>
-    <div class="actions">${alink('Voir la facture', i.url, 'eye')}${open ? ibtn('Enregistrer un paiement', `data-pay="${i.id}"`, 'check') : ''}${i.status !== 'cancelled' && i.client.email ? ibtn('Envoyer par e-mail', `data-send="${i.id}"`, 'send') : ''}${open && i.client.email ? ibtn('Rappel par e-mail', `data-remind="${i.id}"`, 'mail') : ''}${wa ? alink('WhatsApp', wa, 'chat').replace('<a ', `<a data-wa-log="${i.id}" `) : ''}${ibtn('Gérer', `data-manage-invoice="${i.id}"`, 'more')}</div>
+    <div class="actions">${alink('Voir la facture', localInvoiceUrl(i.url), 'eye')}${open ? ibtn('Enregistrer un paiement', `data-pay="${i.id}"`, 'check') : ''}${i.status !== 'cancelled' && i.client.email ? ibtn('Envoyer par e-mail', `data-send="${i.id}"`, 'send') : ''}${open && i.client.email ? ibtn('Rappel par e-mail', `data-remind="${i.id}"`, 'mail') : ''}${wa ? alink('WhatsApp', wa, 'chat').replace('<a ', `<a data-wa-log="${i.id}" `) : ''}${ibtn('Gérer', `data-manage-invoice="${i.id}"`, 'more')}</div>
   </article>`;
 }
 

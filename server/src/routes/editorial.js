@@ -28,7 +28,7 @@ const postSchema = z.object({
 });
 const defaults = {
   aboutTitle: 'Les souvenirs passent. Les images restent.',
-  aboutText: 'KentraPix rapproche les photographes et celles et ceux qui veulent garder une trace de leurs plus beaux moments. Explorez les portfolios, trouvez votre photographe en Haïti et retrouvez vos souvenirs dans votre galerie privée.',
+  aboutText: 'KentraPix rapproche les photographes et celles et ceux qui veulent garder une trace de leurs plus beaux moments. Explorez les portfolios, trouvez votre photographe et retrouvez vos souvenirs dans votre galerie privée.',
   email: 'kentrapix@gmail.com', whatsapp: '50935022418',
   facebook: 'https://www.facebook.com/profile.php?id=61596986912457',
   instagram: 'https://www.instagram.com/kentrapix1?evlk=MWlidWpzMGhvMzNjaA==',
