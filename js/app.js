@@ -144,7 +144,7 @@ const INSTALLED_KEY='kp-installed';
 const installedFlag=()=>{try{return localStorage.getItem(INSTALLED_KEY)==='1'}catch{return false}};
 const markInstalled=on=>{try{on?localStorage.setItem(INSTALLED_KEY,'1'):localStorage.removeItem(INSTALLED_KEY)}catch{}};
 // Installation state is shared with public pages on this device.
-const inApk=()=>!!window.Capacitor?.isNativePlatform?.()||/KentraPixApp\//i.test(navigator.userAgent)||/Android/i.test(navigator.userAgent)&&/; wv\)/.test(navigator.userAgent);
+const inApk=()=>!!window.Capacitor?.isNativePlatform?.()||/KentraPixApp\//i.test(navigator.userAgent);
 const installed=()=>inApk()||standalone()||installedFlag();
 const hideInstall=()=>document.querySelectorAll('[data-install],#install-card').forEach(el=>el.remove());
 if(standalone()||inApk())markInstalled(true);

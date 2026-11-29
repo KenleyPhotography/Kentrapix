@@ -2,7 +2,7 @@ import { icon } from './icons.js';
 
 let promptEvent = null;
 const installMode = matchMedia('(display-mode: standalone)');
-const inApp = () => installMode.matches || navigator.standalone === true || /KentraPixApp\//i.test(navigator.userAgent) || !!window.Capacitor?.isNativePlatform?.() || /Android.*; wv\)/i.test(navigator.userAgent);
+const inApp = () => installMode.matches || navigator.standalone === true || /KentraPixApp\//i.test(navigator.userAgent) || !!window.Capacitor?.isNativePlatform?.();
 const rememberInstalled = value => { try { value ? localStorage.setItem('kp-installed', '1') : localStorage.removeItem('kp-installed'); } catch {} };
 const installed = () => { if (inApp()) return true; try { return localStorage.getItem('kp-installed') === '1'; } catch { return false; } };
 if (inApp()) rememberInstalled(true);
