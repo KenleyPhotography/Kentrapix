@@ -143,14 +143,18 @@ const isIos=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)&&!window.MSStream;
 const INSTALLED_KEY='kp-installed';
 const installedFlag=()=>{try{return localStorage.getItem(INSTALLED_KEY)==='1'}catch{return false}};
 const markInstalled=on=>{try{on?localStorage.setItem(INSTALLED_KEY,'1'):localStorage.removeItem(INSTALLED_KEY)}catch{}};
-// Dans l'application Android (APK) elle-même : rien à installer. Sur Android dans le navigateur (même si l'ancienne
-// version web est déjà installée), le bouton reste visible : il télécharge l'APK.
-const inApk=()=>!!window.Capacitor?.isNativePlatform?.()||/Android/i.test(navigator.userAgent)&&/; wv\)/.test(navigator.userAgent);
-const installed=()=>inApk()||(/android/i.test(navigator.userAgent)?false:standalone()||installedFlag());
+// Installation state is shared with public pages on this device.
+const inApk=()=>!!window.Capacitor?.isNativePlatform?.()||/KentraPixApp\//i.test(navigator.userAgent)||/Android/i.test(navigator.userAgent)&&/; wv\)/.test(navigator.userAgent);
+const installed=()=>inApk()||standalone()||installedFlag();
 const hideInstall=()=>document.querySelectorAll('[data-install],#install-card').forEach(el=>el.remove());
-if(standalone())markInstalled(true);
+if(standalone()||inApk())markInstalled(true);
 navigator.getInstalledRelatedApps?.().then(apps=>{if(apps.length){markInstalled(true);hideInstall()}}).catch(()=>{});
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;const was=installedFlag();markInstalled(false);if(document.getElementById('install-card')||(was&&auth.session()))render()});
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();if(standalone()||inApk())return hideInstall();installPrompt=e;const was=installedFlag();markInstalled(false);if(document.getElementById('install-card')||(was&&auth.session()))render()});
+const syncInstalled=()=>{if(standalone()||inApk())markInstalled(true);if(installed()){installPrompt=null;hideInstall()}};
+matchMedia('(display-mode: standalone)').addEventListener('change',syncInstalled);
+window.addEventListener('storage',e=>{if(e.key===INSTALLED_KEY||e.key===null)syncInstalled()});
+window.addEventListener('pageshow',syncInstalled);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncInstalled()});
 window.addEventListener('appinstalled',()=>{setTimeout(()=>offerPush({toast}),1500);installPrompt=null;markInstalled(true);hideInstall();toast('KentraPix est installé sur votre appareil.')});
 window.addEventListener('offline',()=>toast('Hors connexion : reconnectez-vous pour accéder aux services privés.'));window.addEventListener('online',()=>toast('Connexion rétablie.'));
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
@@ -169,7 +173,7 @@ function downloadApk(){
   modal('Télécharger KentraPix',`<div class="install-help"><p>Touchez le bouton ci-dessous pour télécharger l’application, puis ouvrez le fichier <b>KentraPix.apk</b> pour l’installer.</p><p><a class="btn primary" href="${APK_URL}" download="KentraPix.apk" style="display:block;text-align:center">${icon('download')} Télécharger KentraPix.apk</a></p>${standalone()?`<p class="small">Rien ne se passe ? Ouvrez le téléchargement dans Chrome : <a href="${browser}">ouvrir dans le navigateur</a>.</p>`:''}<p class="small">Android peut demander d’autoriser l’installation depuis cette source : acceptez, c’est normal pour une application hors Play Store.</p></div>`);
   const a=document.createElement('a');a.href=abs;a.download='KentraPix.apk';document.body.appendChild(a);a.click();a.remove();
 }
-async function installApp(){if(platform()==='android'&&!inApk())return downloadApk();if(standalone())return toast('KentraPix est déjà installé sur cet appareil.');if(installPrompt){installPrompt.prompt();const c=await installPrompt.userChoice.catch(()=>null);installPrompt=null;if(c?.outcome==='accepted')toast('Installation en cours…');if(auth.session())render();return}openInstallHelp()}
+async function installApp(){if(installed())return hideInstall();if(platform()==='android'&&!inApk())return downloadApk();if(standalone())return toast('KentraPix est déjà installé sur cet appareil.');if(installPrompt){installPrompt.prompt();const c=await installPrompt.userChoice.catch(()=>null);installPrompt=null;if(c?.outcome==='accepted')toast('Installation en cours…');if(auth.session())render();return}openInstallHelp()}
 /** Petite icône d'installation (infobulle « Installer l'application ») ; rien si l'application est déjà installée. */
 function installButton(cls='mini-install'){return installed()?'':`<button type="button" class="${cls}" data-install title="Installer l’application" aria-label="Installer l’application">${icon('download')}</button>`}
 const loginFoot=()=>`<div class="login-foot"><p>${installButton()}© ${new Date().getFullYear()} KentraPix. Tous droits réservés. · <a href="/conditions" target="_blank" rel="noopener">Conditions d’utilisation</a></p></div>`;

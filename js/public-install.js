@@ -1,13 +1,33 @@
 import { icon } from './icons.js';
 
 let promptEvent = null;
-const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone || /KentraPixApp\//i.test(navigator.userAgent);
+const installMode = matchMedia('(display-mode: standalone)');
+const inApp = () => installMode.matches || navigator.standalone === true || /KentraPixApp\//i.test(navigator.userAgent) || !!window.Capacitor?.isNativePlatform?.() || /Android.*; wv\)/i.test(navigator.userAgent);
+const rememberInstalled = value => { try { value ? localStorage.setItem('kp-installed', '1') : localStorage.removeItem('kp-installed'); } catch {} };
+const installed = () => { if (inApp()) return true; try { return localStorage.getItem('kp-installed') === '1'; } catch { return false; } };
+if (inApp()) rememberInstalled(true);
 const hide = () => document.querySelectorAll('[data-public-install], .public-install-banner').forEach(el => { el.hidden = true; });
 window.addEventListener('beforeinstallprompt', event => {
-  event.preventDefault(); promptEvent = event;
-  if (!installed()) document.querySelectorAll('[data-public-install], .public-install-banner').forEach(el => { el.hidden = false; });
+  event.preventDefault();
+  if (inApp()) return hide();
+  // A fresh browser installation offer also detects a previous uninstall.
+  rememberInstalled(false); promptEvent = event;
+  showInstall();
 });
-window.addEventListener('appinstalled', () => { promptEvent = null; hide(); });
+window.addEventListener('appinstalled', () => { rememberInstalled(true); promptEvent = null; hide(); document.querySelector('.public-install-dialog')?.close(); });
+const syncInstalled = () => {
+  if (inApp()) rememberInstalled(true);
+  if (installed()) { promptEvent = null; hide(); }
+};
+installMode.addEventListener('change', syncInstalled);
+window.addEventListener('storage', event => { if (event.key === 'kp-installed' || event.key === null) syncInstalled(); });
+window.addEventListener('pageshow', syncInstalled);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) syncInstalled(); });
+navigator.getInstalledRelatedApps?.().then(apps => {
+  if (apps.some(app => app.platform === 'webapp' && app.url && new URL(app.url, location.origin).origin === location.origin)) {
+    rememberInstalled(true); syncInstalled();
+  }
+}).catch(() => {});
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
 
 function help() {
@@ -36,9 +56,11 @@ export async function installPublicApp() {
   catch { help(); }
 }
 
-if (!installed()) {
+function showInstall() {
+  if (installed()) return hide();
+  document.querySelectorAll('[data-public-install], .public-install-banner').forEach(el => { el.hidden = false; });
   const nav = document.querySelector('header nav');
-  if (nav) {
+  if (nav && !nav.querySelector('[data-public-install]')) {
     const button = document.createElement('button');
     button.type = 'button'; button.className = 'public-install-button public-install-nav';
     button.dataset.publicInstall = '';
@@ -46,7 +68,7 @@ if (!installed()) {
     nav.append(button);
   }
   const main = document.querySelector('main');
-  if (main) {
+  if (main && !main.querySelector('.public-install-banner')) {
     const banner = document.createElement('section');
     banner.className = 'public-install-banner';
     banner.setAttribute('aria-label', 'Installer KentraPix');
@@ -54,6 +76,7 @@ if (!installed()) {
     main.append(banner);
   }
 }
+showInstall();
 document.addEventListener('click', event => {
   if (!event.target.closest('[data-public-install]')) return;
   event.preventDefault(); installPublicApp();
