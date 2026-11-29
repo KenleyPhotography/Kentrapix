@@ -326,24 +326,29 @@
     try {
       const response = await fetch('/api/public/partners');
       if (response.ok) {
-        partners = (await response.json()).partners.map(partner => ({
-          ...partner, logo: '/api/public/partners/' + encodeURIComponent(partner.id) + '/logo',
-          href: partner.website || '',
-        }));
+        partners = (await response.json()).partners;
       }
     } catch { }
-    if (!partners.length) {
+    if (!partners || !partners.length) {
       if (section) {
         section.hidden = true;
         section.style.display = 'none';
       }
       return;
     }
+    if (section) {
+      section.hidden = false;
+      section.style.display = '';
+    }
     logos.replaceChildren(...partners.map(partner => {
       const item = partner.href ? link('', partner.href, 'partner-logo') : element('div', '', 'partner-logo');
       item.setAttribute('aria-label', partner.name);
+      if (partner.href && /^https?:///i.test(partner.href)) {
+        item.target = '_blank';
+        item.rel = 'noopener noreferrer';
+      }
       const img = document.createElement('img');
-      img.src = partner.logo;
+      img.src = partner.logo || ('/api/public/partners/' + encodeURIComponent(partner.id) + '/logo');
       item.append(img);
       return item;
     }));

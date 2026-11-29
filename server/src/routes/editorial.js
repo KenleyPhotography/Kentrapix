@@ -38,7 +38,7 @@ const defaults = {
   tiktok: 'https://www.tiktok.com/@kentrapix1?_r=1&_t=ZS-9BmvXZdRJRp',
   otherUrl: '', otherLabel: '', communityUrl: 'https://chat.whatsapp.com/CbVOx78brFwCzzuZl2AyRS?s=cl&p=a&iam=2',
   communityText: 'Un espace pour celles et ceux qui aiment la photographie. Découvrez les coulisses, échangez et gardez le lien avec KentraPix.',
-  showBlog: 1, showProfiles: 1, showPartners: 0, showBrandLogo: 1,
+  showBlog: 1, showProfiles: 1, showPartners: 1, showBrandLogo: 1,
 };
 const columns = 'id, title, category, excerpt, published, published_at, updated_at, cover IS NOT NULL AS has_cover';
 const readingTime = "GREATEST(1, CEIL(cardinality(regexp_split_to_array(trim(body), '\\s+')) / 200.0))::int AS reading_minutes";
