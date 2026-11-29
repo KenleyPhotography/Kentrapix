@@ -5,6 +5,7 @@ import { publicServices, bookingStaff, publicPhotographers } from '../lib/public
 import { adminPartners } from './partners.js';
 import { adminEditorial } from './editorial.js';
 import { staffCommunity } from './community.js';
+import { staffRawShares } from './raw-shares.js';
 import { subscriptionAllows } from '../lib/public-tracking.js';
 import { Router } from 'express';
 import crypto from 'node:crypto';
@@ -82,6 +83,7 @@ router.use(async (req, _res, next) => {
 router.use(billingRouter);
 router.use('/booking', staffBooking);
 router.use('/community', staffCommunity);
+router.use('/raw-shares', staffRawShares);
 router.use((req, res, next) => {
   const sensitive = /^(?:\/backups(?:\/restore)?$|\/booking-operations\/payment$|\/subscriptions\/[^/]+\/(?:activate|access)$|\/subscriptions\/access\/|\/settings\/email|\/team(?:\/|$)|\/permissions$)/.test(req.path);
   if (req.user.role === 'owner' && sensitive && !['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return requireRecentAuth(req, res, next);
