@@ -1,32 +1,18 @@
 import { icon } from './icons.js';
 
-let promptEvent = null;
-const installMode = matchMedia('(display-mode: standalone)');
-const inApp = () => installMode.matches || navigator.standalone === true || /KentraPixApp\//i.test(navigator.userAgent) || !!window.Capacitor?.isNativePlatform?.();
-const rememberInstalled = value => { try { value ? localStorage.setItem('kp-installed', '1') : localStorage.removeItem('kp-installed'); } catch {} };
-const installed = () => { if (inApp()) return true; try { return localStorage.getItem('kp-installed') === '1'; } catch { return false; } };
-if (inApp()) rememberInstalled(true);
+// Only the Android APK confirms native installation; a web shortcut is separate.
+const inApp = () => /KentraPixApp\//i.test(navigator.userAgent) || !!window.Capacitor?.isNativePlatform?.();
+const rememberInstalled = () => { try { localStorage.setItem('kp-apk-installed', '1'); } catch {} };
+const installed = () => { if (inApp()) return true; try { return localStorage.getItem('kp-apk-installed') === '1'; } catch { return false; } };
 const hide = () => document.querySelectorAll('[data-public-install], .public-install-banner').forEach(el => { el.hidden = true; });
-window.addEventListener('beforeinstallprompt', event => {
-  event.preventDefault();
-  if (inApp()) return hide();
-  // A fresh browser installation offer also detects a previous uninstall.
-  rememberInstalled(false); promptEvent = event;
-  showInstall();
-});
-window.addEventListener('appinstalled', () => { rememberInstalled(true); promptEvent = null; hide(); document.querySelector('.public-install-dialog')?.close(); });
-const syncInstalled = () => {
-  if (inApp()) rememberInstalled(true);
-  if (installed()) { promptEvent = null; hide(); }
-};
-installMode.addEventListener('change', syncInstalled);
-window.addEventListener('storage', event => { if (event.key === 'kp-installed' || event.key === null) syncInstalled(); });
+const syncInstalled = () => { if (inApp()) rememberInstalled(); if (installed()) hide(); };
+if (inApp()) rememberInstalled();
+window.addEventListener('beforeinstallprompt', event => event.preventDefault());
+window.addEventListener('storage', event => { if (event.key === 'kp-apk-installed' || event.key === null) syncInstalled(); });
 window.addEventListener('pageshow', syncInstalled);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) syncInstalled(); });
 navigator.getInstalledRelatedApps?.().then(apps => {
-  if (apps.some(app => app.platform === 'webapp' && app.url && new URL(app.url, location.origin).origin === location.origin)) {
-    rememberInstalled(true); syncInstalled();
-  }
+  if (apps.some(app => app.platform === 'play' && app.id === 'com.kenleyelysee.kentrapix')) { rememberInstalled(); syncInstalled(); }
 }).catch(() => {});
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
 
@@ -35,12 +21,13 @@ function help() {
   dialog.className = 'public-install-dialog';
   dialog.setAttribute('aria-labelledby', 'public-install-title');
   const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
-  const android = /android/i.test(navigator.userAgent);
   dialog.innerHTML = `<form method="dialog"><button type="submit" aria-label="Fermer">${icon('close')}</button></form>
-    <span class="public-install-symbol">${icon('phone')}</span><h2 id="public-install-title">Installer KentraPix</h2>
-    <p>${ios ? 'Dans Safari, touchez Partager, puis « Sur l’écran d’accueil » et « Ajouter ».' : android ? 'Dans Chrome, ouvrez le menu, puis « Installer l’application » ou « Ajouter à l’écran d’accueil ».' : 'Dans Chrome ou Edge, utilisez l’icône d’installation près de la barre d’adresse ou le menu « Installer KentraPix ».'}</p>
-    ${android ? '<a class="public-install-button" href="/KentraPix.apk" download="KentraPix.apk">Télécharger l’application Android</a><p class="public-install-note">Vous pouvez aussi ouvrir le fichier téléchargé pour installer la version Android.</p>' : ''}
-    <p class="public-install-note">Si vous êtes dans WhatsApp ou Instagram, ouvrez d’abord le site dans Safari ou Chrome.</p>`;
+    <span class="public-install-symbol">${icon('phone')}</span><h2 id="public-install-title">Installer KentraPix sur Android</h2>
+    <p>1. T?l?chargez <strong>KentraPix.apk</strong>.<br>2. Ouvrez le fichier depuis vos t?l?chargements.<br>3. Touchez <strong>Installer</strong>, puis <strong>Ouvrir</strong>.</p>
+    <a class="public-install-button" href="/KentraPix.apk" download="KentraPix.apk">${icon('download')} T?l?charger KentraPix.apk</a>
+    <p class="public-install-note">Si Android le demande, autorisez votre navigateur ? installer ce fichier.</p>
+    <p class="public-install-note">${ios ? 'Le fichier APK fonctionne uniquement sur Android. Sur iPhone et iPad, utilisez KentraPix dans votre navigateur.' : 'Sur ordinateur, transf?rez le fichier sur votre t?l?phone Android pour l?installer.'}</p>
+    <p class="public-install-note">Depuis WhatsApp ou Instagram, ouvrez le site dans Chrome si le t?l?chargement ne d?marre pas.</p>`;
   document.body.append(dialog);
   dialog.addEventListener('close', () => dialog.remove(), { once: true });
   dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
@@ -49,11 +36,12 @@ function help() {
 
 export async function installPublicApp() {
   if (installed()) return hide();
-  if (!promptEvent) return help();
-  const event = promptEvent;
-  promptEvent = null;
-  try { await event.prompt(); await event.userChoice; }
-  catch { help(); }
+  help();
+  if (/android/i.test(navigator.userAgent)) {
+    const link = document.createElement('a');
+    link.href = '/KentraPix.apk'; link.download = 'KentraPix.apk';
+    document.body.append(link); link.click(); link.remove();
+  }
 }
 
 function showInstall() {
