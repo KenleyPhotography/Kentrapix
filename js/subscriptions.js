@@ -5,12 +5,13 @@ const submit = form.querySelector('[type=submit]');
 const number = document.getElementById('subscription-number');
 let config;
 let sending = false;
-form.dataset.asyncReady = '1';
+if (form.dataset) form.dataset.asyncReady = '1';
 
 function sync() {
   if (!config) return;
   number.value = config[method.value] || '';
-  document.getElementById('subscription-holder').value = config[method.value + 'Name'] || 'Nom non renseigné : confirmez avec KentraPix avant le transfert.';
+  const holder = document.getElementById('subscription-holder');
+  if (holder) holder.value = config[method.value + 'Name'] || 'Nom non renseigné : confirmez avec KentraPix avant le transfert.';
   document.getElementById('subscription-amount').textContent = config.prices[plan.value][period.value] + ' GDS';
   submit.disabled = sending || !number.value;
   document.querySelectorAll('[data-payment-method]').forEach(button => {

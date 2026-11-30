@@ -86,7 +86,7 @@ test('public payment form shows only owner-configured methods and recalculates a
     const ids = { subscription: form, 'subscription-number': number, 'subscription-amount': amount, 'subscription-copy': {} };
     const context = vm.createContext({ document: { getElementById: id => ids[id], querySelectorAll: selector => selector === '[data-payment-method]' ? buttons : [] }, fetch: async () => ({ ok: true, json: async () => config }), Option: function(text, value) { this.text = text; this.value = value; } });
     vm.runInContext(source, context);
-    await new Promise(resolve => setImmediate(resolve));
+    await new Promise(resolve => setTimeout(resolve, 20));
     return { buttons, submit, number, amount, context };
   }
   const prices = { portfolio: { month: 500, year: 5000 }, studio: { month: 1000, year: 12000 } };

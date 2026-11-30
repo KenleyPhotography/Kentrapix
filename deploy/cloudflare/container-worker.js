@@ -1,7 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 
 const PORT = 3000;
-const STARTUP_TIMEOUT_MS = 60_000;
+const STARTUP_TIMEOUT_MS = 120_000;
 const INACTIVITY_TIMEOUT_MS = 10 * 60 * 1000;
 const RETRY_DELAY_MS = 250;
 
