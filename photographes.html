@@ -20,6 +20,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap">
   <link rel="stylesheet" href="/css/photographer-profile.css">
   <script src="/js/form-stability.js"></script>
+  <link rel="stylesheet" href="/css/public-experience.css">
 </head>
 
 <body class="public-site">
@@ -30,7 +31,7 @@
       aria-expanded="false"><span aria-hidden="true">☰</span></button>
     <nav id="site-nav" aria-label="Navigation">
       <a href="/photographes#annuaire" id="nav-photographes">Photographes</a>
-      <a href="/tarifs">Tarifs</a>
+      <a href="/photographes#pour-photographes">Pour les photographes</a>
       <a href="/photographes#journal">Le journal</a>
       <a href="/photographes#a-propos">À propos</a>
       <a href="https://chat.whatsapp.com/CbVOx78brFwCzzuZl2AyRS?s=cl&p=a&iam=2" target="_blank"
@@ -55,18 +56,19 @@
         <p class="public-hero-note">Votre séance, votre photographe, vos souvenirs.</p>
       </div>
     </section>
-    <div class="editorial-ribbon" aria-label="L’univers KentraPix"><span>Des regards singuliers.</span><span
-        aria-hidden="true">✦</span><span>Des histoires à garder.</span><a href="#journal">Explorez le journal</a></div>
     <section id="annuaire" class="directory" aria-labelledby="directory-title">
       <p class="public-eyebrow">Un regard qui vous ressemble</p>
       <h2 id="directory-title">Trouver votre photographe</h2>
       <p class="public-section-lead">Explorez les profils et choisissez le photographe qui donnera vie à votre projet.
       </p>
       <div class="directory-filters" id="directory-filters">
-        <label id="search-label">Rechercher un nom ou une ville <input type="search" id="search"></label>
+        <label id="search-label">Nom ou mot-clé<input type="search" id="search" placeholder="Nom du photographe…" autocomplete="off"></label>
         <label>Type de séance <select id="specialty-filter">
             <option value="">Tous les services</option>
           </select></label>
+        <label>Ville ou zone<select id="location-filter"><option value="">Toutes les zones</option></select></label>
+        <label>Disponibilité<select id="availability-filter"><option value="">Tous les photographes</option><option value="available">Disponibles pour une séance</option><option value="unavailable">Réservations en pause</option></select></label>
+        <button type="button" class="outline directory-reset" id="directory-reset" hidden>Effacer les filtres</button>
       </div>
       <p id="status" role="status">Chargement…</p>
       <div class="cards" id="profiles"></div>
@@ -96,22 +98,15 @@
     </section>
 
 
-    <section class="directory public-photographer-payment" aria-labelledby="photographer-payment-title">
-      <p class="public-eyebrow">Espace photographes</p>
-      <h2 id="photographer-payment-title">Votre abonnement, en toute simplicité.</h2>
-      <p class="public-section-lead">Activez ou renouvelez votre forfait pour un mois ou un an. Les moyens de paiement
-        disponibles et le numéro à utiliser sont indiqués dans le formulaire.</p>
-      <a class="primary public-section-link" href="/tarifs#souscrire">Payer ou renouveler</a>
-    </section>
-    <section class="team-banner" aria-labelledby="team-banner-title">
-      <div>
-        <h2 id="team-banner-title">Devenez photographe<br>sur Kentra Pix</h2>
-        <p>Présentez votre travail et rejoignez notre équipe de photographes.</p>
+    <details id="pour-photographes" class="directory photographer-entry">
+      <summary><span><strong>Vous êtes photographe ?</strong><small>Rejoindre KentraPix, accéder à votre espace ou renouveler.</small></span><span class="disclosure-symbol" aria-hidden="true">+</span></summary>
+      <div class="photographer-entry-grid">
+        <section class="public-photographer-payment" aria-labelledby="photographer-payment-title"><p class="public-eyebrow">Déjà sur KentraPix</p><h2 id="photographer-payment-title">Votre espace photographe</h2><p>Retrouvez vos galeries, votre profil public et votre abonnement.</p><div class="actions"><a class="primary" href="/login">Accéder à mon espace</a><a class="outline" href="/tarifs#souscrire">Tarifs et renouvellement</a></div></section>
+        <section class="team-banner" aria-labelledby="team-banner-title"><div><p class="public-eyebrow">Rejoindre la plateforme</p><h2 id="team-banner-title">Présentez votre travail</h2><p>Proposez votre candidature et votre portfolio à KentraPix.</p></div><a class="outline" href="/reservation#devenir-photographe" data-open-application>Présenter ma candidature</a></section>
       </div>
-      <a href="/reservation#devenir-photographe" data-open-application>Présenter ma candidature <span
-          aria-hidden="true"></span></a>
-    </section>
-    <section class="directory editorial-about" id="a-propos" aria-labelledby="about-title">
+    </details>
+    <details id="a-propos" class="directory public-about-disclosure"><summary>Découvrir KentraPix <span class="disclosure-symbol" aria-hidden="true">+</span></summary>
+    <section class="editorial-about" aria-labelledby="about-title">
       <div class="about-art"><img src="/img/equipe-kentra.png" alt="L’équipe KentraPix, entre photographie et création"
           loading="lazy" width="700" height="600"><span class="about-stamp">Un regard.<br>Une rencontre.<br>Un
           souvenir.</span></div>
@@ -132,7 +127,7 @@
             <span class="highlight-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M9 3L7.17 5H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2h-3.17L15 3H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.65 0-3 1.35-3 3s1.35 3 3 3 3-1.35 3-3-1.35-3-3-3z"/></svg>
             </span>
-            <div><strong>Photographes d’exception</strong><small>Des talents vérifiés pour mariages, portraits, événements et studio.</small></div>
+            <div><strong>Photographes d’exception</strong><small>Des photographes pour mariages, portraits, événements et studio.</small></div>
           </div>
           <div class="about-highlight-item">
             <span class="highlight-icon" aria-hidden="true">
@@ -145,6 +140,7 @@
             aria-hidden="true"></span></a>
       </div>
     </section>
+    </details>
     <section class="directory editorial-journal" id="journal" aria-labelledby="journal-title">
       <div class="editorial-section-head">
         <div>
@@ -271,6 +267,7 @@
       <button type="button" class="footer-back-to-top" id="back-to-top" aria-label="Retourner en haut de la page"><span>Haut de page</span></button>
     </div>
   </footer>
+  <script type="module" src="/js/public-gallery.js"></script>
   <script src="/js/photographes.js" defer></script>
   <script src="/js/partners-carousel.js" defer></script>
   <script src="/js/public-home.js" defer></script>

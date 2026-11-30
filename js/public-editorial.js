@@ -136,7 +136,7 @@ function init() {
     btt.onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  let posts = [], category = 'Tous', count = 6;
+  let posts = [], category = 'Tous', count = 3;
   const grid = $('#journal-posts'), status = $('#journal-status'), more = $('#journal-more');
 
   function render() {
@@ -192,7 +192,7 @@ function init() {
         button.setAttribute('aria-pressed', String(name === category));
         button.onclick = () => {
           category = name;
-          count = 6;
+          count = 3;
           $('#journal-filters').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === button)));
           render();
         };
@@ -208,8 +208,8 @@ function init() {
     }
   }
 
-  $('#journal-search').addEventListener('input', () => { count = 6; render(); });
-  more.onclick = () => { count += 6; render(); };
+  $('#journal-search').addEventListener('input', () => { count = 3; render(); });
+  more.onclick = () => { count += 3; render(); };
   load();
 
   const articleId = new URLSearchParams(location.search).get('article');

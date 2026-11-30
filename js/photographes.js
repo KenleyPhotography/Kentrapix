@@ -43,6 +43,16 @@
   const status = document.getElementById('status');
   const search = document.getElementById('search');
   const specialty = document.getElementById('specialty-filter');
+  const area = document.getElementById('location-filter');
+  const availability = document.getElementById('availability-filter');
+  const reset = document.getElementById('directory-reset');
+  const tools = import('./public-data.js');
+  function openLinkedSection() {
+    const target = document.getElementById(location.hash.slice(1));
+    if (target?.tagName === 'DETAILS') target.open = true;
+  }
+  document.querySelectorAll('a[href*="#pour-photographes"], a[href*="#a-propos"]').forEach(link => link.addEventListener('click', () => { const target = document.getElementById(new URL(link.href).hash.slice(1)); if (target?.tagName === 'DETAILS') target.open = true; }));
+  window.addEventListener('hashchange', openLinkedSection); openLinkedSection();
 
   function element(tag, text, className) {
     const item = document.createElement(tag);
@@ -62,6 +72,8 @@
     img.src = photo.src;
     img.alt = photo.alt || photo.category || '';
     img.loading = 'lazy';
+    img.decoding = 'async';
+    img.addEventListener('load', () => img.classList.add('is-loaded'), { once: true });
     return img;
   }
 
@@ -70,17 +82,21 @@
   }
 
   async function mountReservation(section, person) {
+    section.replaceChildren(element('p', 'Chargement du formulaire…'));
+    section.setAttribute('aria-busy', 'true');
     try {
-      const [response, { initReservation }] = await Promise.all([fetch('/reservation'), import('./reservation.js')]);
+      const [response, { initReservation }] = await Promise.all([fetch('/reservation', { signal: AbortSignal.timeout(15000) }), import('./reservation.js')]);
       if (!response.ok) throw new Error();
       const source = new DOMParser().parseFromString(await response.text(), 'text/html');
       const form = source.querySelector('#form');
       form.querySelector('h2')?.remove();
-      section.lastElementChild.replaceWith(form);
+      section.replaceChildren(form);
       initReservation(section, person);
     } catch {
-      section.lastElementChild.textContent = 'Impossible de charger le formulaire. Rechargez la page pour réessayer.';
-    }
+      const retry = element('button', 'Réessayer', 'outline public-retry'); retry.type = 'button';
+      retry.onclick = () => mountReservation(section, person);
+      section.replaceChildren(element('p', 'Le formulaire ne peut pas être chargé. Vérifiez votre connexion.'), retry);
+    } finally { section.setAttribute('aria-busy', 'false'); }
   }
 
   function card(person) {
@@ -123,6 +139,7 @@
     }
     intro.append(element('p', 'VOTRE PHOTOGRAPHE', 'profile-eyebrow'));
     intro.append(heading);
+    if (person.specialties?.length) { const tags = element('ul', '', 'specialty-tags profile-specialties'); person.specialties.forEach(name => tags.append(element('li', name))); intro.append(tags); }
     intro.append(element('span', person.available ? 'Disponible pour de nouvelles séances' : 'Nouvelles réservations en pause', 'photographer-availability' + (person.available ? ' is-available' : '')));
     if (person.fullName && person.fullName !== person.name) {
       intro.append(element('p', person.fullName, 'profile-full-name'));
@@ -214,8 +231,11 @@
     for (const photo of person.photos) {
       const figure = element('figure', '');
       const open = link('', photo.src);
-      open.target = '_blank';
-      open.rel = 'noopener';
+      open.dataset.publicPhoto = '';
+      open.dataset.photoGroup = 'profile-' + person.id;
+      open.dataset.caption = photo.category || 'Portfolio';
+      open.dataset.photographerName = person.name;
+      open.dataset.photographerId = person.id;
       open.setAttribute('aria-label', 'Agrandir la photo · ' + photo.category);
       open.append(image(photo));
       figure.append(open, element('figcaption', photo.category));
@@ -347,29 +367,47 @@
     if (status) status.textContent = '';
   }
 
-  fetch('/api/public/photographers' + (id ? '?id=' + encodeURIComponent(id) : ''))
-    .then(async (response) => {
-      if (!response.ok) throw new Error(response.status === 404 ? 'Profil introuvable.' : 'Impossible de charger les photographes.');
-      return response.json();
-    })
-    .then(({ photographers }) => {
-      status.textContent = '';
+  async function loadDirectory(fresh = false) {
+    const { loadPublic, filterPhotographers, loadingCards, retryMessage } = await tools;
+    status.textContent = id ? 'Chargement du profil…' : 'Chargement des photographes…';
+    status.setAttribute('aria-live', 'polite');
+    loadingCards(list);
+    try {
+      const { photographers } = await loadPublic('/api/public/photographers' + (id ? '?id=' + encodeURIComponent(id) : ''), { fresh });
+      if (!Array.isArray(photographers)) throw Error('Les profils sont indisponibles.');
+      list.replaceChildren(); list.setAttribute('aria-busy', 'false');
       if (id) {
-        document.getElementById('partenaires').hidden = true;
+        if (!photographers.length) throw Error('Ce profil n’est plus disponible. Retrouvez les autres photographes dans l’annuaire.');
+        status.textContent = ''; document.getElementById('partenaires').hidden = true;
         return showProfile(photographers[0]);
       }
       renderPartners(photographers);
-      const services = [...new Set(photographers.flatMap(person => person.specialties || []))].sort((a, b) => a.localeCompare(b, 'fr'));
-      for (const service of services) specialty.add(new Option(service, service));
+      const previousService = specialty.value, previousArea = area.value;
+      specialty.replaceChildren(new Option('Tous les services', ''));
+      area.replaceChildren(new Option('Toutes les zones', ''));
+      for (const value of [...new Set(photographers.flatMap(p => p.specialties || []))].sort((a, b) => a.localeCompare(b, 'fr'))) specialty.add(new Option(value, value));
+      for (const value of [...new Set(photographers.map(p => (p.location || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'))) area.add(new Option(value, value));
+      specialty.value = previousService; area.value = previousArea;
       const draw = () => {
-        const term = search.value.trim().toLocaleLowerCase('fr');
-        const matches = photographers.filter(person => (person.name + ' ' + person.location).toLocaleLowerCase('fr').includes(term) && (!specialty.value || person.specialties?.includes(specialty.value)));
+        const filters = { search: search.value, specialty: specialty.value, location: area.value, availability: availability.value };
+        const matches = filterPhotographers(photographers, filters);
         list.replaceChildren(...matches.map(card));
-        status.textContent = matches.length ? '' : 'Aucun photographe à afficher.';
+        const filtered = Object.values(filters).some(Boolean); reset.hidden = !filtered;
+        status.textContent = matches.length ? matches.length + ' photographe' + (matches.length > 1 ? 's' : '') + (filtered ? ' correspond' + (matches.length > 1 ? 'ent' : '') + ' à votre recherche.' : ' à découvrir.') : filtered ? 'Aucun photographe ne correspond à ces critères. Essayez une autre zone ou effacez les filtres.' : 'Les photographes publiés apparaîtront ici. Revenez prochainement.';
       };
-      search.addEventListener('input', draw);
-      specialty.addEventListener('change', draw);
+      search.oninput = specialty.onchange = area.onchange = availability.onchange = draw;
+      reset.onclick = () => { search.value = specialty.value = area.value = availability.value = ''; draw(); search.focus(); };
       draw();
-    })
-    .catch(error => { status.textContent = error.message; if (!id) renderPartners([]); });
+    } catch (error) {
+      list.replaceChildren(); list.setAttribute('aria-busy', 'false');
+      retryMessage(status, error.message || 'Impossible de charger les photographes. Vérifiez votre connexion.', () => loadDirectory(true));
+      if (!id) renderPartners([]);
+    }
+  }
+  loadDirectory().catch(() => {
+    list.replaceChildren(); list.setAttribute('aria-busy', 'false');
+    const retry = element('button', 'Réessayer', 'outline public-retry'); retry.type = 'button';
+    retry.onclick = () => location.reload();
+    status.replaceChildren(element('span', 'Les outils de recherche n’ont pas pu être chargés. '), retry);
+  });
 })();
