@@ -67,3 +67,60 @@ body, input, textarea, select, button, .public-site :is(.top, .pf-bar) :is(a, bu
   .topbar .search input { width: 100%; min-width: 0; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+
+/* Let content shrink within its panel instead of expanding the page. */
+:is(.main, .dashboard-main, .workspace, .settings, .profile-grid, .profile-panel, .inv-card, .team-card, .package-card, .contact-card) { min-width: 0; }
+.dashboard-main > *, .dashboard-main :is(.row2, .person, .page-actions, .team-actions, .inv-grid, .tarifs-plans-summary) > * { min-width: 0; }
+.dashboard-main :is(h1, h2, h3, p, label, .person, .callout, .badge, .team-card) { overflow-wrap: anywhere; }
+.person > div { flex: 1 1 auto; min-width: 0; max-width: 100%; }
+.person :is(strong, span:not(.avatar)) { white-space: normal; overflow-wrap: anywhere; }
+.dashboard-main .team-grid { grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: clamp(16px, 2vw, 24px); }
+.dashboard-main .team-card { padding: clamp(18px, 2vw, 28px); align-content: start; }
+.team-card > * { min-width: 0; max-width: 100%; }
+.team-card .person { align-items: flex-start; }
+.team-card .person .avatar { flex: 0 0 48px; }
+.team-actions { min-width: 0; max-width: 100%; }
+.team-actions .btn { min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.team-actions [data-send-activation] { flex: 1 1 100%; justify-content: center; line-height: 1.5; }
+.dashboard-main .page-head { flex-wrap: wrap; gap: 16px; }
+.dashboard-main .page-head h1 { flex: 1 1 180px; min-width: 0; }
+.dashboard-main :is(.page-actions, .section-heading, .actions, .profile-photo-actions) { flex-wrap: wrap; min-width: 0; max-width: 100%; }
+.dashboard-main :is(.page-actions, .profile-photo-actions) > :is(a, button, label) { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.dashboard-main .tarifs-plans-summary { grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); }
+.dashboard-main :is(input, select, textarea, fieldset), .modal :is(input, select, textarea, fieldset), .public-site :is(input, select, textarea, fieldset) { box-sizing: border-box; min-width: 0; max-width: 100%; }
+input[type=file] { overflow: hidden; }
+.dashboard-main :is(.table-wrap, .clients-wrap) { width: 100%; min-width: 0; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; }
+.modal { box-sizing: border-box; min-width: 0; max-width: calc(100vw - 24px); overflow-wrap: anywhere; }
+.modal > *, .modal :is(.row, .row2, .modal-actions) > * { min-width: 0; max-width: 100%; }
+.modal :is(.row, .modal-actions) { flex-wrap: wrap; }
+.modal :is(button, .btn) { white-space: normal; overflow-wrap: anywhere; }
+.dashboard-main :is(.stat, .inv-card, .tarifs-plan-card) :is(strong, small, span) { overflow-wrap: anywhere; }
+#upload-dock { box-sizing: border-box; max-width: calc(100vw - 24px); max-height: min(60dvh, 540px); }
+#upload-dock :is(header, .upload-row) { min-width: 0; }
+#upload-dock header > div { overflow-wrap: anywhere; }
+#upload-dock header button { flex-shrink: 0; }
+.public-site :is(.card, .package-card, .contact-card, .profile-intro, .pf-form, .pf-book-copy) { min-width: 0; overflow-wrap: anywhere; }
+.public-site :is(.actions, .contact-options) { flex-wrap: wrap; }
+.public-site .actions > :is(a, button) { min-width: 0; max-width: 100%; white-space: normal; }
+@media (max-width: 600px) {
+  .dashboard-main .page-actions { width: 100%; }
+  .dashboard-main .page-actions > .btn { flex: 1 1 180px; }
+  .dashboard-main :is(.row2, .profile-grid, .profile-form), .modal .row2 { grid-template-columns: minmax(0, 1fr); }
+  .dashboard-main :is(.profile-form, .profile-grid) > * { grid-column: auto; }
+  .modal :is(input, select, textarea), .dashboard-main :is(input, select, textarea) { font-size: 16px; }
+  .public-site .pf-two { grid-template-columns: minmax(0, 1fr); }
+  #upload-dock { right: 12px; width: calc(100vw - 24px); }
+}
+
+/* Partner artwork stays neutral and legible at every carousel width. */
+.public-site .partner-logos { grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr)); gap: 24px; }
+.public-site .partner-logo { min-width: 0; padding: 16px; min-height: 190px; }
+.public-site .partner-logo img { width: min(100%, 220px); height: 150px; object-fit: contain; filter: grayscale(1); opacity: .85; }
+.public-site .partner-logo :is(strong, span) { color: #617083; overflow-wrap: anywhere; }
+.viewer-prev, .viewer-next, .ss-btn[data-ss=prev], .ss-btn[data-ss=next] { display: grid; place-items: center; flex: 0 0 auto; width: 48px; height: 48px; min-width: 48px; min-height: 48px; padding: 10px; border-radius: 50%; }
+:is(.viewer-prev, .viewer-next, .ss-btn[data-ss=prev], .ss-btn[data-ss=next]) svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 700px) {
+  .public-site .partner-logos { display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; }
+  .public-site .partner-logos .partner-logo { flex: 0 0 min(220px, 75vw); scroll-snap-align: start; }
+  .public-site .partner-logo img { height: 145px; }
+}
