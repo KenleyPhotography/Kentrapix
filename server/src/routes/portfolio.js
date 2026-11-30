@@ -41,7 +41,7 @@ staffPortfolio.put('/profile/photo', portraitUpload.single('photo'), async (req,
     const image = sharp(req.file.buffer, { limitInputPixels: 40_000_000 });
     const meta = await image.metadata();
     if (!['jpeg', 'png', 'webp'].includes(meta.format)) throw new Error('format');
-    png = await image.rotate().resize(720, 720, { fit: 'cover' }).png().toBuffer();
+    png = await image.rotate().resize(720, 1280, { fit: 'cover' }).png().toBuffer();
   } catch { throw httpError(400, 'Image illisible. Utilisez un JPEG, PNG ou WebP de 5 Mo maximum.'); }
   const key = `photographer-logos/${req.user.id}-${crypto.randomUUID()}.png`;
   await putFile(key, png, 'image/png');

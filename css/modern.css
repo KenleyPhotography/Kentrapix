@@ -2636,6 +2636,18 @@ img.avatar {
   border-radius: 20px;
 }
 
+.crop-stage.crop-portrait-9-16 {
+  width: min(240px, 75vw);
+  aspect-ratio: 9 / 16;
+  max-height: 420px;
+  border-radius: 20px;
+}
+
+.crop-stage.crop-portrait-9-16::after {
+  border-radius: 20px;
+  box-shadow: 0 0 0 999px rgba(8, 36, 69, 0.55), inset 0 0 0 2px rgba(255, 255, 255, 0.9);
+}
+
 .crop-zoom {
   display: flex;
   align-items: center;

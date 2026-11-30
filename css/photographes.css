@@ -150,7 +150,7 @@ h2 {
 .cover {
   display: block;
   width: 100%;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 9 / 16;
   object-fit: cover;
   background: #dce9fc;
 }

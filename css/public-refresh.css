@@ -244,6 +244,18 @@
 .public-site #profiles .card-visual {
   border-radius: .85rem;
   clip-path: none;
+  aspect-ratio: 9 / 16;
+  max-height: 440px;
+  overflow: hidden;
+}
+
+.public-site #profiles .card-visual img,
+.public-site #profiles .card img,
+.public-site #profiles .cover {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: 9 / 16;
+  object-fit: cover;
 }
 
 .public-site #profiles .details {

@@ -40,15 +40,16 @@ export async function bindAdminPortfolio({ toast, modal }) {
     };
     img.onload = () => {
       const W = img.naturalWidth, H = img.naturalHeight;
-      modal('Recadrer la photo publique', `
-        <div class="crop-stage crop-square" id="crop-stage"><img src="${url}" alt="" draggable="false"></div>
+      modal('Recadrer la photo publique (format 9:16)', `
+        <div class="crop-stage crop-portrait-9-16" id="crop-stage"><img src="${url}" alt="" draggable="false"></div>
         <label class="crop-zoom">${icon('search')}<input id="crop-zoom" type="range" min="1" max="4" step="0.01" value="1" aria-label="Zoom"></label>
-        <p class="small crop-help">Faites glisser et zoomez pour centrer votre photo publique.</p>
+        <p class="small crop-help">Faites glisser et zoomez pour centrer votre photo au format 9:16.</p>
       `, async () => {
         const canvas = document.createElement('canvas');
-        canvas.width = canvas.height = 720;
+        canvas.width = 720;
+        canvas.height = 1280;
         const k = st.scale();
-        canvas.getContext('2d').drawImage(img, -st.x / k, -st.y / k, S() / k, S() / k, 0, 0, 720, 720);
+        canvas.getContext('2d').drawImage(img, -st.x / k, -st.y / k, Sw() / k, Sh() / k, 0, 0, 720, 1280);
         const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.92));
         URL.revokeObjectURL(url);
         await uploadFn(new File([blob], 'photo.jpg', { type: 'image/jpeg' }));
@@ -58,12 +59,20 @@ export async function bindAdminPortfolio({ toast, modal }) {
       const pic = stage?.querySelector('img');
       const zoom = document.getElementById('crop-zoom');
       if (!stage || !pic || !zoom) return;
-      const S = () => stage.clientWidth;
-      const st = { z: 1, x: 0, y: 0, scale() { return (S() / Math.min(W, H)) * this.z; } };
+      const Sw = () => stage.clientWidth;
+      const Sh = () => stage.clientHeight;
+      const st = {
+        z: 1,
+        x: 0,
+        y: 0,
+        scale() {
+          return Math.max(Sw() / W, Sh() / H) * this.z;
+        }
+      };
       const clamp = () => {
         const k = st.scale();
-        st.x = Math.min(0, Math.max(S() - W * k, st.x));
-        st.y = Math.min(0, Math.max(S() - H * k, st.y));
+        st.x = Math.min(0, Math.max(Sw() - W * k, st.x));
+        st.y = Math.min(0, Math.max(Sh() - H * k, st.y));
       };
       const drawStage = () => {
         clamp();
@@ -73,16 +82,16 @@ export async function bindAdminPortfolio({ toast, modal }) {
         pic.style.transform = `translate(${st.x}px,${st.y}px)`;
       };
       const k0 = st.scale();
-      st.x = (S() - W * k0) / 2;
-      st.y = H > W ? -(H * k0 - S()) * 0.15 : (S() - H * k0) / 2;
+      st.x = (Sw() - W * k0) / 2;
+      st.y = (Sh() - H * k0) / 2;
       drawStage();
       const zoomTo = (z) => {
-        const k = st.scale(), cx = S() / 2;
-        const px = (cx - st.x) / k, py = (cx - st.y) / k;
+        const k = st.scale(), cx = Sw() / 2, cy = Sh() / 2;
+        const px = (cx - st.x) / k, py = (cy - st.y) / k;
         st.z = Math.min(4, Math.max(1, z));
         const n = st.scale();
         st.x = cx - px * n;
-        st.y = cx - py * n;
+        st.y = cy - py * n;
         zoom.value = st.z;
         drawStage();
       };
@@ -107,7 +116,7 @@ export async function bindAdminPortfolio({ toast, modal }) {
       <form id="pfa-photo" class="bk-form public-profile-photo">
         <p>Cette photo apparaît sur votre fiche dans l’annuaire et sur « Voir le profil ». Elle est distincte de votre avatar privé.</p>
         <div class="row" style="gap:16px;align-items:center;flex-wrap:wrap">
-          ${d.profilePhoto ? `<img src="${escape(d.profilePhoto)}" alt="Ma photo publique" width="112" height="112" style="border-radius:20px;object-fit:cover;flex-shrink:0">` : ''}
+          ${d.profilePhoto ? `<img src="${escape(d.profilePhoto)}" alt="Ma photo publique" width="90" height="160" style="width:90px;height:160px;aspect-ratio:9/16;border-radius:14px;object-fit:cover;flex-shrink:0;box-shadow:0 6px 16px rgba(0,0,0,0.15)">` : ''}
           <div>
             <label class="btn sm primary" for="pfa-photo-file">${icon('camera')} ${d.profilePhoto ? 'Changer et recadrer la photo' : 'Choisir et recadrer une photo'}</label>
             <input id="pfa-photo-file" name="photo" type="file" accept="image/jpeg,image/png,image/webp" hidden>
