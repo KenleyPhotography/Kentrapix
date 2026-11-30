@@ -663,22 +663,7 @@
   }
 
   .public-site .public-mobile-whatsapp {
-    position: fixed;
-    right: max(1rem, env(safe-area-inset-right));
-    bottom: calc(1rem + env(safe-area-inset-bottom));
-    z-index: 30;
-    display: inline-flex;
-    align-items: center;
-    gap: .5rem;
-    min-height: 48px;
-    padding: .75rem 1.15rem;
-    border: 1px solid #fff5e6;
-    border-radius: 999px;
-    background: #0c4088;
-    color: #fff5e6;
-    box-shadow: 0 5px 20px #08244530;
-    text-decoration: none;
-    font-weight: 650;
+    display: none !important;
   }
 
   .public-site:has(.pf-lightbox:not([hidden])) .public-mobile-whatsapp {

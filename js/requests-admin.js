@@ -18,10 +18,15 @@ export function bindAdminRequests({ toast, modal, clients, refresh }) {
   const description = document.getElementById('requests-description');
   const tabs = [...document.querySelectorAll('[data-request-tab]')];
   let current = 'reservations';
+  try {
+    const saved = sessionStorage.getItem('kp_requests_tab');
+    if (saved && (saved === 'reservations' || service.data.platformOwner)) current = saved;
+  } catch {}
   let generation = 0;
   async function load(key = current) {
-    if (key !== 'reservations' && !service.data.platformOwner) return;
+    if (key !== 'reservations' && !service.data.platformOwner) key = 'reservations';
     current = key;
+    try { sessionStorage.setItem('kp_requests_tab', key); } catch {}
     const run = ++generation;
     tabs.forEach(tab => {
       tab.classList.toggle('active', tab.dataset.requestTab === key);

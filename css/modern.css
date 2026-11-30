@@ -2681,9 +2681,11 @@ body {
   overflow-x: hidden;
 }
 
-/* Tableaux du studio : le texte passe à la ligne au lieu de déborder */
+/* Tableaux du studio : défilement horizontal fluide sur mobile sans casser la page */
 .table-wrap {
-  overflow: visible;
+  overflow-x: auto !important;
+  max-width: 100% !important;
+  -webkit-overflow-scrolling: touch;
 }
 
 .table-wrap table {

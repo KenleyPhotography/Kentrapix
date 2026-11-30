@@ -137,22 +137,13 @@
     if (reserve) { reserve.type = 'button'; intro.append(reserve); }
     header.append(intro);
     const portrait = element('div', '', 'profile-portrait');
-    if (person.photos?.[0]) portrait.append(image({ ...person.photos[0], alt: 'Portfolio de ' + person.name }));
-    else if (person.logo) portrait.append(image({ src: person.logo, alt: person.name }));
+    if (person.logo) portrait.append(image({ src: person.logo, alt: 'Photo de ' + person.name }));
     else portrait.append(element('span', person.name.split(/\s+/).map(word => word[0]).slice(0, 2).join(''), 'profile-monogram'));
     header.append(portrait);
     profile.append(header);
 
     const digits = (person.phone || '').replace(/\D/g, '');
     const whatsapp = digits.length >= 8 ? 'https://wa.me/' + (digits.length === 8 ? '509' + digits : digits) : '';
-    if (whatsapp) {
-      const mobileContact = link('WhatsApp', whatsapp, 'public-mobile-whatsapp');
-      mobileContact.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 11.5a9 9 0 0 1-13.4 7.9L3 21l1.6-4.6A9 9 0 1 1 21 11.5Z"/><path d="M8 7.5c0 4 4.5 8 8 8l1-2.5-2.5-1-1 1a9 9 0 0 1-3-3l1-1L10 6.5Z"/></svg><span>WhatsApp</span>';
-      mobileContact.target = '_blank';
-      mobileContact.rel = 'noopener noreferrer';
-      mobileContact.setAttribute('aria-label', 'Contacter ' + person.name + ' sur WhatsApp');
-      document.body.append(mobileContact);
-    }
     const instagram = person.instagram ? 'https://www.instagram.com/' + encodeURIComponent(person.instagram) + '/' : '';
     const contacts = element('section', '', 'profile-contacts');
     const items = [
@@ -270,7 +261,7 @@
       const bar = element('header', '', 'booking-screen-bar');
       const close = element('button', 'Fermer ×', 'outline');
       close.type = 'button';
-      close.onclick = () => dialog.close();
+      const clearHash = () => { if (location.hash === '#reserver') { try { history.replaceState(null, '', location.pathname + location.search); } catch {} } }; close.onclick = () => { dialog.close(); clearHash(); }; dialog.addEventListener('close', clearHash);
       const title = element('strong', 'Réserver avec ' + person.name);
       title.id = 'booking-screen-title';
       const actions = element('div', '', 'actions');
@@ -311,7 +302,7 @@
     document.querySelector('.directory > .public-eyebrow').hidden = true;
     document.querySelector('.directory > .public-section-lead').hidden = true;
     document.getElementById('application-dialog').remove();
-    document.querySelector('.public-mobile-whatsapp').remove();
+    document.querySelector('.public-mobile-whatsapp')?.remove();
     document.getElementById('intro').hidden = true;
     document.getElementById('directory-filters').hidden = true;
     document.getElementById('how-it-works').hidden = true;

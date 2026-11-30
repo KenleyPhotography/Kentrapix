@@ -277,13 +277,62 @@ td input { min-height: 38px; min-width: min(160px, 100%); padding: 7px 12px; fon
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+@media (max-width: 768px) {
+  .dashboard-main {
+    padding-left: 14px;
+    padding-right: 14px;
+    max-width: 100vw;
+    box-sizing: border-box;
+    overflow-x: hidden;
+  }
+  .dashboard-main .page-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .dashboard-main .page-head h1 {
+    font-size: 1.85rem;
+  }
+  .dashboard-main .page-actions {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .dashboard-main .page-actions > * {
+    flex: 1 1 auto;
+  }
+  .filterbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 4px;
+  }
+  .filterbar .chip {
+    white-space: nowrap;
+  }
+}
+
 @media (max-width: 580px) {
-  .stats { gap: var(--space-3); margin-top: var(--space-6); }
+  .stats {
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: var(--space-3);
+    margin-top: var(--space-6);
+  }
   .stat { padding: var(--space-4); }
-  .stat strong { font-size: 1.6rem; }
+  .stat strong { font-size: 1.45rem; word-break: break-all; }
   .main > .row.between > .btn { width: 100%; }
-  .dropzone { padding: var(--space-10) var(--space-4); }
-  th, td { padding: var(--space-3) var(--space-4); }
+  .dropzone { padding: var(--space-8) var(--space-4); }
+  th, td { padding: var(--space-3) var(--space-3); }
+  .quick-tools {
+    grid-template-columns: 1fr !important;
+    gap: 10px !important;
+  }
+  .quick-tools button {
+    padding: 12px 14px !important;
+  }
 }
 
 /* ---------- Tarifs & Blog Admin ---------- */

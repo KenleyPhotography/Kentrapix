@@ -139,7 +139,7 @@ export function initReservation(root = document, person = null) {
       : kind === 'outdoor' ? 'Shoot dehors : dites où, ou cochez « à déterminer » si ce n’est pas encore décidé.' : '';
     $('placeHint').hidden = !$('placeHint').textContent;
   }
-  $('types').addEventListener('change', syncPlace);
+  $('types').addEventListener('change', () => { syncPlace(); syncSubmit(); });
   $('placePick').addEventListener('change', syncPlace);
   $('placeTbd').addEventListener('change', syncPlace);
   syncPlace();
