@@ -13,14 +13,12 @@ const OPTIONAL_ENV = [
 ];
 
 function dynamicPath(pathname) {
-  return pathname === '/suivi' || /^\/tarifs(?:\.html|\/)?$/.test(pathname) || /^\/photographes(?:\.html|\/)?$/.test(pathname) || pathname === '/' || pathname === '/reservation' || pathname === '/reservation/' || pathname === '/reservation.html' || pathname === '/portfolio' || pathname === '/portfolio/' || pathname === '/portfolio.html' || pathname === '/api' || pathname.startsWith('/api/')
+  return pathname === '/api' || pathname.startsWith('/api/')
     || pathname === '/media' || pathname.startsWith('/media/')
     || pathname === '/portfolio-media' || pathname.startsWith('/portfolio-media/')
-    || /^\/(login|admin|client|gallery|share|facture|f|contrat|c|studio|outdoor|graduation|evenement|mariage|gaduation|conditions|maintenance)(\/|$|\.)/.test(pathname)
-    || /^\/(index|admin|client|gallery|login|share|facture|contrat|conditions)\.html$/.test(pathname)
-    || pathname === '/manifest.webmanifest' || pathname === '/sw.js'
-    || pathname === '/robots.txt' || pathname === '/sitemap.xml'
-    || pathname === '/favicon.ico' || pathname === '/KentraPix.apk';
+    || /^\/(login|admin|client|gallery|share|facture|f|contrat|c|studio|outdoor|graduation|evenement|mariage|gaduation)(\/|$|\.)/.test(pathname)
+    || /^\/(admin|client|gallery|login|share|facture|contrat)\.html$/.test(pathname)
+    || pathname === '/KentraPix.apk';
 }
 
 function makeContainerEnv(env) {
@@ -62,9 +60,62 @@ export class KentraPixBackend extends DurableObject {
   }
 
   async fetch(request) {
+    const incoming = new URL(request.url);
+    if (incoming.pathname === '/__inspect') {
+      const container = this.ctx.container;
+      let inspect = null;
+      try {
+        inspect = await container?.inspect();
+      } catch (e) {
+        inspect = { error: e.message };
+      }
+      return Response.json({
+        running: container?.running,
+        hasContainer: !!container,
+        inspect,
+        methods: container ? Object.getOwnPropertyNames(Object.getPrototypeOf(container)) : [],
+        images: container?.images,
+      });
+    }
+
+    if (incoming.pathname === '/__start') {
+      const container = this.ctx.container;
+      try {
+        const envs = makeContainerEnv(this.env);
+        const res = await container.start({
+          image: container.images.base,
+          instance: 'standard-1',
+          enableInternet: true,
+          env: envs,
+        });
+        return Response.json({ success: true, res, running: container.running });
+      } catch (e) {
+        return Response.json({ success: false, error: e.message, stack: e.stack }, { status: 500 });
+      }
+    }
+
+    if (incoming.pathname === '/__logs') {
+      const container = this.ctx.container;
+      try {
+        const stream = await container.monitor();
+        return new Response(stream, { headers: { 'content-type': 'text/plain; charset=utf-8' } });
+      } catch (e) {
+        return Response.json({ error: e.message });
+      }
+    }
+
+    if (incoming.pathname === '/__destroy') {
+      const container = this.ctx.container;
+      try {
+        await container?.destroy('Manual reset');
+        return Response.json({ success: true, message: 'Container destroyed' });
+      } catch (e) {
+        return Response.json({ success: false, error: e.message }, { status: 500 });
+      }
+    }
+
     await this.startAndWaitForPort();
 
-    const incoming = new URL(request.url);
     const upstream = new URL(request.url);
     upstream.protocol = 'http:';
     upstream.hostname = 'container';
@@ -88,19 +139,33 @@ export class KentraPixBackend extends DurableObject {
 
   async startOnce() {
     const container = this.ctx.container;
+    console.log('[KentraPix] container info:', {
+      running: container?.running,
+      hasImages: !!container?.images,
+      imageBase: container?.images?.base,
+    });
     if (container.running) {
       const info = await container.inspect();
-      if (info?.image && info.image !== container.images.base) {
+      console.log('[KentraPix] container inspect:', info);
+      if (info?.image && info.image !== container.images?.base) {
+        console.log('[KentraPix] Image mismatch, destroying old container:', { current: info.image, target: container.images?.base });
         await container.destroy('Deploying updated KentraPix backend image');
       }
     }
     if (!container.running) {
-      container.start({
-        image: container.images.base,
-        instance: 'standard-1',
-        enableInternet: true,
-        env: makeContainerEnv(this.env),
-      });
+      console.log('[KentraPix] Starting container with image:', container.images?.base);
+      try {
+        await container.start({
+          image: container.images?.base,
+          instance: 'standard-1',
+          enableInternet: true,
+          env: makeContainerEnv(this.env),
+        });
+        console.log('[KentraPix] container.start resolved');
+      } catch (startErr) {
+        console.error('[KentraPix] container.start threw error:', startErr);
+        throw startErr;
+      }
     }
     await container.setInactivityTimeout(INACTIVITY_TIMEOUT_MS);
 
@@ -113,20 +178,34 @@ export class KentraPixBackend extends DurableObject {
           signal: AbortSignal.timeout(2_000),
         });
         await response.body?.cancel();
-        if (response.ok) return;
+        if (response.ok) {
+          console.log('[KentraPix] container is ready and healthy!');
+          return;
+        }
         lastError = new Error(`Backend health check returned ${response.status}`);
       } catch (error) {
         lastError = error;
       }
       await scheduler.wait(RETRY_DELAY_MS);
     }
-    throw new Error('KentraPix backend did not become ready within 60 seconds', { cause: lastError });
+    throw new Error(`KentraPix backend did not become ready within ${STARTUP_TIMEOUT_MS / 1000} seconds`, { cause: lastError });
   }
 }
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === '/__inspect' || url.pathname === '/__destroy' || url.pathname === '/__start' || url.pathname === '/__logs') {
+      try {
+        return await env.KENTRAPIX_BACKEND.getByName('primary').fetch(request);
+      } catch (err) {
+        return Response.json({ error: err.message, stack: err.stack }, { status: 500 });
+      }
+    }
+
+    if (url.pathname === '/' || url.pathname === '/photographes') {
+      return env.ASSETS.fetch(new Request(new URL('/photographes', request.url), request));
+    }
     if (dynamicPath(url.pathname)) {
       try {
         return await env.KENTRAPIX_BACKEND.getByName('primary').fetch(request);
