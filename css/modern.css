@@ -2632,6 +2632,10 @@ img.avatar {
   pointer-events: none;
 }
 
+.crop-stage.crop-square::after {
+  border-radius: 20px;
+}
+
 .crop-zoom {
   display: flex;
   align-items: center;

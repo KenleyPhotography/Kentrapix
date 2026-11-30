@@ -23,12 +23,78 @@ async function shrink(file) {
 
 export const adminPortfolioPage = () => '<div class="greeting"><h1>Portfolio</h1></div><div id="pfa-root"><div class="empty small"><p>Chargement…</p></div></div>';
 
-export async function bindAdminPortfolio({ toast }) {
+export async function bindAdminPortfolio({ toast, modal }) {
   const root = document.getElementById('pfa-root');
   if (!root) return;
   let d;
   const load = async () => { d = await api('/api/admin/portfolio'); draw(); };
   const guard = (fn) => async (...a) => { try { await fn(...a); } catch (e) { toast(e.message); } };
+
+  function cropPublicPhoto(file, uploadFn) {
+    if (!modal) return uploadFn(file).catch(err => toast(err.message));
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      uploadFn(file).catch(err => toast(err.message));
+    };
+    img.onload = () => {
+      const W = img.naturalWidth, H = img.naturalHeight;
+      modal('Recadrer la photo publique', `
+        <div class="crop-stage crop-square" id="crop-stage"><img src="${url}" alt="" draggable="false"></div>
+        <label class="crop-zoom">${icon('search')}<input id="crop-zoom" type="range" min="1" max="4" step="0.01" value="1" aria-label="Zoom"></label>
+        <p class="small crop-help">Faites glisser et zoomez pour centrer votre photo publique.</p>
+      `, async () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 720;
+        const k = st.scale();
+        canvas.getContext('2d').drawImage(img, -st.x / k, -st.y / k, S() / k, S() / k, 0, 0, 720, 720);
+        const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.92));
+        URL.revokeObjectURL(url);
+        await uploadFn(new File([blob], 'photo.jpg', { type: 'image/jpeg' }));
+      }, { submit: 'Enregistrer la photo' });
+
+      const stage = document.getElementById('crop-stage');
+      const pic = stage?.querySelector('img');
+      const zoom = document.getElementById('crop-zoom');
+      if (!stage || !pic || !zoom) return;
+      const S = () => stage.clientWidth;
+      const st = { z: 1, x: 0, y: 0, scale() { return (S() / Math.min(W, H)) * this.z; } };
+      const clamp = () => {
+        const k = st.scale();
+        st.x = Math.min(0, Math.max(S() - W * k, st.x));
+        st.y = Math.min(0, Math.max(S() - H * k, st.y));
+      };
+      const drawStage = () => {
+        clamp();
+        const k = st.scale();
+        pic.style.width = W * k + 'px';
+        pic.style.height = H * k + 'px';
+        pic.style.transform = `translate(${st.x}px,${st.y}px)`;
+      };
+      const k0 = st.scale();
+      st.x = (S() - W * k0) / 2;
+      st.y = H > W ? -(H * k0 - S()) * 0.15 : (S() - H * k0) / 2;
+      drawStage();
+      const zoomTo = (z) => {
+        const k = st.scale(), cx = S() / 2;
+        const px = (cx - st.x) / k, py = (cx - st.y) / k;
+        st.z = Math.min(4, Math.max(1, z));
+        const n = st.scale();
+        st.x = cx - px * n;
+        st.y = cx - py * n;
+        zoom.value = st.z;
+        drawStage();
+      };
+      zoom.oninput = () => zoomTo(Number(zoom.value));
+      stage.onwheel = e => { e.preventDefault(); zoomTo(st.z * (e.deltaY < 0 ? 1.08 : 1 / 1.08)); };
+      let drag = null;
+      stage.onpointerdown = e => { drag = { x: e.clientX - st.x, y: e.clientY - st.y }; stage.setPointerCapture(e.pointerId); };
+      stage.onpointermove = e => { if (!drag) return; st.x = e.clientX - drag.x; st.y = e.clientY - drag.y; drawStage(); };
+      stage.onpointerup = stage.onpointercancel = () => { drag = null; };
+    };
+    img.src = url;
+  }
 
   const draw = () => {
     if (!d.tableReady) { root.innerHTML = '<section class="settings bill-block"><h2>Portfolio</h2><p class="small">Cette section n’est pas disponible pour le moment. Réessayez plus tard.</p></section>'; return; }
@@ -40,10 +106,14 @@ export async function bindAdminPortfolio({ toast }) {
       <h2>Mon profil public</h2>
       <form id="pfa-photo" class="bk-form public-profile-photo">
         <p>Cette photo apparaît sur votre fiche dans l’annuaire et sur « Voir le profil ». Elle est distincte de votre avatar privé.</p>
-        ${d.profilePhoto ? `<img src="${escape(d.profilePhoto)}" alt="Ma photo publique" width="112" height="112" style="border-radius:20px;object-fit:cover">` : ''}
-        <label>Photo publique (JPEG, PNG ou WebP, 5 Mo maximum)<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" required></label>
-        <button class="btn primary" type="submit">${icon('camera')} Enregistrer la photo publique</button>
-        <p class="small">Choisissez un portrait carré. Pour apparaître dans l’annuaire, votre compte doit être actif, votre abonnement valide et le propriétaire doit activer votre visibilité publique.</p>
+        <div class="row" style="gap:16px;align-items:center;flex-wrap:wrap">
+          ${d.profilePhoto ? `<img src="${escape(d.profilePhoto)}" alt="Ma photo publique" width="112" height="112" style="border-radius:20px;object-fit:cover;flex-shrink:0">` : ''}
+          <div>
+            <label class="btn sm primary" for="pfa-photo-file">${icon('camera')} ${d.profilePhoto ? 'Changer et recadrer la photo' : 'Choisir et recadrer une photo'}</label>
+            <input id="pfa-photo-file" name="photo" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+          </div>
+        </div>
+        <p class="small">Vous pouvez déplacer et zoomer la photo pour centrer votre visage avant l’enregistrement.</p>
       </form>
       <form id="pfa-profile" class="bk-form">
         <p>Le propriétaire choisit les profils qui apparaissent dans l’équipe publique.</p>
@@ -114,14 +184,30 @@ export async function bindAdminPortfolio({ toast }) {
         toast('Forfaits enregistrés.');
       } finally { button.disabled = false; }
     });
-    root.querySelector('#pfa-photo').onsubmit = guard(async event => {
-      event.preventDefault();
-      const form = event.currentTarget;
-      const file = form.elements.photo.files[0];
-      if (!file || file.size > 5 * 1024 * 1024) return toast('Choisissez une image de 5 Mo maximum.');
-      const button = form.querySelector('button'); button.disabled = true;
-      try { const result = await api('/api/admin/portfolio/profile/photo', { method: 'PUT', form: new FormData(form) }); d.profilePhoto = result.photo; draw(); toast('Photo publique enregistrée.'); }
-      finally { button.disabled = false; }
+    const photoInput = root.querySelector('#pfa-photo-file');
+    if (photoInput) {
+      photoInput.onchange = () => {
+        const file = photoInput.files[0];
+        photoInput.value = '';
+        if (!file) return;
+        if (file.size > 15 * 1024 * 1024) return toast('Choisissez une image de 15 Mo maximum.');
+        cropPublicPhoto(file, async (croppedFile) => {
+          const form = new FormData();
+          form.append('photo', croppedFile);
+          try {
+            const result = await api('/api/admin/portfolio/profile/photo', { method: 'PUT', form });
+            d.profilePhoto = result.photo;
+            draw();
+            toast('Photo publique recadrée et enregistrée.');
+          } catch (err) {
+            toast(err.message);
+          }
+        });
+      };
+    }
+    root.querySelector('#pfa-photo')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      photoInput?.click();
     });
     root.querySelector('#pfa-profile').onsubmit = guard(async (event) => {
       event.preventDefault();
