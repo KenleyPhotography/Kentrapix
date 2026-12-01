@@ -366,7 +366,7 @@
 @media (max-width: 580px) {
   .welcome-line { font-size: 0.6875rem; letter-spacing: 0.06em; }
   .welcome-line > span:last-child { display: none; }
-  .editorial-heading { margin-bottom: var(--space-6); }
+  .editorial-heading { margin-bottom: var(--space-3); }
   .editorial-heading em { display: block; }
   .hero-image { aspect-ratio: 4 / 5; max-height: 460px; }
   .hero-photo-label { left: var(--space-4); right: var(--space-4); top: var(--space-4); }

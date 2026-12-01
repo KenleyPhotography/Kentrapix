@@ -9,7 +9,7 @@ export const stars = (n) => `<span class="stars" role="img" aria-label="${n} sur
 // ====================================================================================================
 //  Espace client
 // ====================================================================================================
-export const clientReviewsPage = () => '<div class="greeting"><h1>Mon avis</h1></div><div id="rvC-root"><div class="empty small"><p>Chargement…</p></div></div>';
+export const clientReviewsPage = () => '<div class="greeting"><h1>Mon avis</h1></div><p class="small review-guidance">Racontez votre expérience pour aider d’autres clients. Votre photographe pourra choisir de publier votre avis sur le site ; seuls les avis avec un commentaire et une note d’au moins 4 étoiles peuvent être publiés.</p><div id="rvC-root"><div class="empty small"><p>Chargement…</p></div></div>';
 
 export async function bindClientReviews({ toast }) {
   const root = document.getElementById('rvC-root');
@@ -21,7 +21,7 @@ export async function bindClientReviews({ toast }) {
     <header><span class="inv-ico">${icon('star')}</span><div><strong>${escape(e.name)}</strong><span>${escape(e.studio)}${e.date ? ` · ${escape(fdate(`${e.date}T12:00:00`))}` : ''}</span></div>${e.review ? '<span class="badge is-live">Envoyé</span>' : ''}</header>
     <form class="review-form">
       <div class="star-input" role="radiogroup" aria-label="Note">${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="star ${e.review && n <= e.review.rating ? 'on' : ''}" data-star="${n}" role="radio" aria-label="${n} étoile${n > 1 ? 's' : ''}">★</button>`).join('')}</div>
-      <textarea name="comment" rows="3" maxlength="800" placeholder="Racontez votre expérience (facultatif)">${escape(e.review?.comment || '')}</textarea>
+      <textarea name="comment" rows="3" maxlength="800" placeholder="Votre commentaire (facultatif, 800 caractères max.)">${escape(e.review?.comment || '')}</textarea>
       <button class="btn sm primary" type="submit">${e.review ? 'Modifier mon avis' : 'Envoyer mon avis'}</button>
     </form></article>`;
   root.innerHTML = `<div class="inv-grid">${events.map(card).join('')}</div>`;
@@ -47,7 +47,7 @@ export async function bindClientReviews({ toast }) {
 // ====================================================================================================
 //  Studio
 // ====================================================================================================
-export const adminReviewsPage = () => '<div class="greeting"><h1>Avis</h1></div><div id="rvA-root"><div class="empty small"><p>Chargement…</p></div></div>';
+export const adminReviewsPage = () => '<div class="greeting"><h1>Avis</h1></div><p class="small review-guidance">Consultez les avis de vos clients et choisissez ceux à publier sur le site. Un avis doit contenir un commentaire et une note d’au moins 4 étoiles pour être publiable.</p><div id="rvA-root"><div class="empty small"><p>Chargement…</p></div></div>';
 
 export async function bindAdminReviews({ toast }) {
   const root = document.getElementById('rvA-root');
@@ -59,7 +59,7 @@ export async function bindAdminReviews({ toast }) {
   const draw = () => {
     if (!list.length) { root.innerHTML = '<div class="empty"><h2>Aucun avis pour le moment</h2><p>Vos clients peuvent noter leur galerie depuis leur espace (« Mon avis »).</p></div>'; return; }
     const avg = (list.reduce((s, r) => s + r.rating, 0) / list.length).toFixed(1);
-    root.innerHTML = `<div class="stats"><div class="stat">${icon('star')}<p>Note moyenne</p><strong>${avg} / 5</strong><span class="small">${list.length} avis</span></div><div class="stat">${icon('eye')}<p>Affichés sur la connexion</p><strong>${list.filter((r) => r.public).length}</strong></div></div>
+    root.innerHTML = `<div class="stats"><div class="stat">${icon('star')}<p>Note moyenne</p><strong>${avg} / 5</strong><span class="small">${list.length} avis</span></div><div class="stat">${icon('eye')}<p>Publiés sur le site</p><strong>${list.filter((r) => r.public).length}</strong></div></div>
       <div class="inv-grid">${list.map((r) => `<article class="inv-card">
         <header><span class="inv-ico">${icon('star')}</span><div><strong>${escape(r.client)}</strong><span>${escape(r.event)} · ${escape(fdate(r.at))}</span></div>${r.public ? '<span class="badge is-live">Affiché</span>' : ''}</header>
         <p>${stars(r.rating)}</p>${r.comment ? `<p class="small">« ${escape(r.comment)} »</p>` : '<p class="small">Sans commentaire.</p>'}
