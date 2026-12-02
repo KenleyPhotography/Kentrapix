@@ -6,12 +6,17 @@
   --font-display: Inter, 'Segoe UI', system-ui, sans-serif;
   --font-serif: Fraunces, Georgia, serif;
 }
+body:has(.dashboard-main) {
+  --font-sans: Montserrat, 'Segoe UI', system-ui, sans-serif;
+  --font-display: 'Glacial Indifference', Montserrat, 'Segoe UI', sans-serif;
+}
 [data-theme="dark"] {
   --bg: #081321; --surface: #102035; --surface-2: #162a43; --ink: #eef4ff; --text: #dae5f5;
   --muted: #b0c1d8; --border: #2b405d; --blue-soft: #17345a;
 }
 body, input, textarea, select, button, .public-site :is(.top, .pf-bar) :is(a, button) { font-family: var(--font-sans); }
-.dashboard-main :is(h1,h2,h3), .sidebar { font-family: var(--font-sans); }
+.dashboard-main :is(h1,h2,h3) { font-family: var(--font-display); }
+.sidebar { font-family: var(--font-sans); }
 .public-site :is(.article-reading h2, .journal-card-copy h3), .editorial-preview-reading h2 { font-family: var(--font-serif); }
 :is(button, a, input, textarea, select, summary):focus-visible { outline: 3px solid #71a9f3; outline-offset: 3px; }
 .btn, .public-install-button, .profile-action { min-height: 44px; }
@@ -107,6 +112,13 @@ input[type=file] { overflow: hidden; }
   .dashboard-main .page-actions > .btn { flex: 1 1 180px; }
   .dashboard-main :is(.row2, .profile-grid, .profile-form), .modal .row2 { grid-template-columns: minmax(0, 1fr); }
   .dashboard-main :is(.profile-form, .profile-grid) > * { grid-column: auto; }
+  .dashboard-main .page-head { margin-bottom: 12px; }
+  .dashboard-main > .page-head + p { margin: 0 0 12px; }
+  .dashboard-main > .page-head + p + .filterbar { gap: 6px; margin-bottom: 12px; }
+  .dashboard-main > .page-head + p + .filterbar .chip { min-height: 34px; padding: 6px 12px; font-size: 12px; }
+  .dashboard-main .quick-tools { gap: 8px !important; margin: 12px 0 24px; }
+  .dashboard-main .quick-tools button { min-height: 52px; padding: 8px 10px !important; gap: 10px; }
+  .dashboard-main .quick-tools .tool-icon { width: 36px; height: 36px; }
   .modal :is(input, select, textarea), .dashboard-main :is(input, select, textarea) { font-size: 16px; }
   .public-site .pf-two { grid-template-columns: minmax(0, 1fr); }
   #upload-dock { right: 12px; width: calc(100vw - 24px); }
