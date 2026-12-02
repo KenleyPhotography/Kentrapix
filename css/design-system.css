@@ -44,6 +44,12 @@ body, input, textarea, select, button, .public-site :is(.top, .pf-bar) :is(a, bu
 .booking-progress li > span { display: grid; place-items: center; border: 1px solid var(--border); border-radius: 50%; width: 24px; height: 24px; font-size: 12px; }
 .booking-progress .is-complete { color: var(--blue); font-weight: 600; }
 .booking-progress .is-complete > span { background: var(--blue); color: #fff; border-color: var(--blue); }
+.booking-receipt { display: flex; align-items: center; gap: 10px; margin: 10px 0; color: var(--muted); font-size: 12px; }
+.booking-receipt__ticks { min-width: 24px; color: var(--muted); font-size: 16px; font-weight: 800; letter-spacing: -4px; }
+.booking-receipt.is-read .booking-receipt__ticks { color: var(--blue); }
+.booking-receipt__text { display: grid; gap: 1px; }
+.booking-receipt__text strong { color: var(--ink); font-size: 12px; }
+.booking-receipt__text small { font-size: 11px; line-height: 1.4; }
 .chat-search { margin: 0; }
 .chat-search .row { flex-wrap: wrap; }
 .chat-search input { flex: 1; min-width: 120px; }

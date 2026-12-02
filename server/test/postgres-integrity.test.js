@@ -24,7 +24,7 @@ test('PostgreSQL migrations enforce reservation integrity and restore backups at
       CREATE TABLE booking_blocked_days(staff_id varchar(36) REFERENCES users, day date);
       CREATE TABLE bookings(id varchar(36) PRIMARY KEY, staff_id varchar(36) REFERENCES users, client_id varchar(36) REFERENCES users,
         day date, start_time text, duration_min int, status text, delivered_at timestamptz);
-      CREATE TABLE portfolio_requests(id varchar(36) PRIMARY KEY, staff_id varchar(36) REFERENCES users, wished_date text, wished_time text, status text);
+      CREATE TABLE portfolio_requests(id varchar(36) PRIMARY KEY, staff_id varchar(36) REFERENCES users, wished_date text, wished_time text, status text, created_at timestamp DEFAULT CURRENT_TIMESTAMP);
       CREATE TABLE photographer_subscriptions(id uuid PRIMARY KEY, staff_id varchar(36) REFERENCES users, plan text, activated_at timestamp, expires_at timestamp);
       CREATE TABLE photographer_messages(id uuid PRIMARY KEY, author_id varchar(36) REFERENCES users, body text);
       CREATE TABLE user_sessions(id uuid PRIMARY KEY, user_id varchar(36) REFERENCES users, revoked_at timestamptz);
@@ -34,18 +34,30 @@ test('PostgreSQL migrations enforce reservation integrity and restore backups at
     }
     await db.exec(`INSERT INTO users(id,name,email,role) VALUES ('staff','Studio','studio@example.com','admin'),('other','Autre','other@example.com','admin'),('client','Client','client@example.com','client');
       INSERT INTO booking_settings VALUES ('staff',120),('other',120);
-      INSERT INTO bookings VALUES ('booking','staff','client','2026-12-04','09:00',120,'pending',NULL,NULL);`);
+      INSERT INTO bookings (id,staff_id,client_id,day,start_time,duration_min,status,delivered_at,session_completed_at)
+      VALUES ('booking','staff','client','2026-12-04','09:00',120,'pending',NULL,NULL);
+      INSERT INTO portfolio_requests(id,staff_id,wished_date,wished_time,status)
+      VALUES ('read-request','staff','','','accepted'), ('new-request','staff','','','pending');`);
+    const receiptMigration = fs.readFileSync(new URL('../sql/migrations/080_reservation_read_receipts.sql', import.meta.url), 'utf8');
+    await db.exec(receiptMigration);
+    await db.exec(receiptMigration);
+    const oldReceipt = (await db.query("SELECT photographer_viewed_at FROM portfolio_requests WHERE id='read-request'")).rows[0];
+    assert.ok(oldReceipt.photographer_viewed_at, 'previously answered requests are marked as read');
+    const waitingReceipt = (await db.query("SELECT photographer_viewed_at FROM portfolio_requests WHERE id='new-request'")).rows[0];
+    assert.equal(waitingReceipt.photographer_viewed_at, null, 'pending requests start unread');
+    await db.exec("UPDATE portfolio_requests SET photographer_viewed_at=CURRENT_TIMESTAMP WHERE id='new-request' AND photographer_viewed_at IS NULL");
+    assert.ok((await db.query("SELECT photographer_viewed_at FROM portfolio_requests WHERE id='new-request'")).rows[0].photographer_viewed_at);
     const conflict = async sql => assert.rejects(() => db.exec(sql), error => error.code === '23P01');
-    await conflict("INSERT INTO bookings VALUES ('overlap','staff','client','2026-12-04','10:00',120,'confirmed',NULL,NULL)");
+    await conflict("INSERT INTO bookings (id,staff_id,client_id,day,start_time,duration_min,status,delivered_at,session_completed_at,photographer_viewed_at) VALUES ('overlap','staff','client','2026-12-04','10:00',120,'confirmed',NULL,NULL,NULL)");
     await conflict("INSERT INTO portfolio_requests(id,staff_id,wished_date,wished_time,status) VALUES ('public-overlap','staff','2026-12-04','10:00','accepted')");
     await db.exec("INSERT INTO portfolio_requests(id,staff_id,wished_date,wished_time,status) VALUES ('request','staff','2026-12-04','10:00','pending')");
     await conflict("UPDATE portfolio_requests SET status='accepted' WHERE id='request'");
     await db.exec("UPDATE bookings SET status='cancelled' WHERE id='booking'; UPDATE portfolio_requests SET status='accepted' WHERE id='request'");
     await conflict("UPDATE bookings SET status='confirmed' WHERE id='booking'");
-    await db.exec("INSERT INTO bookings VALUES ('adjacent','staff','client','2026-12-04','12:00',120,'confirmed',NULL,NULL)");
-    await db.exec("INSERT INTO bookings VALUES ('independent','other','client','2026-12-04','10:00',120,'confirmed',NULL,NULL)");
+    await db.exec("INSERT INTO bookings (id,staff_id,client_id,day,start_time,duration_min,status,delivered_at,session_completed_at,photographer_viewed_at) VALUES ('adjacent','staff','client','2026-12-04','12:00',120,'confirmed',NULL,NULL,NULL)");
+    await db.exec("INSERT INTO bookings (id,staff_id,client_id,day,start_time,duration_min,status,delivered_at,session_completed_at,photographer_viewed_at) VALUES ('independent','other','client','2026-12-04','10:00',120,'confirmed',NULL,NULL,NULL)");
     await db.exec("INSERT INTO booking_blocked_days VALUES ('staff','2026-12-05')");
-    await conflict("INSERT INTO bookings VALUES ('blocked','staff','client','2026-12-05','10:00',120,'confirmed',NULL,NULL)");
+    await conflict("INSERT INTO bookings (id,staff_id,client_id,day,start_time,duration_min,status,delivered_at,session_completed_at,photographer_viewed_at) VALUES ('blocked','staff','client','2026-12-05','10:00',120,'confirmed',NULL,NULL,NULL)");
     await db.exec("INSERT INTO photographer_subscriptions VALUES ('10000000-0000-4000-8000-000000000001','staff','studio',now(),now()+interval '1 month')");
     const access = await db.query(`SELECT id, ${subscriptionAllows('u.id')} AS active FROM users u WHERE role='admin' ORDER BY id`);
     assert.deepEqual(access.rows.map(row => [row.id,row.active]), [['other',false],['staff',true]]);

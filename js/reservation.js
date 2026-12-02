@@ -169,13 +169,14 @@ export function initReservation(root = document, person = null) {
           month.value = month.min;
           f.querySelectorAll('[data-step], .reservation-steps, .reservation-step-actions').forEach(el => { el.hidden = true; });
           msg.className = 'pf-msg ok';
-          msg.textContent = 'Votre demande de date est enregistrée. Contactez maintenant votre photographe pour finaliser la séance. La date reste à confirmer. ';
+          msg.textContent = 'Votre demande de réservation est enregistrée et transmise au photographe. Utilisez le suivi pour consulter son état et savoir quand elle aura été lue. La date reste à confirmer. ';
           const actions = document.createElement('div');
           actions.className = 'reservation-contact-actions';
-          for (const [label, href] of [['Contacter sur WhatsApp', r.j.contact?.whatsapp], ['Envoyer un e-mail', r.j.contact?.email], ['Suivre ma réservation', r.j.tracking]]) {
+          for (const [label, href, kind] of [['Suivre ma réservation', r.j.tracking, 'tracking'], ['Contacter sur WhatsApp', r.j.contact?.whatsapp, 'contact'], ['Envoyer un e-mail', r.j.contact?.email, 'contact']]) {
             if (!href) continue;
             const link = document.createElement('a');
             link.href = href; link.textContent = label;
+            link.className = kind === 'tracking' ? 'reservation-follow' : 'reservation-contact-link';
             if (href.startsWith('https://')) { link.target = '_blank'; link.rel = 'noopener noreferrer'; }
             actions.append(link);
           }

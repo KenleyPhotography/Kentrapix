@@ -23,5 +23,8 @@ html, body { overscroll-behavior-y: contain; }
 .photographer-availability.is-available::before { background: #13804b; }
 .reservation-contact-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
 .reservation-contact-actions a { display: inline-flex; padding: 10px 14px; border: 1px solid currentColor; border-radius: 8px; text-decoration: none; font-weight: 600; }
+.reservation-contact-actions a.reservation-follow { min-height: 48px; align-items: center; justify-content: center; padding: 0 22px; border: 0; border-radius: 999px; background: var(--b); color: #fff; }
+.reservation-contact-actions a.reservation-follow:hover { background: var(--b-dark); }
+.reservation-contact-actions a:focus-visible { outline: 3px solid #82b7ff; outline-offset: 3px; }
 [hidden].public-install-banner, [hidden][data-public-install] { display: none !important; }
-@media (max-width: 760px) { .public-install-banner { flex-wrap: wrap; margin: 24px 16px; gap: 16px; } .public-install-banner > div { flex-basis: calc(100% - 80px); min-width: 0; } .public-install-banner > button { width: 100%; } }
+@media (max-width: 760px) { .public-install-banner { flex-wrap: wrap; margin: 24px 16px; gap: 16px; } .public-install-banner > div { flex-basis: calc(100% - 80px); min-width: 0; } .public-install-banner > button { width: 100%; } .reservation-contact-actions { flex-direction: column; align-items: stretch; } .reservation-contact-actions a { justify-content: center; } }

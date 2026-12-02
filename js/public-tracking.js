@@ -1,7 +1,19 @@
-import { bookingProgress } from './booking-progress.js';
+import { bookingProgress, bookingReceipt } from './booking-progress.js';
 const box = document.getElementById('tracking');
 const [kind, token] = location.hash.slice(1).split('/');
 const labels = { pending: 'En attente', accepted: 'Acceptée', declined: 'Refusée', cancelled: 'Annulée', reviewed: 'En cours d’examen', approved: 'Approuvée', active: 'Actif', expired: 'Expiré', expiring: 'Expire bientôt', suspended: 'Suspendu' };
+let pollTimer = null;
+let waitForRead = false;
+let loading = false;
+let lastRecord = null;
+
+const title = document.getElementById('tracking-title');
+if (title) title.textContent = kind === 'reservation' ? 'Suivi de votre réservation' : kind === 'candidature' ? 'Suivi de votre candidature' : 'Suivi de votre abonnement';
+
+function schedulePoll() {
+  clearTimeout(pollTimer);
+  pollTimer = waitForRead && document.visibilityState === 'visible' ? setTimeout(() => load(true), 30000) : null;
+}
 
 function append(tag, text) {
   const item = document.createElement(tag);
@@ -17,16 +29,31 @@ async function post(path, body) {
   return data;
 }
 
-async function load() {
-  box.replaceChildren();
+async function load(silent = false) {
+  clearTimeout(pollTimer);
+  pollTimer = null;
+  if (loading) return;
+  if (!silent) box.replaceChildren();
   if (!['reservation', 'candidature', 'abonnement'].includes(kind) || !/^[a-f0-9]{64}$/.test(token || '')) {
     append('p', 'Ouvrez le lien privé obtenu lors de l’envoi de votre demande.');
     return;
   }
+  loading = true;
   try {
     const record = await post('/api/public/tracking', { kind, token });
+    const snapshot = JSON.stringify(record);
+    waitForRead = kind === 'reservation' && record.status === 'pending' && !record.photographer_viewed;
+    if (silent && snapshot === lastRecord) {
+      box.querySelector('.tracking-refresh-error')?.remove();
+      return;
+    }
+    lastRecord = snapshot;
+    if (silent) box.replaceChildren();
     append('h2', record.proposed_date ? 'Autre créneau proposé' : labels[record.status] || record.status);
     if (kind === 'reservation') {
+      const receipt = document.createElement('div');
+      receipt.innerHTML = bookingReceipt(!!record.photographer_viewed);
+      box.append(receipt.firstElementChild);
       const progress = document.createElement('div');
       progress.innerHTML = bookingProgress({ status: record.status, sessionCompleted: !!record.session_completed_at, delivered: !!record.delivered_at });
       box.append(progress);
@@ -56,7 +83,24 @@ async function load() {
         return button;
       });
     }
-  } catch (error) { append('p', error.message); }
+  } catch (error) {
+    if (silent) {
+      let note = box.querySelector('.tracking-refresh-error');
+      if (!note) {
+        note = append('p', error.message);
+        note.className = 'tracking-refresh-error';
+      } else note.textContent = error.message;
+    } else append('p', error.message);
+  }
+  finally {
+    loading = false;
+    schedulePoll();
+  }
 }
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && waitForRead) load(true);
+  else { clearTimeout(pollTimer); pollTimer = null; }
+});
 
 load();

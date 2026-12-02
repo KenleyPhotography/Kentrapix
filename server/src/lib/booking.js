@@ -166,6 +166,7 @@ export async function slotConflict(staffId, day, time, { excludeRequestId = null
 export const mapBooking = (b) => ({
   id: b.id,
   sessionCompleted: !!b.session_completed_at,
+  photographerViewed: !!b.photographer_viewed_at,
   day: String(b.day).slice(0, 10),
   start: b.start_time,
   end: hhmm(minutesOf(b.start_time) + Number(b.duration_min)),

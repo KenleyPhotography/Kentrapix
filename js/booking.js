@@ -1,4 +1,4 @@
-import { bookingProgress } from './booking-progress.js';
+import { bookingProgress, bookingReceipt } from './booking-progress.js';
 // Rendez-vous : le client choisit un jour et une heure ; le photographe confirme, bloque des jours et règle ses horaires.
 import { api, escape, hello } from './service.js';
 import { icon } from './icons.js';
@@ -42,7 +42,7 @@ export async function bindClientBooking({ toast }) {
   const now = new Date(`${data.today}T12:00:00Z`);
   const st = { staffId: open[0]?.id || null, year: now.getUTCFullYear(), month: now.getUTCMonth(), days: {}, day: null, slot: null, loading: false };
   let followup = null;
-  const contactHtml = () => followup ? `<section class="settings bill-block" role="status"><h2>${icon('check')} Votre demande de date est enregistrée</h2><p>Contactez ${escape(followup.name)} pour préciser les détails de votre séance.</p><div class="row">${followup.whatsapp ? `<a class="btn primary" href="${escape(followup.whatsapp)}" target="_blank" rel="noopener noreferrer">${icon('chat')} Contacter sur WhatsApp</a>` : ''}${followup.email ? `<a class="btn" href="${escape(followup.email)}">${icon('mail')} Envoyer un e-mail</a>` : ''}${!followup.whatsapp && !followup.email ? '<p class="small">Votre photographe a été prévenu. Sa réponse apparaîtra dans vos rendez-vous.</p>' : ''}</div></section>` : '';
+  const contactHtml = () => followup ? `<section class="settings bill-block" role="status"><h2>${icon('check')} ${followup.status === 'confirmed' ? 'Réservation confirmée' : 'Demande de réservation enregistrée'}</h2><p>${followup.status === 'confirmed' ? 'Votre rendez-vous est confirmé. Consultez son avancement dans vos rendez-vous.' : 'Votre demande a été transmise au photographe. Suivez son état et voyez ici quand elle aura été consultée.'}</p><div class="row"><button type="button" class="btn primary" data-follow-booking="${escape(followup.bookingId)}">Suivre ma réservation</button>${followup.whatsapp ? `<a class="btn" href="${escape(followup.whatsapp)}" target="_blank" rel="noopener noreferrer">${icon('chat')} Contacter sur WhatsApp</a>` : ''}${followup.email ? `<a class="btn" href="${escape(followup.email)}">${icon('mail')} Envoyer un e-mail</a>` : ''}</div></section>` : '';
 
   const load = async () => {
     if (!st.staffId) return;
@@ -54,7 +54,7 @@ export async function bindClientBooking({ toast }) {
   const mine = () => {
     const list = data.bookings.filter((b) => b.day >= data.today || b.status === 'pending');
     if (!list.length) return '';
-    return `<section class="settings bill-block"><h2>Mes rendez-vous</h2><ul class="rem-list">${list.map((b) => `<li class="rem-row"><span class="rem-ico">${icon('events')}</span><div><strong style="text-transform:capitalize">${escape(fday(b.day))}</strong><span>${escape(b.start)} – ${escape(b.end)}${b.sessionType ? ` · ${escape(b.sessionType)}` : ''} · ${escape(b.staff?.name || '')}${b.reply ? ` · « ${escape(b.reply)} »` : ''}</span>${b.originalDay ? `<span>${b.status === 'proposed' ? 'Vous aviez demandé' : 'Reporté · date d’origine'} : ${escape(fday(b.originalDay))}${b.originalStart ? `, ${escape(b.originalStart)}` : ''}</span>` : ''}${bookingProgress(b)}</div><div class="actions">${pill(b.status)}${b.status === 'proposed' ? `<button type="button" class="btn sm primary" data-bk-yes="${b.id}">Accepter</button><button type="button" class="btn sm" data-bk-no="${b.id}">Refuser</button>` : ''}${['pending', 'confirmed'].includes(b.status) ? `<button type="button" class="btn sm" data-bk-cancel="${b.id}">Annuler</button>` : ''}</div></li>`).join('')}</ul></section>`;
+    return `<section class="settings bill-block"><h2>Mes rendez-vous</h2><ul class="rem-list">${list.map((b) => `<li class="rem-row" id="client-booking-${escape(b.id)}" tabindex="-1"><span class="rem-ico">${icon('events')}</span><div><strong style="text-transform:capitalize">${escape(fday(b.day))}</strong><span>${escape(b.start)} – ${escape(b.end)}${b.sessionType ? ` · ${escape(b.sessionType)}` : ''} · ${escape(b.staff?.name || '')}${b.reply ? ` · « ${escape(b.reply)} »` : ''}</span>${b.originalDay ? `<span>${b.status === 'proposed' ? 'Vous aviez demandé' : 'Reporté · date d’origine'} : ${escape(fday(b.originalDay))}${b.originalStart ? `, ${escape(b.originalStart)}` : ''}</span>` : ''}${bookingReceipt(b.photographerViewed)}${bookingProgress(b)}</div><div class="actions">${pill(b.status)}${b.status === 'proposed' ? `<button type="button" class="btn sm primary" data-bk-yes="${b.id}">Accepter</button><button type="button" class="btn sm" data-bk-no="${b.id}">Refuser</button>` : ''}${['pending', 'confirmed'].includes(b.status) ? `<button type="button" class="btn sm" data-bk-cancel="${b.id}">Annuler</button>` : ''}</div></li>`).join('')}</ul></section>`;
   };
 
   const draw = () => {
@@ -93,6 +93,21 @@ export async function bindClientBooking({ toast }) {
   };
 
   const wire = () => {
+    root.querySelector('[data-follow-booking]')?.addEventListener('click', async (event) => {
+      const button = event.currentTarget;
+      const id = button.dataset.followBooking;
+      button.disabled = true;
+      try {
+        data = await api('/api/client/booking');
+        const booking = data.bookings.find((item) => item.id === id);
+        if (booking && followup) followup = { ...followup, status: booking.status };
+        draw();
+        document.getElementById(`client-booking-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      } catch (error) {
+        toast(error.message);
+        button.disabled = false;
+      }
+    });
     root.querySelector('#bk-staff')?.addEventListener('change', (e) => { st.staffId = e.target.value; st.day = null; st.slot = null; load(); });
     root.querySelector('[data-bk-prev]')?.addEventListener('click', () => { st.month -= 1; if (st.month < 0) { st.month = 11; st.year -= 1; } st.day = null; st.slot = null; load(); });
     root.querySelector('[data-bk-next]')?.addEventListener('click', () => { st.month += 1; if (st.month > 11) { st.month = 0; st.year += 1; } st.day = null; st.slot = null; load(); });
@@ -112,7 +127,7 @@ export async function bindClientBooking({ toast }) {
       const v = Object.fromEntries(new FormData(e.target)); const btn = e.target.querySelector('.btn.primary'); btn.disabled = true;
       try {
         const r = await api('/api/client/booking', { method: 'POST', body: { staffId: st.staffId, day: st.day, start: st.slot, sessionType: v.sessionType || '', note: v.note || '' } });
-        followup = r.contact || null;
+        followup = { ...(r.contact || {}), bookingId: r.booking.id, status: r.booking.status };
         toast(r.booking.status === 'confirmed' ? 'Rendez-vous confirmé !' : 'Demande envoyée : votre photographe va la confirmer.');
         st.day = null; st.slot = null; data = await api('/api/client/booking'); await load();
       } catch (err) { toast(err.message); btn.disabled = false; await load(); }

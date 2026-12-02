@@ -8244,10 +8244,9 @@ div.ord-photo {
 
 /* Galerie du client : cinq étoiles pour donner son avis d'un toucher. */
 .gallery-rate {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
   gap: 10px 16px;
   margin: 14px 0;
   padding: 14px 18px;
@@ -8278,6 +8277,7 @@ div.ord-photo {
 .gallery-rate .star-input {
   display: flex;
   gap: 2px;
+  margin: 0;
 }
 
 .gallery-rate .star {
@@ -8288,15 +8288,20 @@ div.ord-photo {
 }
 
 .gallery-rate .text-link {
-  flex-basis: 100%;
+  grid-column: 1 / -1;
   justify-self: start;
   text-align: left;
 }
 
 @media (max-width: 480px) {
   .gallery-rate {
-    flex-direction: column;
+    grid-template-columns: minmax(0, 1fr);
     align-items: flex-start;
+    gap: 8px;
+  }
+
+  .gallery-rate .text-link {
+    grid-column: 1;
   }
 
   .gallery-rate .star {

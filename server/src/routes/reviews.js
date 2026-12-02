@@ -21,12 +21,22 @@ import { needsPlace, settingsOf, slotConflict, studioToday, studioTime } from '.
 // La publication publique nécessite le consentement du client et l'approbation du propriétaire.
 
 const iso = (v) => (v ? `${String(v).replace(' ', 'T').replace(/Z$/, '')}Z` : null);
-const reviewBody = z.object({
+export const reviewBody = z.object({
   eventId: uuid,
   rating: z.number().int().min(1, 'Choisissez une note de 1 à 5.').max(5, 'Choisissez une note de 1 à 5.'),
   comment: z.string().trim().max(800, 'Commentaire trop long (800 caractères max).').optional().default(''),
-  publicConsent: z.boolean(),
+  publicConsent: z.boolean().optional(),
 });
+export const reviewUpsertSql = `INSERT INTO reviews (id, staff_id, client_id, event_id, rating, comment, public_consent_at)
+  VALUES (?, ?, ?, ?, ?, ?, CASE WHEN ? = 1 THEN CURRENT_TIMESTAMP ELSE NULL END)
+  ON CONFLICT (client_id, event_id) DO UPDATE SET rating = EXCLUDED.rating, comment = EXCLUDED.comment,
+    public_consent_at = CASE
+      WHEN ?::smallint IS NULL THEN reviews.public_consent_at
+      WHEN ? = 1 THEN CURRENT_TIMESTAMP
+      ELSE NULL
+    END,
+    moderation_status = 'pending', moderated_by = NULL, moderated_at = NULL,
+    is_public = 0, is_featured = 0, updated_at = CURRENT_TIMESTAMP`;
 const reviewLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
   limit: 10,
@@ -65,13 +75,10 @@ clientReviews.put('/', reviewLimiter, async (req, res) => {
   );
   if (!event?.staff_id) throw httpError(404, 'Galerie introuvable.');
   // Un avis modifié repasse en attente d'approbation (le texte a pu changer).
-  await query(
-    `INSERT INTO reviews (id, staff_id, client_id, event_id, rating, comment, public_consent_at) VALUES (?, ?, ?, ?, ?, ?, CASE WHEN ? THEN CURRENT_TIMESTAMP ELSE NULL END)
-     ON CONFLICT (client_id, event_id) DO UPDATE SET rating = EXCLUDED.rating, comment = EXCLUDED.comment,
-       public_consent_at = EXCLUDED.public_consent_at, moderation_status = 'pending', moderated_by = NULL,
-       moderated_at = NULL, is_public = 0, is_featured = 0, updated_at = CURRENT_TIMESTAMP`,
-    [crypto.randomUUID(), event.staff_id, req.user.id, event.id, data.rating, data.comment || null, data.publicConsent],
-  );
+  await query(reviewUpsertSql, [
+    crypto.randomUUID(), event.staff_id, req.user.id, event.id, data.rating, data.comment || null,
+    data.publicConsent === true, data.publicConsent ?? null, data.publicConsent === true,
+  ]);
   pushLater(event.staff_id, { title: `Nouvel avis · ${'★'.repeat(data.rating)}`, body: `${req.user.name} · ${event.name}`, url: '/admin', tag: `review-${event.id}` });
   res.json({ review: { rating: data.rating, comment: data.comment, publicConsent: data.publicConsent } });
 });
@@ -360,7 +367,7 @@ const trackingSchema = z.object({ kind: z.enum(['reservation', 'candidature', 'a
 publicApi.post('/tracking', async (req, res) => {
   const { kind, token } = trackingSchema.parse(req.body);
   const sql = {
-    reservation: 'SELECT status, wished_date, wished_time, proposed_date, proposed_time, session_completed_at, delivered_at FROM portfolio_requests WHERE tracking_token = ?',
+    reservation: 'SELECT status, wished_date, wished_time, proposed_date, proposed_time, session_completed_at, delivered_at, photographer_viewed_at IS NOT NULL AS photographer_viewed FROM portfolio_requests WHERE tracking_token = ?',
     candidature: "SELECT CASE WHEN approved_staff_id IS NOT NULL THEN 'approved' WHEN reviewed_at IS NOT NULL THEN 'reviewed' ELSE 'pending' END AS status FROM photographer_applications WHERE tracking_token = ?",
     abonnement: `SELECT s.plan, s.period, s.amount, s.expires_at, CASE
       WHEN u.subscription_suspended THEN 'suspended' WHEN s.activated_at IS NULL THEN 'pending'

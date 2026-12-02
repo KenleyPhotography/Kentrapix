@@ -74,11 +74,31 @@ staffBooking.get('/', async (req, res) => {
     query('SELECT day FROM booking_blocked_days WHERE staff_id = ? AND day >= ? ORDER BY day', [req.user.id, today]),
     query(`${BOOKING_SELECT} WHERE b.staff_id = ? AND (b.day >= ? OR (b.status = 'confirmed' AND b.delivery_date IS NOT NULL AND b.delivered_at IS NULL)) ORDER BY b.day, b.start_time`, [req.user.id, addDays(today, -30)]),
     // Demandes du portfolio public (visiteurs sans compte) ; vide si la migration n'est pas encore appliquée.
-    query(`SELECT id, name, email, phone, session_type, location, wished_date, wished_time, message, status, reply, created_at, session_completed_at, delivered_at FROM portfolio_requests
+    query(`SELECT id, name, email, phone, session_type, location, wished_date, wished_time, message, status, reply, created_at, session_completed_at, delivered_at, photographer_viewed_at FROM portfolio_requests
            WHERE staff_id = ? AND (status = 'pending' OR created_at > CURRENT_TIMESTAMP - INTERVAL '30 days') ORDER BY created_at DESC LIMIT 50`, [req.user.id]).catch(() => []),
     // Séances dont le contrat est déjà signé : on le dit avant de reporter (le contrat reste valable).
     query("SELECT booking_id FROM contracts WHERE staff_id = ? AND status = 'signed' AND booking_id IS NOT NULL", [req.user.id]).catch(() => []),
   ]);
+  const pendingBookingIds = rows
+    .filter((booking) => !booking.photographer_viewed_at && ['pending', 'confirmed', 'proposed'].includes(booking.status))
+    .map((booking) => booking.id);
+  const visibleRequestIds = requests
+    .filter((request) => !request.photographer_viewed_at)
+    .map((request) => request.id);
+  const markRead = [];
+  if (pendingBookingIds.length) {
+    markRead.push(query(
+      'UPDATE bookings SET photographer_viewed_at = CURRENT_TIMESTAMP WHERE staff_id = ? AND id = ANY(?::varchar[]) AND photographer_viewed_at IS NULL',
+      [req.user.id, pendingBookingIds],
+    ));
+  }
+  if (visibleRequestIds.length) {
+    markRead.push(query(
+      'UPDATE portfolio_requests SET photographer_viewed_at = CURRENT_TIMESTAMP WHERE staff_id = ? AND id = ANY(?::varchar[]) AND photographer_viewed_at IS NULL',
+      [req.user.id, visibleRequestIds],
+    ));
+  }
+  await Promise.all(markRead);
   const signed = new Set(signedContracts.map((c) => c.booking_id));
   res.json({
     today, settings, blocked: blocked.map((b) => String(b.day).slice(0, 10)), bookings: rows.map(mapBooking).map((b) => ({ ...b, contractSigned: signed.has(b.id) })),
@@ -128,7 +148,9 @@ staffBooking.patch('/requests/:id', async (req, res) => {
   }
   if (Boolean(proposedTime) !== Boolean(proposedDate)) throw httpError(400, 'Indiquez la date et l’heure proposées.');
   if (proposedDate && proposedDate < studioToday()) throw httpError(400, 'Choisissez une date à venir.');
-  const [updated] = await query('UPDATE portfolio_requests SET status = ?, reply = ?, proposed_date = ?, proposed_time = ? WHERE id = ? AND status = ? RETURNING id', [status, reply || null, status === 'declined' ? proposedDate || null : null, status === 'declined' ? proposedTime || null : null, row.id, row.status]);
+  const [updated] = await query(`UPDATE portfolio_requests SET status = ?, reply = ?, proposed_date = ?, proposed_time = ?,
+    photographer_viewed_at = COALESCE(photographer_viewed_at, CURRENT_TIMESTAMP)
+    WHERE id = ? AND status = ? RETURNING id`, [status, reply || null, status === 'declined' ? proposedDate || null : null, status === 'declined' ? proposedTime || null : null, row.id, row.status]);
   if (!updated) throw httpError(409, 'Cette demande a déjà été traitée.');
   // Acceptée : si la personne n'a pas encore de compte, on lui en crée un (mot de passe initial à changer à la première connexion).
   let password;
@@ -190,7 +212,8 @@ staffBooking.patch('/bookings/:id', async (req, res) => {
     moved = { day: proposal.day, start_time: proposal.start, orig_day: String(row.day).slice(0, 10), orig_start: row.start_time };
     try {
       await query(
-        'UPDATE bookings SET status = ?, reply = ?, day = ?, start_time = ?, orig_day = ?, orig_start = ? WHERE id = ?',
+        `UPDATE bookings SET status = ?, reply = ?, day = ?, start_time = ?, orig_day = ?, orig_start = ?,
+          photographer_viewed_at = COALESCE(photographer_viewed_at, CURRENT_TIMESTAMP) WHERE id = ?`,
         [status, reply || null, proposal.day, proposal.start, moved.orig_day, moved.orig_start, row.id],
       );
     } catch (err) {
@@ -198,7 +221,7 @@ staffBooking.patch('/bookings/:id', async (req, res) => {
       throw err;
     }
   } else {
-    await query('UPDATE bookings SET status = ?, reply = ? WHERE id = ?', [status, reply || null, row.id]);
+    await query('UPDATE bookings SET status = ?, reply = ?, photographer_viewed_at = COALESCE(photographer_viewed_at, CURRENT_TIMESTAMP) WHERE id = ?', [status, reply || null, row.id]);
   }
   const booking = mapBooking({ ...row, ...moved, status, reply });
   if (row.client_id) pushLater(row.client_id, { title: { confirmed: 'Rendez-vous confirmé', declined: 'Rendez-vous non disponible', cancelled: 'Rendez-vous annulé', proposed: 'Autre date proposée' }[status], body: `${studioName(req.user)} · ${booking.day} à ${booking.start}`, url: '/client', tag: `booking-${row.id}` });
@@ -219,9 +242,9 @@ staffBooking.patch('/bookings/:id/delivery', async (req, res) => {
   const row = await loadOwn(req, req.params.id);
   if (body.deliveryDate !== undefined) {
     if (body.deliveryDate && body.deliveryDate < String(row.day).slice(0, 10)) throw httpError(400, 'La remise des photos doit être après la séance.');
-    await query('UPDATE bookings SET delivery_date = ?, delivery_reminded_at = NULL WHERE id = ?', [body.deliveryDate, row.id]);
+    await query('UPDATE bookings SET delivery_date = ?, delivery_reminded_at = NULL, photographer_viewed_at = COALESCE(photographer_viewed_at, CURRENT_TIMESTAMP) WHERE id = ?', [body.deliveryDate, row.id]);
   }
-  if (body.delivered !== undefined) await query(`UPDATE bookings SET delivered_at = ${body.delivered ? 'CURRENT_TIMESTAMP' : 'NULL'} WHERE id = ?`, [row.id]);
+  if (body.delivered !== undefined) await query(`UPDATE bookings SET delivered_at = ${body.delivered ? 'CURRENT_TIMESTAMP' : 'NULL'}, photographer_viewed_at = COALESCE(photographer_viewed_at, CURRENT_TIMESTAMP) WHERE id = ?`, [row.id]);
   const [fresh] = await query(`${BOOKING_SELECT} WHERE b.id = ?`, [row.id]);
   res.json({ booking: mapBooking(fresh) });
 });
@@ -250,7 +273,8 @@ staffBooking.patch('/bookings/:id/move', async (req, res) => {
   try {
     await query(
       `UPDATE bookings SET day = ?, start_time = ?, orig_day = COALESCE(orig_day, ?), orig_start = COALESCE(orig_start, ?), reply = ?,
-              delivery_date = ?, delivery_reminded_at = NULL, reminded_at = NULL, staff_reminders = '' WHERE id = ?`,
+              delivery_date = ?, delivery_reminded_at = NULL, reminded_at = NULL, staff_reminders = '',
+              photographer_viewed_at = COALESCE(photographer_viewed_at, CURRENT_TIMESTAMP) WHERE id = ?`,
       [data.day, data.start, from.day, from.start, reply, delivery, row.id],
     );
   } catch (err) {
