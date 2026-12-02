@@ -87,8 +87,12 @@ body, input, textarea, select, button, .public-site :is(.top, .pf-bar) :is(a, bu
 .team-actions { min-width: 0; max-width: 100%; }
 .team-actions .btn { min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .team-actions [data-send-activation] { flex: 1 1 100%; justify-content: center; line-height: 1.5; }
-.dashboard-main .page-head { flex-wrap: wrap; gap: 16px; }
-.dashboard-main .page-head h1 { flex: 1 1 180px; min-width: 0; }
+.dashboard-main .page-head { align-items: center; justify-content: flex-start; flex-wrap: wrap; gap: 12px; min-height: 0; margin-bottom: 18px; }
+.dashboard-main .page-head h1 { flex: 0 1 auto; min-width: 0; }
+.dashboard-main .page-actions { flex: 0 1 auto; }
+.dashboard-main .page-head + .quick-tools { margin-top: 0; }
+.dashboard-main .greeting { margin-bottom: 18px; }
+.dashboard-main .greeting h1 { margin-top: 0; }
 .dashboard-main :is(.page-actions, .section-heading, .actions, .profile-photo-actions) { flex-wrap: wrap; min-width: 0; max-width: 100%; }
 .dashboard-main :is(.page-actions, .profile-photo-actions) > :is(a, button, label) { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .dashboard-main .tarifs-plans-summary { grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); }
@@ -108,11 +112,12 @@ input[type=file] { overflow: hidden; }
 .public-site :is(.actions, .contact-options) { flex-wrap: wrap; }
 .public-site .actions > :is(a, button) { min-width: 0; max-width: 100%; white-space: normal; }
 @media (max-width: 600px) {
-  .dashboard-main .page-actions { width: 100%; }
-  .dashboard-main .page-actions > .btn { flex: 1 1 180px; }
+  .dashboard-main .page-head { gap: 8px; margin-bottom: 12px; }
+  .dashboard-main .page-actions { width: auto; }
+  .dashboard-main .page-actions > .btn { flex: 0 1 auto; }
+  .dashboard-main .greeting { margin-bottom: 12px; }
   .dashboard-main :is(.row2, .profile-grid, .profile-form), .modal .row2 { grid-template-columns: minmax(0, 1fr); }
   .dashboard-main :is(.profile-form, .profile-grid) > * { grid-column: auto; }
-  .dashboard-main .page-head { margin-bottom: 12px; }
   .dashboard-main > .page-head + p { margin: 0 0 12px; }
   .dashboard-main > .page-head + p + .filterbar { gap: 6px; margin-bottom: 12px; }
   .dashboard-main > .page-head + p + .filterbar .chip { min-height: 34px; padding: 6px 12px; font-size: 12px; }

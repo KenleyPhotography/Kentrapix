@@ -11,3 +11,11 @@ ne modifiez pas les tables à la main : créez un fichier ici.
   (la liste est gardée dans la table `schema_migrations`).
 - Reportez aussi le changement dans `../schema.sql` pour les nouvelles installations.
 - Avant une migration en production : sauvegarde depuis Supabase (Database > Backups) ou `pg_dump`.
+
+La migration `078_testimonial_consent_moderation.sql` ajoute le consentement explicite et
+les statuts de modération aux avis existants, sans les supprimer. Les avis auparavant
+publics sont masqués jusqu'à ce que leur auteur renouvelle son consentement et que le
+propriétaire les approuve à nouveau.
+
+La migration `079_photographer_card_photo.sql` conserve séparément la version 16:9 des
+cartes photographes et la source complète utilisée pour de futurs recadrages.

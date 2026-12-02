@@ -4,6 +4,17 @@
   if (profile) { sections.forEach(section => { section.hidden = true; }); return; }
   const { loadPublic, loadingCards, retryMessage } = await import('./public-data.js');
   const node = (tag, text, cls) => { const el = document.createElement(tag); if (text) el.textContent = text; if (cls) el.className = cls; return el; };
+  const updateTestimonialControls = () => {
+    const grid = document.getElementById('client-testimonials');
+    const controls = document.getElementById('testimonials-controls');
+    const previous = document.getElementById('testimonials-previous'), next = document.getElementById('testimonials-next');
+    if (!grid || !controls || !previous || !next) return;
+    const max = grid.scrollWidth - grid.clientWidth;
+    controls.hidden = grid.querySelectorAll('.public-review').length < 2 || max <= 1;
+    previous.disabled = grid.scrollLeft <= 1;
+    next.disabled = grid.scrollLeft >= max - 1;
+  };
+  window.addEventListener('resize', updateTestimonialControls, { passive: true });
   async function latest(fresh = false) {
     const grid = document.getElementById('featured-photos'), status = document.getElementById('featured-status'), more = document.getElementById('latest-portfolio');
     loadingCards(grid); status.textContent = 'Chargement des portfolios…'; more.hidden = true;
@@ -28,6 +39,8 @@
   }
   async function testimonials(fresh = false) {
     const grid = document.getElementById('client-testimonials'), status = document.getElementById('testimonials-status');
+    const controls = document.getElementById('testimonials-controls');
+    const previous = document.getElementById('testimonials-previous'), next = document.getElementById('testimonials-next');
     loadingCards(grid); status.textContent = 'Chargement des témoignages…';
     try {
       const { reviews } = await loadPublic('/api/public/reviews', { fresh });
@@ -35,12 +48,33 @@
       grid.replaceChildren();
       for (const review of selected) {
         const card = node('figure', '', 'public-review'), rating = Math.round(Number(review.rating));
-        const stars = node('span', '★'.repeat(rating), 'public-review-rating'); stars.setAttribute('aria-label', `${rating} sur 5 étoiles`);
-        const caption = node('figcaption'); caption.append(node('strong', review.name || 'Client')); if (review.studio) caption.append(node('span', review.studio));
+        card.setAttribute('aria-roledescription', 'diapositive');
+        const stars = node('span', `${'★'.repeat(rating)}${'☆'.repeat(5 - rating)}`, 'public-review-rating'); stars.setAttribute('aria-label', `${rating} sur 5 étoiles`);
+        const caption = node('figcaption', '', 'public-review-person');
+        const fallback = node('span', (review.name || 'Client').trim().slice(0, 1).toUpperCase(), 'public-review-avatar-fallback');
+        if (typeof review.avatar === 'string' && review.avatar.startsWith('/api/public/reviews/')) {
+          const image = node('img'); image.src = review.avatar; image.alt = ''; image.loading = 'lazy'; image.decoding = 'async';
+          image.addEventListener('load', () => { fallback.hidden = true; }, { once: true });
+          image.addEventListener('error', () => { image.remove(); }, { once: true });
+          caption.append(image, fallback);
+        } else caption.append(fallback);
+        const identity = node('span'); identity.append(node('strong', review.name || 'Client'));
+        if (review.studio) identity.append(node('span', review.studio));
+        caption.append(identity);
         card.append(stars, node('blockquote', review.comment), caption); grid.append(card);
       }
       status.textContent = selected.length ? 'Des avis de clients, publiés par leurs photographes.' : 'Aucun témoignage n’a encore été publié. Les clients peuvent donner leur avis depuis leur espace après la livraison de leurs photos.';
-    } catch { grid.replaceChildren(); retryMessage(status, 'Les témoignages ne peuvent pas être chargés pour le moment.', () => testimonials(true)); }
+      const move = direction => {
+        const card = grid.querySelector('.public-review');
+        if (!card) return;
+        const gap = Number.parseFloat(getComputedStyle(grid).columnGap) || 0;
+        grid.scrollBy({ left: direction * (card.getBoundingClientRect().width + gap), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      };
+      previous.onclick = () => move(-1);
+      next.onclick = () => move(1);
+      grid.onscroll = updateTestimonialControls;
+      updateTestimonialControls();
+    } catch { grid.replaceChildren(); updateTestimonialControls(); retryMessage(status, 'Les témoignages ne peuvent pas être chargés pour le moment.', () => testimonials(true)); }
     finally { grid.setAttribute('aria-busy', 'false'); }
   }
   latest(); testimonials();

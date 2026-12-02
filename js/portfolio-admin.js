@@ -31,29 +31,31 @@ export async function bindAdminPortfolio({ toast, modal }) {
   const guard = (fn) => async (...a) => { try { await fn(...a); } catch (e) { toast(e.message); } };
 
   function cropPublicPhoto(file, uploadFn) {
-    if (!modal) return uploadFn(file).catch(err => toast(err.message));
+    if (!modal) return toast('Le recadrage des photos n’est pas disponible pour le moment.');
     const url = URL.createObjectURL(file);
+    const release = () => URL.revokeObjectURL(url);
     const img = new Image();
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      uploadFn(file).catch(err => toast(err.message));
-    };
+    img.onerror = () => { release(); toast('Cette image ne peut pas être ouverte. Choisissez un JPEG, PNG ou WebP.'); };
     img.onload = () => {
       const W = img.naturalWidth, H = img.naturalHeight;
-      modal('Recadrer la photo publique (format 9:16)', `
-        <div class="crop-stage crop-portrait-9-16" id="crop-stage"><img src="${url}" alt="" draggable="false"></div>
+      if (!W || !H) { release(); toast('Cette image ne peut pas être recadrée.'); return; }
+      modal('Photo principale (format 16:9)', `
+        <p class="small crop-help">Aperçu final sur la carte publique. Déplacez ou zoomez la photo pour choisir le cadrage.</p>
+        <div class="crop-stage crop-landscape-16-9" id="crop-stage"><img src="${url}" alt="" draggable="false"></div>
         <label class="crop-zoom">${icon('search')}<input id="crop-zoom" type="range" min="1" max="4" step="0.01" value="1" aria-label="Zoom"></label>
-        <p class="small crop-help">Faites glisser et zoomez pour centrer votre photo au format 9:16.</p>
       `, async () => {
         const canvas = document.createElement('canvas');
-        canvas.width = 720;
-        canvas.height = 1280;
+        canvas.width = 1280;
+        canvas.height = 720;
         const k = st.scale();
-        canvas.getContext('2d').drawImage(img, -st.x / k, -st.y / k, Sw() / k, Sh() / k, 0, 0, 720, 1280);
+        const context = canvas.getContext('2d');
+        if (!context) throw new Error('Impossible de préparer le recadrage.');
+        context.imageSmoothingQuality = 'high';
+        context.drawImage(img, -st.x / k, -st.y / k, Sw() / k, Sh() / k, 0, 0, 1280, 720);
         const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.92));
-        URL.revokeObjectURL(url);
-        await uploadFn(new File([blob], 'photo.jpg', { type: 'image/jpeg' }));
-      }, { submit: 'Enregistrer la photo' });
+        if (!blob) throw new Error('Impossible d’exporter le recadrage.');
+        await uploadFn(new File([blob], 'photo.jpg', { type: 'image/jpeg' }), file);
+      }, { submit: 'Enregistrer la photo', onClose: release });
 
       const stage = document.getElementById('crop-stage');
       const pic = stage?.querySelector('img');
@@ -114,15 +116,16 @@ export async function bindAdminPortfolio({ toast, modal }) {
     root.innerHTML = `<section class="settings bill-block">
       <h2>Mon profil public</h2>
       <form id="pfa-photo" class="bk-form public-profile-photo">
-        <p>Cette photo apparaît sur votre fiche dans l’annuaire et sur « Voir le profil ». Elle est distincte de votre avatar privé.</p>
-        <div class="row" style="gap:16px;align-items:center;flex-wrap:wrap">
-          ${d.profilePhoto ? `<img src="${escape(d.profilePhoto)}" alt="Ma photo publique" width="90" height="160" style="width:90px;height:160px;aspect-ratio:9/16;border-radius:14px;object-fit:cover;flex-shrink:0;box-shadow:0 6px 16px rgba(0,0,0,0.15)">` : ''}
-          <div>
-            <label class="btn sm primary" for="pfa-photo-file">${icon('camera')} ${d.profilePhoto ? 'Changer et recadrer la photo' : 'Choisir et recadrer une photo'}</label>
+        <p>La carte de l’annuaire utilise ce cadrage paysage 16:9. Le portrait du profil et les photos des portfolios et galeries gardent leur format actuel.</p>
+        <div class="profile-photo-editor">
+          ${d.cardPhoto || d.profilePhoto ? `<img class="profile-card-preview" src="${escape(d.cardPhoto || d.profilePhoto)}" alt="Aperçu 16:9 de la photo principale">` : '<div class="profile-card-preview profile-card-preview-empty" aria-label="Aucun aperçu de photo">Aperçu 16:9</div>'}
+          <div class="profile-photo-actions">
+            <label class="btn sm primary" for="pfa-photo-file">${icon('camera')} Choisir une photo</label>
+            ${d.profilePhoto ? `<button type="button" class="btn sm" data-pfa-recrop>${d.profilePhotoSource ? 'Recadrer à nouveau' : 'Recadrer la photo actuelle'}</button>` : ''}
             <input id="pfa-photo-file" name="photo" type="file" accept="image/jpeg,image/png,image/webp" hidden>
           </div>
         </div>
-        <p class="small">Vous pouvez déplacer et zoomer la photo pour centrer votre visage avant l’enregistrement.</p>
+        <p class="small">Déplacez ou zoomez l’image avant de l’enregistrer. La source complète est conservée pour les prochains recadrages.</p>
       </form>
       <form id="pfa-profile" class="bk-form">
         <p>Le propriétaire choisit les profils qui apparaissent dans l’équipe publique.</p>
@@ -194,26 +197,41 @@ export async function bindAdminPortfolio({ toast, modal }) {
       } finally { button.disabled = false; }
     });
     const photoInput = root.querySelector('#pfa-photo-file');
+    const savePublicPhoto = async (croppedFile, sourceFile) => {
+      const form = new FormData();
+      form.append('photo', croppedFile);
+      form.append('source', sourceFile);
+      const result = await api('/api/admin/portfolio/profile/photo', { method: 'PUT', form });
+      d.profilePhoto = result.photo;
+      d.cardPhoto = result.cardPhoto;
+      d.profilePhotoSource = result.source;
+      draw();
+      toast('Photo publique recadrée et enregistrée.');
+    };
     if (photoInput) {
       photoInput.onchange = () => {
         const file = photoInput.files[0];
         photoInput.value = '';
         if (!file) return;
-        if (file.size > 15 * 1024 * 1024) return toast('Choisissez une image de 15 Mo maximum.');
-        cropPublicPhoto(file, async (croppedFile) => {
-          const form = new FormData();
-          form.append('photo', croppedFile);
-          try {
-            const result = await api('/api/admin/portfolio/profile/photo', { method: 'PUT', form });
-            d.profilePhoto = result.photo;
-            draw();
-            toast('Photo publique recadrée et enregistrée.');
-          } catch (err) {
-            toast(err.message);
-          }
-        });
+        if (file.size > 5 * 1024 * 1024) return toast('Choisissez une image de 5 Mo maximum.');
+        cropPublicPhoto(file, savePublicPhoto);
       };
     }
+    root.querySelector('[data-pfa-recrop]')?.addEventListener('click', async (event) => {
+      const button = event.currentTarget;
+      button.disabled = true;
+      try {
+        const response = await fetch(d.profilePhotoSource || d.profilePhoto, { cache: 'no-store', credentials: 'same-origin' });
+        if (!response.ok) throw new Error('La photo actuelle ne peut pas être récupérée pour être recadrée.');
+        const blob = await response.blob();
+        const extension = blob.type === 'image/webp' ? 'webp' : blob.type === 'image/jpeg' ? 'jpg' : 'png';
+        cropPublicPhoto(new File([blob], `photo-source.${extension}`, { type: blob.type }), savePublicPhoto);
+      } catch (error) {
+        toast(error.message || 'Impossible de charger la photo actuelle.');
+      } finally {
+        if (button.isConnected) button.disabled = false;
+      }
+    });
     root.querySelector('#pfa-photo')?.addEventListener('submit', (e) => {
       e.preventDefault();
       photoInput?.click();

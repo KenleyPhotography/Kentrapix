@@ -2,7 +2,7 @@ import { trackingToken, trackingLink, subscriptionPrices } from '../lib/public-t
 import { bookingContact } from '../lib/booking-contact.js';
 import multer from 'multer';
 import sharp from 'sharp';
-import { isRemote, putFile, removeKeys } from '../lib/storage.js';
+import { isRemote, putFile, removeKeys, sendPrivate } from '../lib/storage.js';
 import { publicServices, publicPhotographers } from '../lib/public-services.js';
 import { monthSlots } from '../lib/booking.js';
 import { Router } from 'express';
@@ -18,13 +18,21 @@ import { inquiryEmail, messageEmail } from '../lib/emails.js';
 import { needsPlace, settingsOf, slotConflict, studioToday, studioTime } from '../lib/booking.js';
 
 // Avis des clients après livraison : 1 à 5 étoiles + commentaire, un par galerie (modifiable).
-// Le photographe décide de montrer ou non un avis sur la page de connexion.
+// La publication publique nécessite le consentement du client et l'approbation du propriétaire.
 
 const iso = (v) => (v ? `${String(v).replace(' ', 'T').replace(/Z$/, '')}Z` : null);
 const reviewBody = z.object({
   eventId: uuid,
   rating: z.number().int().min(1, 'Choisissez une note de 1 à 5.').max(5, 'Choisissez une note de 1 à 5.'),
   comment: z.string().trim().max(800, 'Commentaire trop long (800 caractères max).').optional().default(''),
+  publicConsent: z.boolean(),
+});
+const reviewLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 10,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { error: 'Trop d’avis envoyés. Réessayez plus tard.' },
 });
 
 // ---------- Espace client ----------
@@ -33,7 +41,7 @@ export const clientReviews = Router();
 clientReviews.get('/', async (req, res) => {
   const events = await query(
     `SELECT e.id, e.name, e.event_date, COALESCE(s.sender_name, s.name) AS studio,
-            r.rating, r.comment, r.updated_at
+            r.rating, r.comment, r.updated_at, r.public_consent_at
      FROM events e LEFT JOIN users s ON s.id = e.created_by
      LEFT JOIN reviews r ON r.event_id = e.id AND r.client_id = ?
      WHERE ${CLIENT_HAS()} AND e.published = 1 AND e.archived = 0 AND ${NOT_EXPIRED}
@@ -43,27 +51,35 @@ clientReviews.get('/', async (req, res) => {
   res.json({
     events: events.map((e) => ({
       id: e.id, name: e.name, date: e.event_date ? String(e.event_date).slice(0, 10) : null, studio: e.studio || '',
-      review: e.rating ? { rating: Number(e.rating), comment: e.comment || '', at: iso(e.updated_at) } : null,
+      review: e.rating ? { rating: Number(e.rating), comment: e.comment || '', publicConsent: !!e.public_consent_at, at: iso(e.updated_at) } : null,
     })),
   });
 });
 
-clientReviews.put('/', async (req, res) => {
+clientReviews.put('/', reviewLimiter, async (req, res) => {
   const data = reviewBody.parse(req.body);
   const [event] = await query(
     `SELECT e.id, e.name, COALESCE(e.created_by, (SELECT id FROM users WHERE role = 'owner' ORDER BY created_at LIMIT 1)) AS staff_id
-     FROM events e WHERE e.id = ? AND ${CLIENT_HAS()} AND e.published = 1 AND e.archived = 0`,
+     FROM events e WHERE e.id = ? AND ${CLIENT_HAS()} AND e.published = 1 AND e.archived = 0 AND ${NOT_EXPIRED}`,
     [data.eventId, req.user.id],
   );
   if (!event?.staff_id) throw httpError(404, 'Galerie introuvable.');
   // Un avis modifié repasse en attente d'approbation (le texte a pu changer).
   await query(
-    `INSERT INTO reviews (id, staff_id, client_id, event_id, rating, comment) VALUES (?, ?, ?, ?, ?, ?)
-     ON CONFLICT (client_id, event_id) DO UPDATE SET rating = EXCLUDED.rating, comment = EXCLUDED.comment, is_public = 0, updated_at = CURRENT_TIMESTAMP`,
-    [crypto.randomUUID(), event.staff_id, req.user.id, event.id, data.rating, data.comment || null],
+    `INSERT INTO reviews (id, staff_id, client_id, event_id, rating, comment, public_consent_at) VALUES (?, ?, ?, ?, ?, ?, CASE WHEN ? THEN CURRENT_TIMESTAMP ELSE NULL END)
+     ON CONFLICT (client_id, event_id) DO UPDATE SET rating = EXCLUDED.rating, comment = EXCLUDED.comment,
+       public_consent_at = EXCLUDED.public_consent_at, moderation_status = 'pending', moderated_by = NULL,
+       moderated_at = NULL, is_public = 0, is_featured = 0, updated_at = CURRENT_TIMESTAMP`,
+    [crypto.randomUUID(), event.staff_id, req.user.id, event.id, data.rating, data.comment || null, data.publicConsent],
   );
   pushLater(event.staff_id, { title: `Nouvel avis · ${'★'.repeat(data.rating)}`, body: `${req.user.name} · ${event.name}`, url: '/admin', tag: `review-${event.id}` });
-  res.json({ review: { rating: data.rating, comment: data.comment } });
+  res.json({ review: { rating: data.rating, comment: data.comment, publicConsent: data.publicConsent } });
+});
+
+clientReviews.delete('/:eventId', async (req, res) => {
+  const done = await query('DELETE FROM reviews WHERE event_id = ? AND client_id = ?', [uuid.parse(req.params.eventId), req.user.id]);
+  if (!done.affectedRows) throw httpError(404, 'Avis introuvable.');
+  res.status(204).end();
 });
 
 // ---------- Studio ----------
@@ -71,45 +87,95 @@ export const staffReviews = Router();
 
 staffReviews.get('/', async (req, res) => {
   const rows = await query(
-    `SELECT r.*, u.name AS client_name, e.name AS event_name FROM reviews r
-     JOIN users u ON u.id = r.client_id JOIN events e ON e.id = r.event_id
-     WHERE r.staff_id = ? ORDER BY r.updated_at DESC`,
-    [req.user.id],
+    `SELECT r.*, u.name AS client_name, u.avatar_key, e.name AS event_name,
+            COALESCE(s.sender_name, s.name) AS studio_name
+     FROM reviews r JOIN users u ON u.id = r.client_id
+     JOIN events e ON e.id = r.event_id JOIN users s ON s.id = r.staff_id
+     ORDER BY r.updated_at DESC`,
   );
   res.json({
     reviews: rows.map((r) => ({
-      id: r.id, client: r.client_name, event: r.event_name, rating: Number(r.rating), comment: r.comment || '', public: !!r.is_public, at: iso(r.updated_at),
+      id: r.id, client: r.client_name, avatar: r.is_public && r.public_consent_at && r.avatar_key ? `/api/public/reviews/${r.id}/avatar` : null,
+      event: r.event_name, studio: r.studio_name, rating: Number(r.rating), comment: r.comment || '',
+      publicConsent: !!r.public_consent_at, status: r.moderation_status, public: !!r.is_public,
+      featured: !!r.is_featured, at: iso(r.created_at), updatedAt: iso(r.updated_at),
     })),
   });
 });
 
 staffReviews.patch('/:id', async (req, res) => {
-  const { public: isPublic } = z.object({ public: z.boolean() }).parse(req.body);
-  const done = await query('UPDATE reviews SET is_public = ? WHERE id = ? AND staff_id = ?', [isPublic ? 1 : 0, uuid.parse(req.params.id), req.user.id]);
-  if (!done.affectedRows) throw httpError(404, 'Avis introuvable.');
+  const data = z.object({
+    status: z.enum(['approved', 'rejected']).optional(),
+    public: z.boolean().optional(),
+    featured: z.boolean().optional(),
+  }).strict().refine((value) => Object.keys(value).length === 1, 'Une seule action est permise à la fois.').parse(req.body);
+  const id = uuid.parse(req.params.id);
+  const [review] = await query('SELECT id, rating, comment, public_consent_at, moderation_status, is_public FROM reviews WHERE id = ?', [id]);
+  if (!review) throw httpError(404, 'Avis introuvable.');
+  if (data.status) {
+    await query(
+      `UPDATE reviews SET moderation_status = ?, moderated_by = ?, moderated_at = CURRENT_TIMESTAMP,
+       is_public = CASE WHEN ? = 'rejected' THEN 0 ELSE is_public END,
+       is_featured = CASE WHEN ? = 'rejected' THEN 0 ELSE is_featured END WHERE id = ?`,
+      [data.status, req.user.id, data.status, data.status, id],
+    );
+  } else if (data.public) {
+    const updated = await query(
+      `UPDATE reviews SET is_public = 1
+       WHERE id = ? AND public_consent_at IS NOT NULL AND moderation_status = 'approved'
+         AND rating >= 4 AND comment IS NOT NULL AND BTRIM(comment) <> ''`,
+      [id],
+    );
+    if (!updated.affectedRows) {
+      throw httpError(400, 'Un avis doit avoir le consentement de son auteur, être approuvé, contenir un commentaire et obtenir au moins 4 étoiles.');
+    }
+  } else if (data.public === false) {
+    await query('UPDATE reviews SET is_public = 0, is_featured = 0 WHERE id = ?', [id]);
+  } else if (data.featured) {
+    const updated = await query('UPDATE reviews SET is_featured = 1 WHERE id = ? AND is_public = 1', [id]);
+    if (!updated.affectedRows) throw httpError(400, 'Publiez le témoignage avant de le mettre en avant.');
+  } else {
+    await query('UPDATE reviews SET is_featured = 0 WHERE id = ?', [id]);
+  }
   res.json({ ok: true });
 });
 
 staffReviews.delete('/:id', async (req, res) => {
-  const done = await query('DELETE FROM reviews WHERE id = ? AND staff_id = ?', [uuid.parse(req.params.id), req.user.id]);
+  const done = await query('DELETE FROM reviews WHERE id = ?', [uuid.parse(req.params.id)]);
   if (!done.affectedRows) throw httpError(404, 'Avis introuvable.');
   res.status(204).end();
 });
 
-// ---------- Page de connexion : avis approuvés (prénom + initiale seulement) ----------
+// ---------- Avis approuvés et autorisés par leur auteur ----------
 export const publicApi = Router();
 
 publicApi.get('/reviews', async (req, res) => {
   const rows = await query(
-    `SELECT r.rating, r.comment, u.name AS client_name, COALESCE(s.sender_name, s.name) AS studio
+    `SELECT r.id, r.rating, r.comment, r.is_featured, u.name AS client_name, u.avatar_key,
+            COALESCE(s.sender_name, s.name) AS studio
      FROM reviews r JOIN users u ON u.id = r.client_id JOIN users s ON s.id = r.staff_id
-     WHERE r.is_public = 1 AND r.comment IS NOT NULL AND r.comment <> '' AND r.rating >= 4
-     ORDER BY r.updated_at DESC LIMIT 6`,
+     WHERE r.is_public = 1 AND r.public_consent_at IS NOT NULL AND r.moderation_status = 'approved'
+       AND r.comment IS NOT NULL AND r.comment <> '' AND r.rating >= 4
+     ORDER BY r.is_featured DESC, r.updated_at DESC LIMIT 12`,
   );
-  const short = (n) => { const [a, b] = String(n || '').trim().split(/\s+/); return b ? `${a} ${b[0].toUpperCase()}.` : a || 'Client'; };
-  res.set('Cache-Control', 'public, max-age=300').json({
-    reviews: rows.map((r) => ({ rating: Number(r.rating), comment: r.comment, name: short(r.client_name), studio: r.studio })),
+  res.set('Cache-Control', 'no-store').json({
+    reviews: rows.map((r) => ({
+      id: r.id, rating: Number(r.rating), comment: r.comment, name: r.client_name,
+      studio: r.studio, featured: !!r.is_featured, avatar: r.avatar_key ? `/api/public/reviews/${r.id}/avatar` : null,
+    })),
   });
+});
+
+publicApi.get('/reviews/:id/avatar', async (req, res) => {
+  const [review] = await query(
+    `SELECT u.avatar_key FROM reviews r JOIN users u ON u.id = r.client_id
+     WHERE r.id = ? AND r.is_public = 1 AND r.public_consent_at IS NOT NULL
+       AND r.moderation_status = 'approved' AND r.rating >= 4 AND r.comment IS NOT NULL AND r.comment <> ''`,
+    [uuid.parse(req.params.id)],
+  );
+  if (!review?.avatar_key) throw httpError(404, 'Image introuvable.');
+  res.set('Cache-Control', 'public, max-age=60');
+  await sendPrivate(res, review.avatar_key);
 });
 
 // ---------- Portfolio public : infos du studio + demande de séance (sans compte) ----------

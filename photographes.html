@@ -75,9 +75,14 @@
     </section>
     <section class="directory public-testimonials" id="temoignages" aria-labelledby="testimonials-title">
       <p class="public-eyebrow">Leurs mots, leurs souvenirs</p>
-      <h2 id="testimonials-title">L’expérience de nos clients.</h2>
+      <h2 id="testimonials-title">Ils nous font confiance.</h2>
+      <p class="public-section-lead">Des témoignages partagés avec l’accord de leurs auteurs et validés par notre équipe.</p>
       <p id="testimonials-status" role="status">Chargement des témoignages…</p>
-      <div class="public-review-grid" id="client-testimonials"></div>
+      <div class="public-review-controls" id="testimonials-controls" aria-label="Navigation des témoignages" hidden>
+        <button type="button" id="testimonials-previous" aria-label="Témoignage précédent">←</button>
+        <button type="button" id="testimonials-next" aria-label="Témoignage suivant">→</button>
+      </div>
+      <div class="public-review-grid" id="client-testimonials" role="region" aria-roledescription="carrousel" aria-label="Témoignages clients"></div>
     </section>
     <section class="directory public-showcase" id="inspiration" aria-labelledby="inspiration-title">
       <p class="public-eyebrow">À travers leurs objectifs</p>

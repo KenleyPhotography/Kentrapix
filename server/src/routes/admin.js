@@ -85,7 +85,7 @@ router.use('/booking', staffBooking);
 router.use('/community', staffCommunity);
 router.use('/raw-shares', staffRawShares);
 router.use((req, res, next) => {
-  const sensitive = /^(?:\/backups(?:\/restore)?$|\/booking-operations\/payment$|\/subscriptions\/[^/]+\/(?:activate|access)$|\/subscriptions\/access\/|\/settings\/email|\/team(?:\/|$)|\/permissions$)/.test(req.path);
+  const sensitive = /^(?:\/backups(?:\/restore)?$|\/booking-operations\/payment$|\/subscriptions\/[^/]+\/(?:activate|access)$|\/subscriptions\/access\/|\/settings\/email|\/team(?:\/|$)|\/permissions$|\/reviews(?:\/|$))/.test(req.path);
   if (req.user.role === 'owner' && sensitive && !['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return requireRecentAuth(req, res, next);
   next();
 });
@@ -95,7 +95,7 @@ router.get('/visits', requireOwner, async (req, res) => { res.set('Cache-Control
 router.use('/contracts', staffContracts);
 // Contrats de site internet : liste indépendante (la signature, elle, reste celle du studio : /contracts/signature).
 router.use('/websites', requireOwner, staffWebContracts);
-router.use('/reviews', staffReviews);
+router.use('/reviews', requireOwner, staffReviews);
 router.use('/todo', staffTodo);
 router.use('/orders', staffOrders);
 

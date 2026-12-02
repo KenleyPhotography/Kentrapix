@@ -81,6 +81,10 @@
     return link('Réserver une date', '/photographes?id=' + encodeURIComponent(person.id) + '#reserver', 'primary');
   }
 
+  function initials(name) {
+    return String(name || '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map(word => word[0]).join('').toUpperCase() || 'KP';
+  }
+
   async function mountReservation(section, person) {
     section.replaceChildren(element('p', 'Chargement du formulaire…'));
     section.setAttribute('aria-busy', 'true');
@@ -101,18 +105,26 @@
 
   function card(person) {
     const article = element('article', '', 'card');
-    const shape = Array.from(person.id).reduce((sum, char) => sum + char.charCodeAt(0), 0) % 3;
-    const cover = element('div', '', 'card-visual shape-' + shape);
-    const repVisual = person.logo ? { src: person.logo, alt: person.name } : null;
-    cover.append(repVisual ? image(repVisual) : element('div', person.name[0] || '', 'cover'));
+    const cover = element('div', '', 'card-visual');
+    const placeholder = element('div', initials(person.name), 'cover');
+    const photo = person.cardPhoto || person.logo;
+    if (photo) {
+      const portrait = image({ src: photo, alt: `Photo de ${person.name}` });
+      portrait.addEventListener('error', () => portrait.replaceWith(placeholder), { once: true });
+      cover.append(portrait);
+    } else cover.append(placeholder);
     const details = element('div', '', 'details');
     details.append(element('h3', person.name));
-    details.append(element('span', person.available ? 'Disponible' : 'Indisponible', 'photographer-availability' + (person.available ? ' is-available' : '')));
+    if (person.fullName && person.fullName !== person.name) details.append(element('p', person.fullName, 'photographer-real-name'));
     if (person.location) details.append(element('p', person.location));
+    details.append(element('span', person.available ? 'Disponible' : 'Réservations en pause', 'photographer-availability' + (person.available ? ' is-available' : '')));
     if (person.specialties?.length) {
       const tags = element('ul', '', 'specialty-tags');
       for (const name of person.specialties.slice(0, 3)) tags.append(element('li', name));
       details.append(tags);
+    }
+    if (Number(person.reviewCount) > 0 && Number.isFinite(Number(person.rating))) {
+      details.append(element('p', `★ ${Number(person.rating).toFixed(1)} · ${person.reviewCount} avis`, 'photographer-rating'));
     }
     const actions = element('div', '', 'actions');
     actions.append(link('Voir le profil', '/photographes?id=' + encodeURIComponent(person.id), 'outline'));

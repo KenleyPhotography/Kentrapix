@@ -1,0 +1,4 @@
+ALTER TABLE photographer_profiles
+  ADD COLUMN IF NOT EXISTS card_photo_key VARCHAR(220) NULL,
+  ADD COLUMN IF NOT EXISTS source_photo_key VARCHAR(220) NULL,
+  ADD COLUMN IF NOT EXISTS source_photo_mime VARCHAR(40) NULL;
