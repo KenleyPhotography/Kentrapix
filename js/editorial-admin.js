@@ -2,14 +2,37 @@ import { api, escape } from './service.js';
 import { icon } from './icons.js';
 import { articleContent, readingMinutes } from './article-content.js';
 
+const maxCarouselPhotos = 10;
+
+function carouselPhotoRows(photos) {
+  if (!photos.length) return '<p class="editorial-carousel-empty">Aucune photo ajoutée pour le moment.</p>';
+  return photos.map((photo, index) => `
+    <article class="editorial-carousel-row" data-carousel-row="${escape(photo.id)}">
+      <img class="editorial-carousel-thumb" src="/api/admin/editorial/carousel/${escape(photo.id)}/image" alt="${escape(photo.altText)}" loading="lazy">
+      <div class="editorial-carousel-photo-fields">
+        <label>Texte alternatif
+          <input data-carousel-alt maxlength="160" value="${escape(photo.altText)}" required>
+        </label>
+        <div class="row">
+          <button class="btn sm" type="button" data-carousel-move="up" ${index === 0 ? 'disabled' : ''}>Monter</button>
+          <button class="btn sm" type="button" data-carousel-move="down" ${index === photos.length - 1 ? 'disabled' : ''}>Descendre</button>
+          <button class="btn sm primary" type="button" data-carousel-save>Enregistrer</button>
+          <button class="btn sm danger" type="button" data-carousel-delete>Supprimer</button>
+        </div>
+      </div>
+    </article>
+  `).join('');
+}
+
 export async function bindEditorial(root, toast) {
   if (!root) return;
   root.classList.add('editorial-workspace');
   root.innerHTML = '<h2>Site public & blog</h2><p role="status">Chargement…</p>';
   try {
-    const [{ settings }, { posts }] = await Promise.all([
+    const [{ settings }, { posts }, { photos: carouselPhotos }] = await Promise.all([
       api('/api/admin/editorial/settings'),
-      api('/api/admin/editorial/posts')
+      api('/api/admin/editorial/posts'),
+      api('/api/admin/editorial/carousel')
     ]);
 
     const isBlogVisible = settings.showBlog !== false && settings.showBlog !== 0 && settings.showBlog !== '0';
@@ -89,6 +112,29 @@ export async function bindEditorial(root, toast) {
         <p role="status" data-settings-status></p>
       </form>
     </details>
+
+    <section class="editorial-carousel-manager" aria-labelledby="editorial-carousel-title">
+      <div class="row between editorial-carousel-heading">
+        <div>
+          <p class="editorial-eyebrow">SITE PUBLIC</p>
+          <h3 id="editorial-carousel-title">Carrousel au-dessus du pied de page</h3>
+          <p>Ajoutez et ordonnez jusqu’à ${maxCarouselPhotos} photos visibles sur la page d’accueil.</p>
+        </div>
+        <span class="count-pill" data-carousel-count>${carouselPhotos.length} / ${maxCarouselPhotos}</span>
+      </div>
+      <form class="editorial-carousel-upload" data-carousel-form>
+        <label>Choisir une photo (PNG, JPEG ou WebP · 5 Mo maximum)
+          <input type="file" name="image" accept="image/png,image/jpeg,image/webp" required ${carouselPhotos.length >= maxCarouselPhotos ? 'disabled' : ''}>
+        </label>
+        <label>Texte alternatif
+          <input name="altText" maxlength="160" placeholder="Décrivez brièvement la photo" required ${carouselPhotos.length >= maxCarouselPhotos ? 'disabled' : ''}>
+        </label>
+        <div class="editorial-carousel-preview" data-carousel-preview hidden><img data-carousel-preview-image alt="Aperçu de la photo sélectionnée"></div>
+        <button class="btn primary" type="submit" ${carouselPhotos.length >= maxCarouselPhotos ? 'disabled' : ''}>Ajouter au carrousel</button>
+        <p class="small" data-carousel-status role="status" aria-live="polite"></p>
+      </form>
+      <div class="editorial-carousel-list" data-carousel-list>${carouselPhotoRows(carouselPhotos)}</div>
+    </section>
 
     <section class="editorial-blog">
       <div class="row between">
@@ -188,6 +234,132 @@ export async function bindEditorial(root, toast) {
         `).join('') : '<p>Aucun article rédigé pour le moment. Remplissez le formulaire ci-dessus pour publier votre premier billet.</p>'}
       </div>
     </section>`;
+
+    const carouselForm = root.querySelector('[data-carousel-form]');
+    const carouselInput = carouselForm.elements.image;
+    const carouselPreview = root.querySelector('[data-carousel-preview]');
+    const carouselPreviewImage = root.querySelector('[data-carousel-preview-image]');
+    const carouselStatus = root.querySelector('[data-carousel-status]');
+    const carouselList = root.querySelector('[data-carousel-list]');
+    let activeCarouselPhotos = carouselPhotos;
+    let carouselPreviewUrl = null;
+    const clearCarouselPreview = () => {
+      if (carouselPreviewUrl) URL.revokeObjectURL(carouselPreviewUrl);
+      carouselPreviewUrl = null;
+    };
+    const renderCarouselList = () => {
+      carouselList.innerHTML = carouselPhotoRows(activeCarouselPhotos);
+      root.querySelector('[data-carousel-count]').textContent = `${activeCarouselPhotos.length} / ${maxCarouselPhotos}`;
+      const full = activeCarouselPhotos.length >= maxCarouselPhotos;
+      carouselInput.disabled = full;
+      carouselForm.elements.altText.disabled = full;
+      carouselForm.querySelector('[type="submit"]').disabled = full;
+
+      carouselList.querySelectorAll('[data-carousel-save]').forEach(button => {
+        button.onclick = async () => {
+          const row = button.closest('[data-carousel-row]');
+          const photo = activeCarouselPhotos.find(item => item.id === row.dataset.carouselRow);
+          const altText = row.querySelector('[data-carousel-alt]').value.trim();
+          if (!altText) {
+            row.querySelector('[data-carousel-alt]').focus();
+            return toast('Ajoutez un texte alternatif pour cette photo.');
+          }
+          button.disabled = true;
+          try {
+            const { photo: updated } = await api(`/api/admin/editorial/carousel/${photo.id}`, {
+              method: 'PUT',
+              body: { altText }
+            });
+            Object.assign(photo, updated);
+            toast('Texte alternatif enregistré.');
+          } catch (error) {
+            toast(error.message);
+          } finally {
+            button.disabled = false;
+          }
+        };
+      });
+
+      carouselList.querySelectorAll('[data-carousel-move]').forEach(button => {
+        button.onclick = async () => {
+          const row = button.closest('[data-carousel-row]');
+          const index = activeCarouselPhotos.findIndex(item => item.id === row.dataset.carouselRow);
+          const target = index + (button.dataset.carouselMove === 'up' ? -1 : 1);
+          if (target < 0 || target >= activeCarouselPhotos.length) return;
+          const reordered = [...activeCarouselPhotos];
+          [reordered[index], reordered[target]] = [reordered[target], reordered[index]];
+          button.disabled = true;
+          try {
+            await api('/api/admin/editorial/carousel/order', {
+              method: 'PUT',
+              body: { ids: reordered.map(photo => photo.id) }
+            });
+            activeCarouselPhotos = reordered;
+            renderCarouselList();
+          } catch (error) {
+            toast(error.message);
+            button.disabled = false;
+          }
+        };
+      });
+
+      carouselList.querySelectorAll('[data-carousel-delete]').forEach(button => {
+        button.onclick = async () => {
+          if (!confirm('Supprimer cette photo du carrousel ?')) return;
+          const row = button.closest('[data-carousel-row]');
+          button.disabled = true;
+          try {
+            await api(`/api/admin/editorial/carousel/${row.dataset.carouselRow}`, { method: 'DELETE' });
+            activeCarouselPhotos = activeCarouselPhotos.filter(photo => photo.id !== row.dataset.carouselRow);
+            renderCarouselList();
+            toast('Photo supprimée du carrousel.');
+          } catch (error) {
+            toast(error.message);
+            button.disabled = false;
+          }
+        };
+      });
+    };
+    renderCarouselList();
+    carouselInput.addEventListener('change', () => {
+      clearCarouselPreview();
+      const file = carouselInput.files[0];
+      if (file && (file.size > 5 * 1024 * 1024 || !['image/png', 'image/jpeg', 'image/webp'].includes(file.type))) {
+        carouselInput.value = '';
+        carouselPreview.hidden = true;
+        carouselStatus.textContent = 'Choisissez une image PNG, JPEG ou WebP de 5 Mo maximum.';
+        toast(carouselStatus.textContent);
+        return;
+      }
+      carouselStatus.textContent = '';
+      carouselPreview.hidden = !file;
+      if (file) {
+        carouselPreviewUrl = URL.createObjectURL(file);
+        carouselPreviewImage.src = carouselPreviewUrl;
+      } else carouselPreviewImage.removeAttribute('src');
+    });
+    carouselForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      const button = carouselForm.querySelector('[type="submit"]');
+      button.disabled = true;
+      carouselStatus.textContent = '';
+      try {
+        const data = new FormData(carouselForm);
+        const { photo } = await api('/api/admin/editorial/carousel', { method: 'POST', form: data });
+        activeCarouselPhotos.push(photo);
+        carouselForm.reset();
+        clearCarouselPreview();
+        carouselPreview.hidden = true;
+        carouselPreviewImage.removeAttribute('src');
+        renderCarouselList();
+        toast('Photo ajoutée au carrousel public.');
+      } catch (error) {
+        carouselStatus.textContent = error.message;
+        toast(error.message);
+      } finally {
+        button.disabled = activeCarouselPhotos.length >= maxCarouselPhotos;
+      }
+    });
 
     const form = root.querySelector('[data-post-form]');
     const previewWrap = root.querySelector('[data-cover-preview-wrap]');

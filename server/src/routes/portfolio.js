@@ -225,6 +225,35 @@ export const publicPortfolio = Router();
 publicPortfolio.use('/partners', publicPartners);
 publicPortfolio.use('/editorial', publicEditorial);
 
+export const publicStatisticsSql = `SELECT
+  (SELECT COUNT(*)::int FROM users WHERE role = 'client') AS clients,
+  (SELECT COUNT(*)::int
+    FROM users u CROSS JOIN site_public_services settings
+    WHERE settings.id = 1 AND settings.team_staff @> jsonb_build_array(u.id)
+      AND u.active = 1 AND u.role IN ('owner', 'admin')
+      AND (u.role = 'owner' OR ${subscriptionAllows('u.id')})) AS photographers,
+  ((SELECT COUNT(*)::int FROM site_partners WHERE COALESCE(hidden, false) = false)
+    + (SELECT COUNT(*)::int
+      FROM users u JOIN photographer_profiles p ON p.staff_id = u.id
+      WHERE u.active = 1 AND p.logo_key IS NOT NULL AND COALESCE(p.show_as_partner, true) = true)) AS partners,
+  (SELECT COUNT(DISTINCT r.client_id)::int
+    FROM reviews r
+    WHERE r.is_public = 1 AND r.public_consent_at IS NOT NULL
+      AND r.moderation_status = 'approved' AND r.rating >= 4
+      AND r.comment IS NOT NULL AND BTRIM(r.comment) <> '') AS "satisfiedClients"`;
+
+publicPortfolio.get('/statistics', async (_req, res) => {
+  const [stats] = await query(publicStatisticsSql);
+  res.set('Cache-Control', 'public, max-age=300').json({
+    stats: {
+      clients: Number(stats.clients),
+      photographers: Number(stats.photographers),
+      partners: Number(stats.partners),
+      satisfiedClients: Number(stats.satisfiedClients),
+    },
+  });
+});
+
 // Photos ajoutées depuis le studio (le portfolio les affiche avec celles de kenleyelysee.com).
 publicPortfolio.get('/portfolio', async (req, res) => {
   res.set('Cache-Control', 'no-store');

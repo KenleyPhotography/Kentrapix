@@ -48,13 +48,21 @@
         <span class="hero-stamp">Un regard.<br>Une rencontre.<br>Un souvenir.</span>
       </div>
       <div class="hero-copy">
-        <p class="public-eyebrow">Photographes professionnels</p>
         <h1>Le bon regard pour <em>vos plus beaux moments.</em></h1>
         <p>Découvrez les photographes de Kentra Pix, réservez une séance et retrouvez vos photos dans votre
           galerie privée.</p>
         <div class="hero-actions"><a class="primary" href="#annuaire">Trouver mon photographe</a></div>
         <p class="public-hero-note">Votre séance, votre photographe, vos souvenirs.</p>
       </div>
+    </section>
+    <section class="public-stats" id="public-stats" aria-label="KentraPix en chiffres" aria-busy="true" hidden>
+      <div class="public-stats-grid" id="public-stats-grid">
+        <article class="public-stat"><strong data-public-stat="clients">0</strong><span>Clients sur la plateforme</span></article>
+        <article class="public-stat"><strong data-public-stat="photographers">0</strong><span>Photographes actifs</span></article>
+        <article class="public-stat"><strong data-public-stat="partners">0</strong><span>Partenaires</span></article>
+        <article class="public-stat"><strong data-public-stat="satisfiedClients">0</strong><span>Clients satisfaits</span></article>
+      </div>
+      <p class="public-stats-status" id="public-stats-status" role="status" aria-live="polite" hidden></p>
     </section>
     <section id="annuaire" class="directory" aria-labelledby="directory-title">
       <p class="public-eyebrow">Un regard qui vous ressemble</p>
@@ -73,8 +81,7 @@
       <p id="status" role="status">Chargement…</p>
       <div class="cards" id="profiles"></div>
     </section>
-    <section class="directory public-testimonials" id="temoignages" aria-labelledby="testimonials-title">
-      <p class="public-eyebrow">Leurs mots, leurs souvenirs</p>
+    <section class="directory public-testimonials public-section-blue" id="temoignages" aria-labelledby="testimonials-title">
       <h2 id="testimonials-title">Ils nous font confiance.</h2>
       <p class="public-section-lead">Des témoignages partagés avec l’accord de leurs auteurs et validés par notre équipe.</p>
       <p id="testimonials-status" role="status">Chargement des témoignages…</p>
@@ -85,7 +92,6 @@
       <div class="public-review-grid" id="client-testimonials" role="region" aria-roledescription="carrousel" aria-label="Témoignages clients"></div>
     </section>
     <section class="directory public-showcase" id="inspiration" aria-labelledby="inspiration-title">
-      <p class="public-eyebrow">À travers leurs objectifs</p>
       <h2 id="inspiration-title">Des instants à partager.</h2>
       <p class="public-section-lead">Un aperçu des dernières photos publiées dans nos portfolios.</p>
       <p id="featured-status" role="status">Chargement des photos…</p>
@@ -93,7 +99,7 @@
       <a class="outline public-section-link" id="latest-portfolio" href="/photographes#annuaire" hidden>Découvrir le
         portfolio</a>
     </section>
-    <section id="how-it-works" class="directory how-it-works">
+    <section id="how-it-works" class="directory how-it-works public-section-blue">
       <h2>Comment ça marche ?</h2>
       <ol>
         <li>Choisissez un photographe</li>
@@ -110,7 +116,7 @@
         <section class="team-banner" aria-labelledby="team-banner-title"><div><p class="public-eyebrow">Rejoindre la plateforme</p><h2 id="team-banner-title">Présentez votre travail</h2><p>Proposez votre candidature et votre portfolio à KentraPix.</p></div><a class="outline" href="/reservation#devenir-photographe" data-open-application>Présenter ma candidature</a></section>
       </div>
     </details>
-    <details id="a-propos" class="directory public-about-disclosure"><summary>Découvrir KentraPix <span class="disclosure-symbol" aria-hidden="true">+</span></summary>
+    <details id="a-propos" class="directory public-about-disclosure public-section-blue"><summary>Découvrir KentraPix <span class="disclosure-symbol" aria-hidden="true">+</span></summary>
     <section class="editorial-about" aria-labelledby="about-title">
       <div class="about-art"><img src="/img/equipe-kentra.png" alt="L’équipe KentraPix, entre photographie et création"
           loading="lazy" width="700" height="600"><span class="about-stamp">Un regard.<br>Une rencontre.<br>Un
@@ -244,6 +250,22 @@
       <div id="partner-logos" class="partner-logos"></div>
       <p id="partner-status" role="status"></p>
     </section>
+    <section class="footer-carousel" id="footer-carousel" aria-labelledby="footer-carousel-title" aria-busy="true" hidden>
+      <div class="footer-carousel-inner">
+        <h2 id="footer-carousel-title">Les images KentraPix</h2>
+        <p class="footer-carousel-status" id="footer-carousel-status" role="status" hidden></p>
+        <div class="footer-carousel-frame">
+          <div class="footer-carousel-track" id="footer-carousel-track" role="region" aria-roledescription="carrousel"
+            aria-label="Photos KentraPix" tabindex="0"></div>
+          <div class="footer-carousel-controls" id="footer-carousel-controls" hidden>
+            <button type="button" id="footer-carousel-previous" aria-label="Photo précédente">‹</button>
+            <span class="footer-carousel-position" id="footer-carousel-position" aria-live="polite"></span>
+            <div class="footer-carousel-dots" id="footer-carousel-dots" role="group" aria-label="Choisir une photo"></div>
+            <button type="button" id="footer-carousel-next" aria-label="Photo suivante">›</button>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
   <dialog id="application-dialog" class="booking-screen reservation-page" aria-labelledby="application-title">
     <header class="booking-screen-bar"><strong id="application-title">Devenir photographe</strong>
@@ -255,7 +277,7 @@
     <div class="editorial-footer-brand">
       <a class="public-footer-logo" href="/photographes" aria-label="KentraPix, accueil"><img
           src="/logo/kentrapix-icon.svg" alt="" width="36" height="36"><span>Kentra<b>Pix</b></span></a>
-      <p class="footer-tagline">Vos plus beaux souvenirs, capturés et préservés pour toujours.</p>
+      <p class="footer-tagline">Vos souvenirs, notre regard.</p>
     </div>
     <nav class="footer-nav" aria-label="Liens du pied de page">
       <a href="/photographes#annuaire">Photographes</a>

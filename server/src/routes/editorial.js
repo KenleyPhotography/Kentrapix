@@ -3,13 +3,16 @@ import crypto from 'node:crypto';
 import multer from 'multer';
 import sharp from 'sharp';
 import { z } from 'zod';
-import { query } from '../db.js';
+import { query, transaction } from '../db.js';
 import { httpError } from '../lib/errors.js';
 
 export const adminEditorial = Router();
 export const publicEditorial = Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 8 } });
+const MAX_CAROUSEL_PHOTOS = 10;
 const url = z.string().trim().max(500).refine(v => !v || /^https?:\/\//i.test(v) && URL.canParse(v), 'Adresse http ou https requise.');
+const carouselPhotoSchema = z.object({ altText: z.string().trim().min(1).max(160) });
+const carouselOrderSchema = z.object({ ids: z.array(z.string().uuid()).max(MAX_CAROUSEL_PHOTOS) });
 const settingsSchema = z.object({
   aboutTitle: z.string().trim().min(1).max(120), aboutText: z.string().trim().min(1).max(3000),
   email: z.union([z.literal(''), z.string().email().max(190)]),
@@ -43,12 +46,82 @@ const defaults = {
 const columns = 'id, title, category, excerpt, published, published_at, updated_at, cover IS NOT NULL AS has_cover';
 const readingTime = "GREATEST(1, CEIL(cardinality(regexp_split_to_array(trim(body), '\\s+')) / 200.0))::int AS reading_minutes";
 const getSettings = async () => ({ ...defaults, ...(await query('SELECT settings FROM site_editorial WHERE id = 1'))[0]?.settings });
+export const publicCarouselSql = `SELECT id, alt_text AS "altText", position FROM site_carousel_photos ORDER BY position, created_at, id`;
 adminEditorial.get('/settings', async (_req, res) => res.json({ settings: await getSettings() }));
 publicEditorial.get('/settings', async (_req, res) => res.json({ settings: await getSettings() }));
 adminEditorial.put('/settings', async (req, res) => {
   const settings = settingsSchema.parse(req.body);
   await query('UPDATE site_editorial SET settings = ?::jsonb WHERE id = 1', [JSON.stringify(settings)]);
   res.json({ settings });
+});
+adminEditorial.get('/carousel', async (_req, res) => {
+  const photos = await query('SELECT id, alt_text AS "altText", position FROM site_carousel_photos ORDER BY position, created_at, id');
+  res.json({ photos });
+});
+adminEditorial.get('/carousel/:id/image', async (req, res) => {
+  const [photo] = await query('SELECT image FROM site_carousel_photos WHERE id = ?', [z.string().uuid().parse(req.params.id)]);
+  if (!photo?.image) throw httpError(404, 'Photo introuvable.');
+  res.set('Cache-Control', 'private, no-store').type('webp').send(photo.image);
+});
+adminEditorial.post('/carousel', upload.single('image'), async (req, res) => {
+  if (!req.file) throw httpError(400, 'Choisissez une image à ajouter.');
+  if (!['image/png', 'image/jpeg', 'image/webp'].includes(req.file.mimetype)) {
+    throw httpError(400, 'Utilisez une image PNG, JPEG ou WebP.');
+  }
+  const { altText } = carouselPhotoSchema.parse(req.body);
+  const [{ count }] = await query('SELECT COUNT(*)::int AS count FROM site_carousel_photos');
+  if (count >= MAX_CAROUSEL_PHOTOS) throw httpError(400, `Le carrousel est limité à ${MAX_CAROUSEL_PHOTOS} photos.`);
+  let image;
+  try {
+    const source = sharp(req.file.buffer, { limitInputPixels: 25000000 });
+    const metadata = await source.metadata();
+    if (!['png', 'jpeg', 'webp'].includes(metadata.format)) throw new Error('Format d’image non pris en charge.');
+    image = await source
+      .rotate()
+      .resize(1920, 1080, { fit: 'inside', withoutEnlargement: true })
+      .webp({ quality: 84 })
+      .toBuffer();
+  } catch {
+    throw httpError(400, 'Image invalide. Utilisez une image PNG, JPEG ou WebP.');
+  }
+  const id = crypto.randomUUID();
+  const [photo] = await query(`INSERT INTO site_carousel_photos (id, image, alt_text, position)
+    VALUES (?, ?, ?, (SELECT COALESCE(MAX(position), -1) + 1 FROM site_carousel_photos))
+    RETURNING id, alt_text AS "altText", position`, [id, image, altText]);
+  res.status(201).json({ photo });
+});
+adminEditorial.put('/carousel/order', async (req, res) => {
+  const { ids } = carouselOrderSchema.parse(req.body);
+  if (new Set(ids).size !== ids.length) throw httpError(400, 'La liste des photos contient des doublons.');
+  const current = await query('SELECT id FROM site_carousel_photos ORDER BY position, created_at, id');
+  if (ids.length !== current.length || ids.some(id => !current.some(photo => photo.id === id))) {
+    throw httpError(400, 'La liste des photos ne correspond plus au carrousel.');
+  }
+  await transaction(async ({ execute }) => {
+    for (const [position, id] of ids.entries()) {
+      await execute('UPDATE site_carousel_photos SET position = ? WHERE id = ?', [position, id]);
+    }
+  });
+  res.json({ ok: true });
+});
+adminEditorial.put('/carousel/:id', async (req, res) => {
+  const id = z.string().uuid().parse(req.params.id);
+  const { altText } = carouselPhotoSchema.parse(req.body);
+  const [photo] = await query(`UPDATE site_carousel_photos SET alt_text = ?
+    WHERE id = ? RETURNING id, alt_text AS "altText", position`, [altText, id]);
+  if (!photo) throw httpError(404, 'Photo introuvable.');
+  res.json({ photo });
+});
+adminEditorial.delete('/carousel/:id', async (req, res) => {
+  const rows = await query('DELETE FROM site_carousel_photos WHERE id = ? RETURNING id', [z.string().uuid().parse(req.params.id)]);
+  if (!rows.length) throw httpError(404, 'Photo introuvable.');
+  res.status(204).end();
+});
+publicEditorial.get('/carousel', async (_req, res) => res.json({ photos: await query(publicCarouselSql) }));
+publicEditorial.get('/carousel/:id/image', async (req, res) => {
+  const [photo] = await query('SELECT image FROM site_carousel_photos WHERE id = ?', [z.string().uuid().parse(req.params.id)]);
+  if (!photo?.image) throw httpError(404, 'Photo introuvable.');
+  res.set('Cache-Control', 'public, max-age=31536000, immutable').type('webp').send(photo.image);
 });
 adminEditorial.get('/posts', async (_req, res) => res.json({ posts: await query(`SELECT ${columns} FROM blog_posts ORDER BY created_at DESC, id`) }));
 adminEditorial.get('/posts/:id/cover', async (req, res) => {
