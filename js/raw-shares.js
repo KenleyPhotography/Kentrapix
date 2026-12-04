@@ -149,12 +149,12 @@ export async function bindRawShares({ toast, modal, refresh }) {
     const dialog = document.createElement('dialog');
     dialog.className = 'raw-upload-dialog';
     dialog.innerHTML = `
-      <form class="bk-form" style="max-width:540px;padding:8px 4px;">
-        <div class="row between" style="margin-bottom:12px;">
-          <h2 style="margin:0;font-size:1.25rem;">${icon('upload')} Envoyer un fichier RAW</h2>
+      <form class="bk-form">
+        <div class="raw-dialog-head">
+          <h2>${icon('upload')} Envoyer un fichier RAW</h2>
           <button class="icon" type="button" data-close-modal style="background:none;border:none;cursor:pointer;">${icon('close')}</button>
         </div>
-        <p class="small" style="color:#52677a;margin-top:0;">Le destinataire pourra télécharger directement le fichier RAW d’origine (CR2, CR3, NEF, ARW, DNG, RAF...) sans aucune perte de qualité.</p>
+        <p class="small" style="color:var(--muted, #52677a);margin:0 0 10px 0;">Le destinataire pourra télécharger directement le fichier RAW d’origine (.CR2, .CR3, .NEF, .ARW, .DNG, .RAF...) sans aucune perte de qualité.</p>
 
         <label>Destinataire
           <select name="recipientId">
@@ -176,7 +176,7 @@ export async function bindRawShares({ toast, modal, refresh }) {
           <span class="small" id="raw-progress-text">Envoi en cours…</span>
         </div>
 
-        <div class="row" style="margin-top:16px;justify-content:flex-end;">
+        <div class="raw-dialog-actions">
           <button class="btn" type="button" data-close-modal>Annuler</button>
           <button class="btn primary" type="submit" id="btn-submit-raw">${icon('upload')} Transférer le RAW</button>
         </div>

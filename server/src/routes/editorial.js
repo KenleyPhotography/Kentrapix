@@ -46,7 +46,7 @@ const defaults = {
 const columns = 'id, title, category, excerpt, published, published_at, updated_at, cover IS NOT NULL AS has_cover';
 const readingTime = "GREATEST(1, CEIL(cardinality(regexp_split_to_array(trim(body), '\\s+')) / 200.0))::int AS reading_minutes";
 const getSettings = async () => ({ ...defaults, ...(await query('SELECT settings FROM site_editorial WHERE id = 1'))[0]?.settings });
-export const publicCarouselSql = `SELECT id, alt_text AS "altText", position FROM site_carousel_photos ORDER BY position, created_at, id`;
+export const publicCarouselSql = `SELECT id, caption AS "altText", position FROM site_carousel WHERE hidden = false ORDER BY position, created_at, id`;
 adminEditorial.get('/settings', async (_req, res) => res.json({ settings: await getSettings() }));
 publicEditorial.get('/settings', async (_req, res) => res.json({ settings: await getSettings() }));
 adminEditorial.put('/settings', async (req, res) => {
@@ -55,11 +55,11 @@ adminEditorial.put('/settings', async (req, res) => {
   res.json({ settings });
 });
 adminEditorial.get('/carousel', async (_req, res) => {
-  const photos = await query('SELECT id, alt_text AS "altText", position FROM site_carousel_photos ORDER BY position, created_at, id');
+  const photos = await query('SELECT id, caption AS "altText", position FROM site_carousel ORDER BY position, created_at, id');
   res.json({ photos });
 });
 adminEditorial.get('/carousel/:id/image', async (req, res) => {
-  const [photo] = await query('SELECT image FROM site_carousel_photos WHERE id = ?', [z.string().uuid().parse(req.params.id)]);
+  const [photo] = await query('SELECT image FROM site_carousel WHERE id = ?', [z.string().uuid().parse(req.params.id)]);
   if (!photo?.image) throw httpError(404, 'Photo introuvable.');
   res.set('Cache-Control', 'private, no-store').type('webp').send(photo.image);
 });
@@ -69,7 +69,7 @@ adminEditorial.post('/carousel', upload.single('image'), async (req, res) => {
     throw httpError(400, 'Utilisez une image PNG, JPEG ou WebP.');
   }
   const { altText } = carouselPhotoSchema.parse(req.body);
-  const [{ count }] = await query('SELECT COUNT(*)::int AS count FROM site_carousel_photos');
+  const [{ count }] = await query('SELECT COUNT(*)::int AS count FROM site_carousel');
   if (count >= MAX_CAROUSEL_PHOTOS) throw httpError(400, `Le carrousel est limité à ${MAX_CAROUSEL_PHOTOS} photos.`);
   let image;
   try {
@@ -85,21 +85,21 @@ adminEditorial.post('/carousel', upload.single('image'), async (req, res) => {
     throw httpError(400, 'Image invalide. Utilisez une image PNG, JPEG ou WebP.');
   }
   const id = crypto.randomUUID();
-  const [photo] = await query(`INSERT INTO site_carousel_photos (id, image, alt_text, position)
-    VALUES (?, ?, ?, (SELECT COALESCE(MAX(position), -1) + 1 FROM site_carousel_photos))
-    RETURNING id, alt_text AS "altText", position`, [id, image, altText]);
+  const [photo] = await query(`INSERT INTO site_carousel (id, image, caption, position)
+    VALUES (?, ?, ?, (SELECT COALESCE(MAX(position), -1) + 1 FROM site_carousel))
+    RETURNING id, caption AS "altText", position`, [id, image, altText]);
   res.status(201).json({ photo });
 });
 adminEditorial.put('/carousel/order', async (req, res) => {
   const { ids } = carouselOrderSchema.parse(req.body);
   if (new Set(ids).size !== ids.length) throw httpError(400, 'La liste des photos contient des doublons.');
-  const current = await query('SELECT id FROM site_carousel_photos ORDER BY position, created_at, id');
+  const current = await query('SELECT id FROM site_carousel ORDER BY position, created_at, id');
   if (ids.length !== current.length || ids.some(id => !current.some(photo => photo.id === id))) {
     throw httpError(400, 'La liste des photos ne correspond plus au carrousel.');
   }
   await transaction(async ({ execute }) => {
     for (const [position, id] of ids.entries()) {
-      await execute('UPDATE site_carousel_photos SET position = ? WHERE id = ?', [position, id]);
+      await execute('UPDATE site_carousel SET position = ? WHERE id = ?', [position, id]);
     }
   });
   res.json({ ok: true });
@@ -107,21 +107,21 @@ adminEditorial.put('/carousel/order', async (req, res) => {
 adminEditorial.put('/carousel/:id', async (req, res) => {
   const id = z.string().uuid().parse(req.params.id);
   const { altText } = carouselPhotoSchema.parse(req.body);
-  const [photo] = await query(`UPDATE site_carousel_photos SET alt_text = ?
-    WHERE id = ? RETURNING id, alt_text AS "altText", position`, [altText, id]);
+  const [photo] = await query(`UPDATE site_carousel SET caption = ?
+    WHERE id = ? RETURNING id, caption AS "altText", position`, [altText, id]);
   if (!photo) throw httpError(404, 'Photo introuvable.');
   res.json({ photo });
 });
 adminEditorial.delete('/carousel/:id', async (req, res) => {
-  const rows = await query('DELETE FROM site_carousel_photos WHERE id = ? RETURNING id', [z.string().uuid().parse(req.params.id)]);
+  const rows = await query('DELETE FROM site_carousel WHERE id = ? RETURNING id', [z.string().uuid().parse(req.params.id)]);
   if (!rows.length) throw httpError(404, 'Photo introuvable.');
   res.status(204).end();
 });
 publicEditorial.get('/carousel', async (_req, res) => res.json({ photos: await query(publicCarouselSql) }));
 publicEditorial.get('/carousel/:id/image', async (req, res) => {
-  const [photo] = await query('SELECT image FROM site_carousel_photos WHERE id = ?', [z.string().uuid().parse(req.params.id)]);
+  const [photo] = await query('SELECT image FROM site_carousel WHERE id = ? AND hidden = false', [z.string().uuid().parse(req.params.id)]);
   if (!photo?.image) throw httpError(404, 'Photo introuvable.');
-  res.set('Cache-Control', 'public, max-age=31536000, immutable').type('webp').send(photo.image);
+  res.set('Cache-Control', 'no-store').type('webp').send(photo.image);
 });
 adminEditorial.get('/posts', async (_req, res) => res.json({ posts: await query(`SELECT ${columns} FROM blog_posts ORDER BY created_at DESC, id`) }));
 adminEditorial.get('/posts/:id/cover', async (req, res) => {

@@ -10,6 +10,7 @@ const OPTIONAL_ENV = [
   'DATABASE_SSL', 'DATABASE_CA', 'MFA_ENCRYPTION_KEY', 'SESSION_DAYS', 'MAX_UPLOAD_MB', 'MAX_RAW_UPLOAD_MB',
   'PREVIEW_WIDTH', 'APP_URL', 'CORS_ORIGINS', 'RESEND_API_KEY', 'MAIL_FROM', 'MAIL_REPLY_TO',
   'S3_REGION', 'B2_ENDPOINT', 'B2_BUCKET', 'B2_KEY_ID', 'B2_APPLICATION_KEY', 'GITHUB_TOKEN', 'GITHUB_REPO', 'GITHUB_MEDIA_BRANCH', 'GITHUB_BASE_BRANCH',
+  'VAPID_PUBLIC_KEY', 'VAPID_PRIVATE_KEY', 'VAPID_SUBJECT', 'DB_POOL_MAX',
 ];
 
 function dynamicPath(pathname) {
@@ -139,6 +140,10 @@ export class KentraPixBackend extends DurableObject {
 
   async startOnce() {
     const container = this.ctx.container;
+    const containerEnv = makeContainerEnv(this.env);
+    const encoded = new TextEncoder().encode(JSON.stringify(Object.entries(containerEnv).sort(([a], [b]) => a.localeCompare(b))));
+    const configHash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', encoded))]
+      .map(byte => byte.toString(16).padStart(2, '0')).join('');
     console.log('[KentraPix] container info:', {
       running: container?.running,
       hasImages: !!container?.images,
@@ -147,9 +152,9 @@ export class KentraPixBackend extends DurableObject {
     if (container.running) {
       const info = await container.inspect();
       console.log('[KentraPix] container inspect:', info);
-      if (info?.image && info.image !== container.images?.base) {
-        console.log('[KentraPix] Image mismatch, destroying old container:', { current: info.image, target: container.images?.base });
-        await container.destroy('Deploying updated KentraPix backend image');
+      if ((info?.image && info.image !== container.images?.base) || info?.labels?.kentrapix_config !== configHash) {
+        console.log('[KentraPix] Restarting container for updated image or configuration');
+        await container.destroy('Deploying updated KentraPix backend configuration');
       }
     }
     if (!container.running) {
@@ -159,7 +164,8 @@ export class KentraPixBackend extends DurableObject {
           image: container.images?.base,
           instance: 'standard-1',
           enableInternet: true,
-          env: makeContainerEnv(this.env),
+          env: containerEnv,
+          labels: { kentrapix_config: configHash },
         });
         console.log('[KentraPix] container.start resolved');
       } catch (startErr) {
@@ -169,10 +175,14 @@ export class KentraPixBackend extends DurableObject {
     }
     await container.setInactivityTimeout(INACTIVITY_TIMEOUT_MS);
 
+    // Surface startup failures instead of polling a stopped container for two minutes.
+    let startupError;
+    void container.monitor().catch(error => { startupError = error; });
     const port = container.getTcpPort(PORT);
     const deadline = Date.now() + STARTUP_TIMEOUT_MS;
     let lastError;
     while (Date.now() < deadline) {
+      if (startupError) throw new Error('KentraPix container failed to start', { cause: startupError });
       try {
         const response = await port.fetch(`http://container:${PORT}/api/health`, {
           signal: AbortSignal.timeout(2_000),
@@ -195,12 +205,9 @@ export class KentraPixBackend extends DurableObject {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.pathname === '/__inspect' || url.pathname === '/__destroy' || url.pathname === '/__start' || url.pathname === '/__logs') {
-      try {
-        return await env.KENTRAPIX_BACKEND.getByName('primary').fetch(request);
-      } catch (err) {
-        return Response.json({ error: err.message, stack: err.stack }, { status: 500 });
-      }
+    // Container administration must never be reachable from the public site.
+    if (/^\/__(?:inspect|destroy|start|logs)(?:\/|$)/.test(url.pathname)) {
+      return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
     }
 
     if (url.pathname === '/' || url.pathname === '/photographes') {

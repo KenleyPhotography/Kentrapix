@@ -43,6 +43,7 @@
   const status = document.getElementById('status');
   const search = document.getElementById('search');
   const specialty = document.getElementById('specialty-filter');
+  const profession = document.getElementById('profession-filter');
   const area = document.getElementById('location-filter');
   const availability = document.getElementById('availability-filter');
   const reset = document.getElementById('directory-reset');
@@ -78,7 +79,7 @@
   }
 
   function bookingLink(person) {
-    return link('Réserver une date', '/photographes?id=' + encodeURIComponent(person.id) + '#reserver', 'primary');
+    return link(person.profession === 'graphic_designer' ? 'Parler de mon projet' : 'Réserver une date', '/photographes?id=' + encodeURIComponent(person.id) + (person.profession === 'graphic_designer' ? '#contact-createur' : '#reserver'), 'primary');
   }
 
   function initials(name) {
@@ -115,6 +116,7 @@
     } else cover.append(placeholder);
     const details = element('div', '', 'details');
     details.append(element('h3', person.name));
+    details.append(element('p', person.profession === 'graphic_designer' ? 'Graphiste' : 'Photographe', 'creator-profession'));
     if (person.fullName && person.fullName !== person.name) details.append(element('p', person.fullName, 'photographer-real-name'));
     if (person.location) details.append(element('p', person.location));
     details.append(element('span', person.available ? 'Disponible' : 'Réservations en pause', 'photographer-availability' + (person.available ? ' is-available' : '')));
@@ -128,7 +130,7 @@
     }
     const actions = element('div', '', 'actions');
     actions.append(link('Voir le profil', '/photographes?id=' + encodeURIComponent(person.id), 'outline'));
-    if (person.bookable) actions.append(bookingLink(person));
+    if (person.bookable || person.profession === 'graphic_designer') actions.append(bookingLink(person));
     details.append(actions);
     article.append(cover, details);
     return article;
@@ -149,10 +151,11 @@
       logo.height = 80;
       intro.append(logo);
     }
-    intro.append(element('p', 'VOTRE PHOTOGRAPHE', 'profile-eyebrow'));
+    const isGraphic = person.profession === 'graphic_designer';
+    intro.append(element('p', isGraphic ? 'VOTRE GRAPHISTE' : 'VOTRE PHOTOGRAPHE', 'profile-eyebrow'));
     intro.append(heading);
     if (person.specialties?.length) { const tags = element('ul', '', 'specialty-tags profile-specialties'); person.specialties.forEach(name => tags.append(element('li', name))); intro.append(tags); }
-    intro.append(element('span', person.available ? 'Disponible pour de nouvelles séances' : 'Nouvelles réservations en pause', 'photographer-availability' + (person.available ? ' is-available' : '')));
+    intro.append(element('span', person.available ? (isGraphic ? 'Disponible pour de nouveaux projets' : 'Disponible pour de nouvelles séances') : 'Nouvelles réservations en pause', 'photographer-availability' + (person.available ? ' is-available' : '')));
     if (person.fullName && person.fullName !== person.name) {
       intro.append(element('p', person.fullName, 'profile-full-name'));
     }
@@ -162,7 +165,7 @@
       about.append(element('h3', 'À propos'), element('p', person.bio, 'profile-bio'));
       intro.append(about);
     }
-    const reserve = person.bookable ? element('button', 'Réserver une date', 'primary') : null;
+    const reserve = person.bookable && !isGraphic ? element('button', 'Réserver une date', 'primary') : null;
     if (reserve) { reserve.type = 'button'; intro.append(reserve); }
     header.append(intro);
     const portrait = element('div', '', 'profile-portrait');
@@ -175,6 +178,7 @@
     const whatsapp = digits.length >= 8 ? 'https://wa.me/' + (digits.length === 8 ? '509' + digits : digits) : '';
     const instagram = person.instagram ? 'https://www.instagram.com/' + encodeURIComponent(person.instagram) + '/' : '';
     const contacts = element('section', '', 'profile-contacts');
+    contacts.id = 'contact-createur';
     const items = [
       ['WhatsApp', person.phone, whatsapp],
       ['Téléphone', person.phone, person.phone ? 'tel:' + person.phone.replace(/[^+0-9]/g, '') : ''],
@@ -195,6 +199,7 @@
       }
       contacts.append(grid);
       profile.append(contacts);
+      if (isGraphic) intro.append(link('Parler de mon projet', '#contact-createur', 'primary'));
     }
 
     if (person.packages?.length) {
@@ -208,7 +213,9 @@
         if (item.description) box.append(element('p', item.description));
         const actions = element('div', '', 'actions');
         const useBooking = reserve ? message => reserve.dispatchEvent(new CustomEvent('quote-reserve', { detail: message })) : null;
-        if (person.bookable) {
+        if (isGraphic && items.length) {
+          actions.append(link('Discuter de ce projet', '#contact-createur', 'primary'));
+        } else if (person.bookable && !isGraphic) {
           if (useBooking) {
             const choose = element('button', 'Réserver ce forfait', 'primary');
             choose.type = 'button';
@@ -238,7 +245,7 @@
       external.rel = 'noopener noreferrer';
       portfolio.append(external);
     }
-    if (!person.photos.length) portfolio.append(element('p', 'Aucune photo disponible pour le moment.'));
+    if (!person.photos.length) portfolio.append(element('p', isGraphic ? 'Aucune création disponible pour le moment.' : 'Aucune photo disponible pour le moment.'));
     const works = element('div', '', 'works');
     for (const photo of person.photos) {
       const figure = element('figure', '');
@@ -251,10 +258,14 @@
       open.setAttribute('aria-label', 'Agrandir la photo · ' + photo.category);
       open.append(image(photo));
       figure.append(open, element('figcaption', photo.category));
+      const like = element('button', '♡ J’aime', 'portfolio-like');
+      like.type = 'button'; like.dataset.portfolioLike = photo.id; like.setAttribute('aria-pressed', 'false');
+      figure.append(like);
       works.append(figure);
     }
     portfolio.append(works);
     profile.append(portfolio);
+    import('./portfolio-feedback.js').then(({ mountPortfolioFeedback }) => mountPortfolioFeedback(profile, person)).catch(() => {});
     const personalFooter = element('footer', '', 'photographer-footer');
     if (person.logo) {
       const logo = element('img', '', 'photographer-footer-logo');
@@ -280,7 +291,8 @@
     profile.append(personalFooter);
     list.before(profile);
     if (location.hash === '#portfolio') portfolio.scrollIntoView({ block: 'start' });
-    if (person.bookable && (person.phone || person.email || reserve)) {
+    if (location.hash === '#contact-createur' && items.length) contacts.scrollIntoView({ block: 'start' });
+    if (!isGraphic && person.bookable && (person.phone || person.email || reserve)) {
       import('./quote-assistant.js').then(({ quoteButton }) => {
         intro.append(quoteButton(person, reserve ? message => {
           reserve.dispatchEvent(new CustomEvent('quote-reserve', { detail: message }));
@@ -331,14 +343,15 @@
   if (id) {
     document.querySelector('.site-footer').hidden = true;
     document.querySelector('.team-banner').hidden = true;
-    document.querySelector('.directory > .public-eyebrow').hidden = true;
+    const directoryEyebrow = document.querySelector('.directory > .public-eyebrow');
+    if (directoryEyebrow) directoryEyebrow.hidden = true;
     document.querySelector('.directory > .public-section-lead').hidden = true;
     document.getElementById('application-dialog').remove();
     document.querySelector('.public-mobile-whatsapp')?.remove();
     document.getElementById('intro').hidden = true;
     document.getElementById('directory-filters').hidden = true;
     document.getElementById('how-it-works').hidden = true;
-    list.before(link('Tous les photographes', '/photographes', 'outline'));
+    list.before(link('Tous les créatifs', '/photographes', 'outline'));
   }
 
   async function renderPartners(people) {
@@ -372,7 +385,12 @@
       }
       const img = document.createElement('img');
       img.src = partner.logo || ('/api/public/partners/' + encodeURIComponent(partner.id) + '/logo');
-      item.append(img);
+      img.alt = partner.name || 'Partenaire';
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      const name = element('span', partner.name || 'Partenaire', 'partner-name');
+      img.addEventListener('error', () => { img.hidden = true; }, { once: true });
+      item.append(img, name);
       return item;
     }));
     const status = document.getElementById('partner-status');
@@ -381,7 +399,7 @@
 
   async function loadDirectory(fresh = false) {
     const { loadPublic, filterPhotographers, loadingCards, retryMessage } = await tools;
-    status.textContent = id ? 'Chargement du profil…' : 'Chargement des photographes…';
+    status.textContent = id ? 'Chargement du profil…' : 'Chargement des créatifs…';
     status.setAttribute('aria-live', 'polite');
     loadingCards(list);
     try {
@@ -389,7 +407,7 @@
       if (!Array.isArray(photographers)) throw Error('Les profils sont indisponibles.');
       list.replaceChildren(); list.setAttribute('aria-busy', 'false');
       if (id) {
-        if (!photographers.length) throw Error('Ce profil n’est plus disponible. Retrouvez les autres photographes dans l’annuaire.');
+        if (!photographers.length) throw Error('Ce profil n’est plus disponible. Retrouvez les autres créatifs dans l’annuaire.');
         status.textContent = ''; document.getElementById('partenaires').hidden = true;
         return showProfile(photographers[0]);
       }
@@ -401,14 +419,15 @@
       for (const value of [...new Set(photographers.map(p => (p.location || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'))) area.add(new Option(value, value));
       specialty.value = previousService; area.value = previousArea;
       const draw = () => {
-        const filters = { search: search.value, specialty: specialty.value, location: area.value, availability: availability.value };
+        const filters = { search: search.value, specialty: specialty.value, location: area.value, availability: availability.value, profession: profession.value };
         const matches = filterPhotographers(photographers, filters);
         list.replaceChildren(...matches.map(card));
         const filtered = Object.values(filters).some(Boolean); reset.hidden = !filtered;
-        status.textContent = matches.length ? matches.length + ' photographe' + (matches.length > 1 ? 's' : '') + (filtered ? ' correspond' + (matches.length > 1 ? 'ent' : '') + ' à votre recherche.' : ' à découvrir.') : filtered ? 'Aucun photographe ne correspond à ces critères. Essayez une autre zone ou effacez les filtres.' : 'Les photographes publiés apparaîtront ici. Revenez prochainement.';
+        const label = profession.value === 'graphic_designer' ? 'graphiste' : profession.value === 'photographer' ? 'photographe' : 'créatif';
+        status.textContent = matches.length ? matches.length + ' ' + label + (matches.length > 1 ? 's' : '') + (filtered ? ' correspond' + (matches.length > 1 ? 'ent' : '') + ' à votre recherche.' : ' à découvrir.') : filtered ? 'Aucun profil ne correspond à ces critères. Essayez une autre zone ou effacez les filtres.' : 'Les profils publiés apparaîtront ici. Revenez prochainement.';
       };
-      search.oninput = specialty.onchange = area.onchange = availability.onchange = draw;
-      reset.onclick = () => { search.value = specialty.value = area.value = availability.value = ''; draw(); search.focus(); };
+      search.oninput = specialty.onchange = area.onchange = availability.onchange = profession.onchange = draw;
+      reset.onclick = () => { search.value = specialty.value = area.value = availability.value = profession.value = ''; draw(); search.focus(); };
       draw();
     } catch (error) {
       list.replaceChildren(); list.setAttribute('aria-busy', 'false');

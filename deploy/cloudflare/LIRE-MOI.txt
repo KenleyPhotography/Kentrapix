@@ -7,18 +7,23 @@ L'ancien deploy/cloudflare/worker.js n'est plus utilise par le deploy principal.
 
 Prerequis : Wrangler recent, Docker actif et compte Cloudflare avec Containers.
 Secrets du Worker kentrapix-containers-staging (nom historique) :
-DATABASE_URL, JWT_SECRET, CLOUDFLARE_PROXY_SECRET,
+DATABASE_URL, DATABASE_CA, JWT_SECRET, CLOUDFLARE_PROXY_SECRET,
 S3_ENDPOINT, S3_BUCKET, S3_KEY_ID, S3_SECRET.
 Les equivalents B2_* du stockage sont aussi acceptes.
 Conserver la base Supabase, JWT_SECRET et le bucket existants pour garder les
 comptes et les photos. Ne pas initialiser une nouvelle base.
 Reprendre egalement les variables mail/push necessaires.
+Pour Supabase, utiliser le Session pooler du projet et le certificat racine
+public server/certs/supabase-root-2021.pem. Dans le secret DATABASE_CA du
+Worker, fournir le contenu PEM et non un chemin local Windows.
+Les variables VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY et VAPID_SUBJECT sont
+transmises au conteneur pour les notifications web.
 APP_URL est conserve dans les secrets existants, avec le domaine public comme valeur par defaut. KEEP_ALIVE est desactive dans le container.
 Le secret proxy doit etre fort et ne doit jamais etre expose au frontend.
 
 Depuis la racine :
   npm run build
-  npx wrangler deploy --config wrangler.toml
+  npm run deploy
 
 Docker installe les dependances backend pendant le build.
 Le domaine public transmis par le Worker est reconnu seulement quand le secret
@@ -28,4 +33,14 @@ Verifier /api/health, la connexion avec un compte existant, une galerie privee,
 le telechargement et l'envoi de photos apres publication.
 Ensuite supprimer le service Render dans son tableau de bord pour l'arreter.
 La publication Cloudflare ne supprime pas le service Render automatiquement.
-wrangler.containers.toml reste une configuration distincte de staging.
+Malgre le nom historique "staging", les deux configurations ciblent le
+meme Worker et le domaine public. Le script deploy utilise
+wrangler.containers.toml et reconstruit l'image depuis le Dockerfile.
+Ne pas remplacer cette configuration par une ancienne image epinglee :
+cela remettrait un ancien backend en production.
+
+Diagnostic sans ecriture :
+  npm --prefix server run check:services
+Les valeurs privees vont dans server/.env (ignore), jamais dans .env.example.
+Les photos recentes du portfolio sont stockees sur R2 ; GitHub sert seulement
+a la compatibilite avec d'anciennes photos sans storage_key.

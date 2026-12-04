@@ -1,7 +1,7 @@
 import { subscriptionAllows } from '../lib/public-tracking.js';
 import { Router } from 'express';
 import crypto from 'node:crypto';
-import archiver from 'archiver';
+import { ZipArchive } from 'archiver';
 import { z } from 'zod';
 import rateLimit from 'express-rate-limit';
 import { codeRule } from '../lib/accessCode.js';
@@ -475,7 +475,7 @@ router.get('/downloads/:id/file', async (req, res) => {
 
   res.attachment(dl.name);
   // JPG/PNG déjà compressés : on stocke sans recompresser (plus rapide).
-  const zip = archiver('zip', { store: true });
+  const zip = new ZipArchive({ store: true });
   zip.on('error', (err) => {
     console.error(err);
     res.destroy(err);

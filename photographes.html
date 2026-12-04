@@ -5,8 +5,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description"
-    content="Découvrez les photographes de Kentra Pix, explorez leurs portfolios et contactez votre photographe.">
-  <title>Photographes — Kentra Pix</title>
+    content="Découvrez les photographes et graphistes de KentraPix, explorez leurs portfolios et contactez le créatif qui donnera vie à votre projet.">
+  <title>Photographes et graphistes — Kentra Pix</title>
   <link rel="icon" href="/logo/kentrapix-icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/css/portfolio.css">
   <link rel="stylesheet" href="/css/photographes.css">
@@ -17,10 +17,11 @@
   <link rel="apple-touch-icon" href="/logo/apple-touch-icon.png">
   <link rel="stylesheet" href="/css/public-install.css">
   <link rel="stylesheet" href="/css/design-system.css">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,900&family=Inter:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap">
   <link rel="stylesheet" href="/css/photographer-profile.css">
   <script src="/js/form-stability.js"></script>
   <link rel="stylesheet" href="/css/public-experience.css">
+  <link rel="stylesheet" href="/css/public-sections.css">
 </head>
 
 <body class="public-site">
@@ -30,7 +31,7 @@
     <button class="nav-toggle" type="button" aria-label="Ouvrir ou fermer la navigation" aria-controls="site-nav"
       aria-expanded="false"><span aria-hidden="true">☰</span></button>
     <nav id="site-nav" aria-label="Navigation">
-      <a href="/photographes#annuaire" id="nav-photographes">Photographes</a>
+      <a href="/photographes#annuaire" id="nav-photographes">Photographes &amp; graphistes</a>
       <a href="/photographes#pour-photographes">Pour les photographes</a>
       <a href="/photographes#journal">Le journal</a>
       <a href="/photographes#a-propos">À propos</a>
@@ -45,14 +46,12 @@
       <div class="hero-art">
         <img src="/img/equipe-kentra.png" alt="L’équipe Kentra Pix avec un appareil photo et des ordinateurs portables"
           fetchpriority="high" width="700" height="600">
-        <span class="hero-stamp">Un regard.<br>Une rencontre.<br>Un souvenir.</span>
+        <div class="hero-stamp"><strong>Un regard.<br>Une rencontre.<br>Un souvenir.</strong></div>
       </div>
       <div class="hero-copy">
-        <h1>Le bon regard pour <em>vos plus beaux moments.</em></h1>
-        <p>Découvrez les photographes de Kentra Pix, réservez une séance et retrouvez vos photos dans votre
-          galerie privée.</p>
-        <div class="hero-actions"><a class="primary" href="#annuaire">Trouver mon photographe</a></div>
-        <p class="public-hero-note">Votre séance, votre photographe, vos souvenirs.</p>
+        <h1>Vos histoires méritent<br><em>plus qu’une image.</em></h1>
+        <p>Des émotions à immortaliser. Des idées à révéler. Découvrez des photographes et graphistes talentueux qui donnent vie à votre vision.</p>
+        <div class="hero-actions"><a class="primary" href="#annuaire">Trouver mon créatif</a><a class="hero-explore" href="#inspiration">Explorer les portfolios</a></div>
       </div>
     </section>
     <section class="public-stats" id="public-stats" aria-label="KentraPix en chiffres" aria-busy="true" hidden>
@@ -66,28 +65,30 @@
     </section>
     <section id="annuaire" class="directory" aria-labelledby="directory-title">
       <p class="public-eyebrow">Un regard qui vous ressemble</p>
-      <h2 id="directory-title">Trouver votre photographe</h2>
-      <p class="public-section-lead">Explorez les profils et choisissez le photographe qui donnera vie à votre projet.
+      <h2 id="directory-title">Des regards singuliers.<br>Une histoire : la vôtre.</h2>
+      <p class="public-section-lead">Photographie ou design graphique : explorez les portfolios et trouvez le talent qui donnera vie à votre projet.
       </p>
       <div class="directory-filters" id="directory-filters">
-        <label id="search-label">Nom ou mot-clé<input type="search" id="search" placeholder="Nom du photographe…" autocomplete="off"></label>
-        <label>Type de séance <select id="specialty-filter">
+        <label>Métier<select id="profession-filter"><option value="">Tous les créatifs</option><option value="photographer">Photographes</option><option value="graphic_designer">Graphistes</option></select></label>
+        <label id="search-label">Nom ou mot-clé<input type="search" id="search" placeholder="Nom du créatif…" autocomplete="off"></label>
+        <label>Service <select id="specialty-filter">
             <option value="">Tous les services</option>
           </select></label>
         <label>Ville ou zone<select id="location-filter"><option value="">Toutes les zones</option></select></label>
-        <label>Disponibilité<select id="availability-filter"><option value="">Tous les photographes</option><option value="available">Disponibles pour une séance</option><option value="unavailable">Réservations en pause</option></select></label>
+        <label>Disponibilité<select id="availability-filter"><option value="">Toutes les disponibilités</option><option value="available">Disponibles</option><option value="unavailable">Réservations en pause</option></select></label>
         <button type="button" class="outline directory-reset" id="directory-reset" hidden>Effacer les filtres</button>
       </div>
       <p id="status" role="status">Chargement…</p>
       <div class="cards" id="profiles"></div>
     </section>
-    <section class="directory public-testimonials public-section-blue" id="temoignages" aria-labelledby="testimonials-title">
+    <section class="directory public-testimonials" id="temoignages" aria-labelledby="testimonials-title">
       <h2 id="testimonials-title">Ils nous font confiance.</h2>
       <p class="public-section-lead">Des témoignages partagés avec l’accord de leurs auteurs et validés par notre équipe.</p>
       <p id="testimonials-status" role="status">Chargement des témoignages…</p>
       <div class="public-review-controls" id="testimonials-controls" aria-label="Navigation des témoignages" hidden>
-        <button type="button" id="testimonials-previous" aria-label="Témoignage précédent">←</button>
-        <button type="button" id="testimonials-next" aria-label="Témoignage suivant">→</button>
+        <button type="button" id="testimonials-previous" aria-label="Témoignage précédent"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button>
+        <button type="button" id="testimonials-next" aria-label="Témoignage suivant"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button>
+        <button type="button" id="testimonials-pause">Pause</button>
       </div>
       <div class="public-review-grid" id="client-testimonials" role="region" aria-roledescription="carrousel" aria-label="Témoignages clients"></div>
     </section>
@@ -99,7 +100,7 @@
       <a class="outline public-section-link" id="latest-portfolio" href="/photographes#annuaire" hidden>Découvrir le
         portfolio</a>
     </section>
-    <section id="how-it-works" class="directory how-it-works public-section-blue">
+    <section id="how-it-works" class="directory how-it-works">
       <h2>Comment ça marche ?</h2>
       <ol>
         <li>Choisissez un photographe</li>
@@ -116,7 +117,7 @@
         <section class="team-banner" aria-labelledby="team-banner-title"><div><p class="public-eyebrow">Rejoindre la plateforme</p><h2 id="team-banner-title">Présentez votre travail</h2><p>Proposez votre candidature et votre portfolio à KentraPix.</p></div><a class="outline" href="/reservation#devenir-photographe" data-open-application>Présenter ma candidature</a></section>
       </div>
     </details>
-    <details id="a-propos" class="directory public-about-disclosure public-section-blue"><summary>Découvrir KentraPix <span class="disclosure-symbol" aria-hidden="true">+</span></summary>
+    <details id="a-propos" class="directory public-about-disclosure"><summary>Découvrir KentraPix <span class="disclosure-symbol" aria-hidden="true">+</span></summary>
     <section class="editorial-about" aria-labelledby="about-title">
       <div class="about-art"><img src="/img/equipe-kentra.png" alt="L’équipe KentraPix, entre photographie et création"
           loading="lazy" width="700" height="600"><span class="about-stamp">Un regard.<br>Une rencontre.<br>Un
@@ -250,21 +251,16 @@
       <div id="partner-logos" class="partner-logos"></div>
       <p id="partner-status" role="status"></p>
     </section>
-    <section class="footer-carousel" id="footer-carousel" aria-labelledby="footer-carousel-title" aria-busy="true" hidden>
-      <div class="footer-carousel-inner">
-        <h2 id="footer-carousel-title">Les images KentraPix</h2>
-        <p class="footer-carousel-status" id="footer-carousel-status" role="status" hidden></p>
-        <div class="footer-carousel-frame">
-          <div class="footer-carousel-track" id="footer-carousel-track" role="region" aria-roledescription="carrousel"
-            aria-label="Photos KentraPix" tabindex="0"></div>
-          <div class="footer-carousel-controls" id="footer-carousel-controls" hidden>
-            <button type="button" id="footer-carousel-previous" aria-label="Photo précédente">‹</button>
-            <span class="footer-carousel-position" id="footer-carousel-position" aria-live="polite"></span>
-            <div class="footer-carousel-dots" id="footer-carousel-dots" role="group" aria-label="Choisir une photo"></div>
-            <button type="button" id="footer-carousel-next" aria-label="Photo suivante">›</button>
-          </div>
-        </div>
+    <section id="site-carousel" class="directory site-carousel" aria-labelledby="carousel-title" aria-roledescription="carrousel" hidden>
+      <p class="public-eyebrow">À travers nos regards</p>
+      <h2 id="carousel-title">Des images qui restent.</h2>
+      <div class="site-carousel-controls" aria-label="Navigation des photos">
+        <button type="button" data-carousel-prev aria-label="Photo précédente">←</button>
+        <button type="button" data-carousel-next aria-label="Photo suivante">→</button>
+        <button type="button" data-carousel-pause>Pause</button>
       </div>
+      <div class="site-carousel-track" tabindex="0" aria-label="Photos du caroussel"></div>
+      <p class="site-carousel-status" role="status"></p>
     </section>
   </main>
   <dialog id="application-dialog" class="booking-screen reservation-page" aria-labelledby="application-title">
@@ -280,7 +276,7 @@
       <p class="footer-tagline">Vos souvenirs, notre regard.</p>
     </div>
     <nav class="footer-nav" aria-label="Liens du pied de page">
-      <a href="/photographes#annuaire">Photographes</a>
+      <a href="/photographes#annuaire">Photographes &amp; graphistes</a>
       <a href="#journal">Le journal</a>
       <a href="#a-propos">À propos</a>
       <a href="https://chat.whatsapp.com/CbVOx78brFwCzzuZl2AyRS?s=cl&p=a&iam=2" target="_blank" rel="noopener noreferrer" id="footer-communaute" title="Rejoindre notre communauté WhatsApp">Communauté</a>
@@ -297,6 +293,7 @@
   <script type="module" src="/js/public-gallery.js"></script>
   <script src="/js/photographes.js" defer></script>
   <script src="/js/partners-carousel.js" defer></script>
+  <script type="module" src="/js/site-carousel.js"></script>
   <script src="/js/public-home.js" defer></script>
   <script type="module" src="/js/public-editorial.js"></script>
   <section class="public-faq public-faq-panel" id="questions" hidden role="region" aria-labelledby="customer-faq-title">

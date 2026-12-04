@@ -55,7 +55,8 @@ run_worker_first = [
 class_name = "KentraPixBackend"
 scheduling_policy = "durable_object"
 [containers.images.base]
-image = "registry.cloudflare.com/a7db4c6341fad1a9fd62135b081d2cee/kentrapix-containers-staging-kentrapixbackend-base@sha256:21ddb119480bb7037535ad6daab9fe6ef15d1a998e56899cc8e81adb912e5a75"
+dockerfile = "./Dockerfile"
+build_context = "."
 
 [[durable_objects.bindings]]
 name = "KENTRAPIX_BACKEND"

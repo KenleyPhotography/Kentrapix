@@ -1,5 +1,8 @@
 import { subscriptionAllows } from '../lib/public-tracking.js';
+import { professionSchema, PHOTO_CATEGORIES, GRAPHIC_CATEGORIES, portfolioCategories } from '../lib/professions.js';
 import { publicPartners } from './partners.js';
+import { publicCarousel } from './carousel.js';
+import { publicFeedback } from './portfolio-feedback.js';
 import { publicEditorial } from './editorial.js';
 import { mapSettings } from '../lib/booking.js';
 import { publicServices, publicPhotographers } from '../lib/public-services.js';
@@ -18,7 +21,7 @@ import { githubReady, deleteFile, readFile as readLegacyPhoto } from '../lib/git
 import { isRemote, putFile, readFile, removeKeys } from '../lib/storage.js';
 import { isRawName, rawJpeg } from '../lib/raw.js';
 
-export const CATEGORIES = ['Studio', 'Outdoor', 'Événement', 'Graduation', 'Mariage'];
+export const CATEGORIES = [...PHOTO_CATEGORIES, ...GRAPHIC_CATEGORIES];
 const MAX_FILES = 12;
 
 // Photos en mémoire le temps de les réduire ; rien n'est écrit sur le disque du serveur.
@@ -27,7 +30,7 @@ const mapPhoto = (r) => ({ id: r.id, category: r.category, src: `/portfolio-medi
 
 // ---------- Studio (propriétaire) ----------
 export const staffPortfolio = Router();
-const profileDefaults = { bio: '', location: '', phone: '', email: '', instagram: '', website: '', portfolioUrl: '', facebook: '', otherLinks: [] };
+const profileDefaults = { profession: 'photographer', bio: '', location: '', phone: '', email: '', instagram: '', website: '', portfolioUrl: '', facebook: '', otherLinks: [] };
 const portraitUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024, files: 2, fields: 0 } })
   .fields([{ name: 'photo', maxCount: 1 }, { name: 'source', maxCount: 1 }]);
 staffPortfolio.get('/profile/photo', async (req, res) => {
@@ -113,6 +116,7 @@ staffPortfolio.put('/profile/photo', portraitUpload, async (req, res) => {
 const publicLink = z.string().trim().max(250).refine(value => value === '' || /^https?:\/\//i.test(value) && URL.canParse(value), 'Utilisez une adresse http ou https.');
 staffPortfolio.put('/profile', async (req, res) => {
   const profile = z.object({
+    profession: professionSchema.optional(),
     published: z.boolean().optional(),
     facebook: publicLink.optional(),
     otherLinks: z.array(z.object({ label: z.string().trim().min(1).max(40), url: publicLink.refine(value => value !== '', 'Ajoutez une adresse.') }).strict()).max(3).optional(),
@@ -125,8 +129,8 @@ staffPortfolio.put('/profile', async (req, res) => {
     portfolioUrl: z.string().trim().max(250).refine(value => value === '' || /^https?:\/\//i.test(value) && URL.canParse(value), 'Utilisez une adresse http ou https.').optional(),
   }).strict().parse(req.body);
   const [saved] = await query(`INSERT INTO photographer_profiles
-    (staff_id, bio, location, public_phone, public_email, instagram, website, portfolio_url, facebook, other_links)
-    VALUES (?, ?, ?, COALESCE(?, ''), COALESCE(?, ''), COALESCE(?, ''), COALESCE(?, ''), COALESCE(?, ''), COALESCE(?, ''), COALESCE(?::jsonb, '[]'::jsonb))
+    (staff_id, bio, location, public_phone, public_email, instagram, website, portfolio_url, facebook, other_links, profession)
+    VALUES (?, ?, ?, COALESCE(?, ''), COALESCE(?, ''), COALESCE(?, ''), COALESCE(?, ''), COALESCE(?, ''), COALESCE(?, ''), COALESCE(?::jsonb, '[]'::jsonb), COALESCE(?, 'photographer'))
     ON CONFLICT (staff_id) DO UPDATE SET bio = EXCLUDED.bio, location = EXCLUDED.location,
       public_phone = COALESCE(?, photographer_profiles.public_phone),
       public_email = COALESCE(?, photographer_profiles.public_email),
@@ -134,11 +138,12 @@ staffPortfolio.put('/profile', async (req, res) => {
       website = COALESCE(?, photographer_profiles.website),
       portfolio_url = COALESCE(?, photographer_profiles.portfolio_url),
       facebook = COALESCE(?, photographer_profiles.facebook),
-      other_links = COALESCE(?::jsonb, photographer_profiles.other_links)
-    RETURNING bio, location, public_phone AS phone, public_email AS email, instagram, website, portfolio_url AS "portfolioUrl", facebook, other_links AS "otherLinks"`,
+      other_links = COALESCE(?::jsonb, photographer_profiles.other_links),
+      profession = COALESCE(?, photographer_profiles.profession)
+    RETURNING profession, bio, location, public_phone AS phone, public_email AS email, instagram, website, portfolio_url AS "portfolioUrl", facebook, other_links AS "otherLinks"`,
   [req.user.id, profile.bio, profile.location, profile.phone ?? null, profile.email ?? null,
-    profile.instagram ?? null, profile.website ?? null, profile.portfolioUrl ?? null, profile.facebook ?? null, profile.otherLinks === undefined ? null : JSON.stringify(profile.otherLinks), profile.phone ?? null, profile.email ?? null,
-    profile.instagram ?? null, profile.website ?? null, profile.portfolioUrl ?? null, profile.facebook ?? null, profile.otherLinks === undefined ? null : JSON.stringify(profile.otherLinks)]);
+    profile.instagram ?? null, profile.website ?? null, profile.portfolioUrl ?? null, profile.facebook ?? null, profile.otherLinks === undefined ? null : JSON.stringify(profile.otherLinks), profile.profession ?? null, profile.phone ?? null, profile.email ?? null,
+    profile.instagram ?? null, profile.website ?? null, profile.portfolioUrl ?? null, profile.facebook ?? null, profile.otherLinks === undefined ? null : JSON.stringify(profile.otherLinks), profile.profession ?? null]);
   res.json({ profile: saved });
 });
 
@@ -156,7 +161,7 @@ staffPortfolio.put('/packages', async (req, res) => {
 
 staffPortfolio.get('/', async (req, res) => {
   const rows = await query('SELECT id, category, file, created_at FROM portfolio_photos WHERE staff_id = ? ORDER BY created_at DESC', [req.user.id]).catch(() => null);
-  const [profile] = await query('SELECT bio, location, public_phone AS phone, public_email AS email, instagram, website, portfolio_url AS "portfolioUrl", facebook, other_links AS "otherLinks", packages, logo_key, card_photo_key, source_photo_key FROM photographer_profiles WHERE staff_id = ?', [req.user.id]);
+  const [profile] = await query('SELECT profession, bio, location, public_phone AS phone, public_email AS email, instagram, website, portfolio_url AS "portfolioUrl", facebook, other_links AS "otherLinks", packages, logo_key, card_photo_key, source_photo_key FROM photographer_profiles WHERE staff_id = ?', [req.user.id]);
   const [staff] = await query('SELECT portfolio_photo_limit FROM users WHERE id = ?', [req.user.id]);
   const profilePhoto = profile?.logo_key ? '/api/admin/portfolio/profile/photo' : null;
   const cardPhoto = profile?.card_photo_key ? '/api/admin/portfolio/profile/card-photo' : null;
@@ -168,7 +173,7 @@ staffPortfolio.get('/', async (req, res) => {
   }
   res.json({
     photoLimit: staff.portfolio_photo_limit, profile: profile || profileDefaults, profilePhoto, cardPhoto, profilePhotoSource,
-    packages: profile?.packages || [], ready: isRemote, tableReady: rows !== null, categories: CATEGORIES, photos: (rows || []).map(mapPhoto),
+    packages: profile?.packages || [], ready: isRemote, tableReady: rows !== null, categories: portfolioCategories(profile?.profession), photos: (rows || []).map(mapPhoto),
   });
 });
 
@@ -223,6 +228,8 @@ staffPortfolio.delete('/:id', async (req, res) => {
 // ---------- Public ----------
 export const publicPortfolio = Router();
 publicPortfolio.use('/partners', publicPartners);
+publicPortfolio.use('/carousel', publicCarousel);
+publicPortfolio.use('/portfolio-feedback', publicFeedback);
 publicPortfolio.use('/editorial', publicEditorial);
 
 export const publicStatisticsSql = `SELECT
@@ -330,16 +337,19 @@ publicPortfolio.get('/photographers', async (req, res) => {
   const [{ portfolio_enabled }, bookable, profiles] = await Promise.all([
     publicServices(), publicPhotographers(),
     query(`SELECT u.id, COALESCE(NULLIF(BTRIM(u.sender_name), ''), u.name) AS name, u.name AS full_name, COALESCE(p.bio, '') AS bio, COALESCE(p.location, '') AS location,
-      p.public_phone AS phone, p.public_email AS email, p.instagram, p.website, p.portfolio_url, p.facebook, p.other_links, p.packages, p.logo_key, p.card_photo_key,
+      COALESCE(p.profession, 'photographer') AS profession, p.public_phone AS phone, p.public_email AS email, p.instagram, p.website, p.portfolio_url, p.facebook, p.other_links, p.packages, p.logo_key, p.card_photo_key,
       review_stats.rating AS review_rating, review_stats.review_count, row_to_json(booking) AS booking_settings
       FROM users u LEFT JOIN photographer_profiles p ON p.staff_id = u.id
       LEFT JOIN booking_settings booking ON booking.staff_id = u.id
       LEFT JOIN LATERAL (
-        SELECT ROUND(AVG(r.rating)::numeric, 1) AS rating, COUNT(*)::int AS review_count
-        FROM reviews r
+        SELECT ROUND(AVG(visible_reviews.rating)::numeric, 1) AS rating, COUNT(*)::int AS review_count FROM (
+        SELECT r.rating FROM reviews r
         WHERE r.staff_id = u.id AND r.is_public = 1 AND r.public_consent_at IS NOT NULL
           AND r.moderation_status = 'approved' AND r.rating >= 4
           AND r.comment IS NOT NULL AND BTRIM(r.comment) <> ''
+        UNION ALL
+        SELECT r.rating FROM portfolio_reviews r WHERE r.staff_id = u.id AND r.public_consent = true AND r.hidden = false
+        ) AS visible_reviews
       ) review_stats ON TRUE
       CROSS JOIN site_public_services settings
       WHERE settings.id = 1 AND settings.team_staff @> jsonb_build_array(u.id)
@@ -364,9 +374,9 @@ publicPortfolio.get('/photographers', async (req, res) => {
     const settings = mapSettings(profile.booking_settings);
     const photos = photosByStaff.get(profile.id) || [];
     return {
-      id: profile.id, name: profile.name, bio: profile.bio, location: profile.location,
+      id: profile.id, name: profile.name, bio: profile.bio, location: profile.location, profession: profile.profession,
       fullName: profile.full_name !== profile.name ? profile.full_name : null,
-      specialties: [...new Set(profile.booking_settings ? settings.sessionTypes : photos.map(photo => photo.category))],
+      specialties: [...new Set(profile.profession === 'graphic_designer' ? photos.map(photo => photo.category) : profile.booking_settings ? settings.sessionTypes : photos.map(photo => photo.category))],
       logo: profile.logo_key ? `/api/public/photographers/${profile.id}/logo?v=${crypto.createHash('sha256').update(profile.logo_key).digest('hex').slice(0, 12)}` : null,
       cardPhoto: profile.card_photo_key ? `/api/public/photographers/${profile.id}/card-photo?v=${crypto.createHash('sha256').update(profile.card_photo_key).digest('hex').slice(0, 12)}` : null,
       rating: Number(profile.review_count) ? Number(profile.review_rating) : null,

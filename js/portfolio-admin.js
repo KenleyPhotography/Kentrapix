@@ -129,6 +129,7 @@ export async function bindAdminPortfolio({ toast, modal }) {
       </form>
       <form id="pfa-profile" class="bk-form">
         <p>Le propriétaire choisit les profils qui apparaissent dans l’équipe publique.</p>
+        <label>Métier<select name="profession"><option value="photographer" ${d.profile.profession !== 'graphic_designer' ? 'selected' : ''}>Photographe</option><option value="graphic_designer" ${d.profile.profession === 'graphic_designer' ? 'selected' : ''}>Graphiste</option></select></label>
         <label>Ville ou zone d’intervention<input name="location" maxlength="100" value="${escape(d.profile.location)}"></label>
         <label>Présentation<textarea name="bio" maxlength="700" rows="4">${escape(d.profile.bio)}</textarea></label>
         <fieldset><legend>Coordonnées publiques</legend>
@@ -245,11 +246,15 @@ export async function bindAdminPortfolio({ toast, modal }) {
       button.disabled = true;
       try {
         const { profile } = await api('/api/admin/portfolio/profile', { method: 'PUT', body: {
-          location: data.get('location'), bio: data.get('bio'), phone: data.get('phone'), email: data.get('email').trim(),
+          profession: data.get('profession'), location: data.get('location'), bio: data.get('bio'), phone: data.get('phone'), email: data.get('email').trim(),
           instagram: data.get('instagram'), website: data.get('website'), portfolioUrl: data.get('portfolioUrl'),
           facebook: data.get('facebook'), otherLinks,
         } });
         d.profile = profile;
+        const updated = await api('/api/admin/portfolio');
+        d.categories = updated.categories;
+        const categorySelect = root.querySelector('#pfa-form [name="category"]');
+        categorySelect.replaceChildren(...d.categories.map(category => new Option(category, category)));
         toast('Profil enregistré.');
       } finally { button.disabled = false; }
     });

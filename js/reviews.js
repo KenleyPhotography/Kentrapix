@@ -1,6 +1,7 @@
 // Avis après livraison : publication avec consentement de l'auteur et approbation du propriétaire.
 import { api, escape } from './service.js';
 import { icon } from './icons.js';
+import { bindPortfolioFeedback } from './portfolio-feedback-admin.js';
 
 const fdate = (iso) => (iso ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
 export const stars = (n) => `<span class="stars" role="img" aria-label="${n} sur 5">${'★'.repeat(n)}<span class="off">${'★'.repeat(5 - n)}</span></span>`;
@@ -98,9 +99,12 @@ export async function bindClientReviews({ toast }) {
 // ====================================================================================================
 //  Studio
 // ====================================================================================================
-export const adminReviewsPage = () => '<div class="greeting"><h1>Avis et témoignages</h1></div><p class="small review-guidance">Examinez les avis de tous les photographes. La publication nécessite le consentement de l’auteur, votre approbation et un commentaire accompagné d’au moins 4 étoiles.</p><div id="rvA-root"><div class="empty small"><p>Chargement…</p></div></div>';
+export const adminReviewsPage = () => '<div class="greeting"><h1>Avis et témoignages</h1></div><p class="small review-guidance">Retrouvez les avis de vos portfolios et de vos galeries. Vous pouvez masquer un commentaire sur votre profil public.</p><div id="rvA-root"><div class="empty small"><p>Chargement…</p></div></div>';
 
 export async function bindAdminReviews({ toast }) {
+  const feedback = document.createElement('section');
+  document.getElementById('rvA-root')?.before(feedback);
+  bindPortfolioFeedback(feedback, toast);
   const root = document.getElementById('rvA-root');
   if (!root) return;
   let list;
@@ -153,15 +157,4 @@ export async function bindAdminReviews({ toast }) {
     }));
   };
   draw();
-}
-
-// ====================================================================================================
-//  Page de connexion : avis approuvés (ajoutés sous le formulaire)
-// ====================================================================================================
-export async function showLoginReviews(panel) {
-  try {
-    const { reviews } = await api('/api/public/reviews');
-    if (!reviews.length || !panel.isConnected) return;
-    panel.insertAdjacentHTML('beforeend', `<section class="login-reviews" aria-label="Avis des clients"><h2>Ils nous font confiance</h2>${reviews.slice(0, 3).map((r) => `<figure>${stars(r.rating)}<blockquote>« ${escape(r.comment)} »</blockquote><figcaption>${escape(r.name)} · ${escape(r.studio)}</figcaption></figure>`).join('')}</section>`);
-  } catch { /* les avis sont facultatifs : la connexion ne dépend pas d'eux */ }
 }

@@ -31,8 +31,8 @@ if(page==='RawShares')return rawSharesPage();
 if(page==='Blog')return d.platformOwner?head('Site public & blog')+'<section class="settings editorial-manager" id="editorial-manager"></section>':'';
 if(page==='Tarifs')return d.platformOwner?head('Tarifs & Abonnements')+'<section class="settings" id="admin-tarifs-manager"></section>':'';
 if(page==='Requests')return adminRequestsPage();if(page==='Booking')return adminBookingPage();if(page==='Portfolio')return adminPortfolioPage();if(page==='Orders')return adminOrdersPage();if(page==='Contracts')return adminContractsPage();if(page==='Websites')return adminWebContractsPage();if(page==='Reviews')return adminReviewsPage();if(page==='Billing')return billingPage();if(page==='Statistics')return statsPage();
-if(page==='Overview')return `${d.subscriptionAccess && !d.subscriptionAccess.studio ? `<div class="callout"><span>${d.subscriptionAccess.subscription_suspended ? 'Votre abonnement est suspendu. Contactez le propriétaire.' : d.subscriptionAccess.portfolio ? 'Votre forfait Portfolio est actif. Le forfait Studio est nécessaire pour gérer les séances.' : 'Votre abonnement doit être activé ou renouvelé pour utiliser les services.'}</span><a class="btn primary" href="/tarifs#souscrire">Payer ou renouveler</a></div>` : ''}${head(`${hello()} ${escape(me.name.split(' ')[0])}`)}${subscriptionCard()}${maintenanceCallout()}${d.mail.configured?'':`<div class="callout">${icon('mail')}<span>E-mails automatiques désactivés pour le moment.</span><button class="text-link" data-nav="Emails">Voir</button></div>`}<section class="quick-tools"><button id="new-client-quick"><span class="tool-icon">${icon('users')}</span><span><strong>Ajouter un client</strong></span>${icon('arrow')}</button><button id="new-event"><span class="tool-icon">${icon('events')}</span><span><strong>Nouvel événement</strong></span>${icon('arrow')}</button><button data-nav="Photos"><span class="tool-icon">${icon('upload')}</span><span><strong>Importer des photos</strong></span>${icon('arrow')}</button>${d.selections?.length?`<button data-nav="Selections"><span class="tool-icon">${icon('check')}</span><span><strong>Sélections reçues</strong><small>${d.selections.length} envoyée${d.selections.length>1?'s':''}</small></span>${icon('arrow')}</button>`:''}</section>${todoBlock()}<div class="stats">${[['Clients',d.clients.length,'users'],['Galeries',d.events.length,'events'],['Photos',d.photos.length,'photos'],['Stockage',mb(d.stats.storageBytes),'albums']].map(([l,n,i])=>`<div class="stat">${icon(i)}<p>${l}</p><strong>${n}</strong></div>`).join('')}</div><div class="section-heading"><h2>Galeries récentes</h2><button class="text-link" data-nav="Events">Tout voir</button></div>${eventTable(d.events.slice(0,5))}<div class="section-heading"><h2>Activité des clients</h2></div><div class="settings list">${d.activity.length?d.activity.map(a=>`<div class="row between">${person(a,ago(a.lastLoginAt))}<p class="small">${a.favorites} favoris · ${a.downloads} photos téléchargées</p></div>`).join(''):'<p>Aucun client pour le moment.</p>'}</div>`;
-if(page==='Clients')return `${head('Clients',btn('Ajouter un client','id="new-client"','plus','primary'))}${d.clients.length?`<div class="table-wrap clients-wrap"><table class="clients-table"><thead><tr><th>Client</th><th>Galeries</th><th>Statut</th><th></th></tr></thead><tbody>${d.clients.map(c=>`<tr><td>${person(c)}${clientTag(c)}</td><td>${d.events.filter(e=>e.clientId===c.id).length}</td><td>${c.active?pill('Actif','is-live'):pill('En pause','is-muted')}<p class="small">${ago(c.lastLoginAt)}</p></td><td class="actions">${ibtn('Ajouter des photos',`data-add-photos="${c.id}"`,'upload')}${canManage(c)?ibtn(c.active?'Mettre en pause':'Réactiver',`data-toggle-client="${c.id}"`,c.active?'pause':'play',c.active?'':'is-off'):''}${(c.whatsapp||c.phone)?`<a class="btn sm icon-btn" href="https://wa.me/${String(c.whatsapp||c.phone).replace(/[^0-9]/g,'')}" target="_blank" rel="noopener noreferrer" title="WhatsApp" aria-label="WhatsApp" data-tip="WhatsApp">${icon('chat')}</a>`:''}${ibtn('Gérer le client',`data-manage-client="${c.id}"`,'more')}</td></tr>`).join('')}</tbody></table></div>`:`<div class="empty">${icon('users')}<h2>Aucun client</h2><p class="small">Ajoutez-en un avec son adresse e-mail : s’il a déjà un compte KentraPix, il n’y a rien à créer.</p></div>`}`;
+if(page==='Overview')return `${d.subscriptionAccess && !d.subscriptionAccess.studio ? `<div class="callout"><span>${d.subscriptionAccess.subscription_suspended ? 'Votre abonnement est suspendu. Contactez le propriétaire.' : d.subscriptionAccess.portfolio ? 'Votre forfait Portfolio est actif. Le forfait Studio est nécessaire pour gérer les séances.' : 'Votre abonnement doit être activé ou renouvelé pour utiliser les services.'}</span><a class="btn primary" href="/tarifs#souscrire">Payer ou renouveler</a></div>` : ''}${head(`${hello()} ${escape(me.name.split(' ')[0])}`)}${subscriptionCard()}${maintenanceCallout()}${d.mail.configured?'':`<div class="callout">${icon('mail')}<span>E-mails automatiques désactivés pour le moment.</span><button class="text-link" data-nav="Emails">Voir</button></div>`}<section class="quick-tools"><button id="invite-client-quick"><span class="tool-icon">${icon('share')}</span><span><strong>Inviter un client</strong></span>${icon('arrow')}</button><button id="new-client-quick"><span class="tool-icon">${icon('users')}</span><span><strong>Ajouter un client</strong></span>${icon('arrow')}</button><button id="new-event"><span class="tool-icon">${icon('events')}</span><span><strong>Nouvel événement</strong></span>${icon('arrow')}</button><button data-nav="Photos"><span class="tool-icon">${icon('upload')}</span><span><strong>Importer des photos</strong></span>${icon('arrow')}</button>${d.selections?.length?`<button data-nav="Selections"><span class="tool-icon">${icon('check')}</span><span><strong>Sélections reçues</strong><small>${d.selections.length} envoyée${d.selections.length>1?'s':''}</small></span>${icon('arrow')}</button>`:''}</section>${todoBlock()}<div class="stats">${[['Clients',d.clients.length,'users'],['Galeries',d.events.length,'events'],['Photos',d.photos.length,'photos'],['Stockage',mb(d.stats.storageBytes),'albums']].map(([l,n,i])=>`<div class="stat">${icon(i)}<p>${l}</p><strong>${n}</strong></div>`).join('')}</div><div class="section-heading"><h2>Galeries récentes</h2><button class="text-link" data-nav="Events">Tout voir</button></div>${eventTable(d.events.slice(0,5))}<div class="section-heading"><h2>Activité des clients</h2></div><div class="settings list">${d.activity.length?d.activity.map(a=>`<div class="row between">${person(a,ago(a.lastLoginAt))}<p class="small">${a.favorites} favoris · ${a.downloads} photos téléchargées</p></div>`).join(''):'<p>Aucun client pour le moment.</p>'}</div>`;
+if(page==='Clients')return `${head('Clients',`<div class="row" style="gap:8px;flex-wrap:wrap;">${btn('Inviter un client','id="invite-client-btn"','share')}${btn('Ajouter un client','id="new-client"','plus','primary')}</div>`)}${d.clients.length?`<div class="table-wrap clients-wrap"><table class="clients-table"><thead><tr><th>Client</th><th>Galeries</th><th>Statut</th><th></th></tr></thead><tbody>${d.clients.map(c=>`<tr><td>${person(c)}${clientTag(c)}</td><td>${d.events.filter(e=>e.clientId===c.id).length}</td><td>${c.active?pill('Actif','is-live'):pill('En pause','is-muted')}<p class="small">${ago(c.lastLoginAt)}</p></td><td class="actions">${ibtn('Ajouter des photos',`data-add-photos="${c.id}"`,'upload')}${canManage(c)?ibtn(c.active?'Mettre en pause':'Réactiver',`data-toggle-client="${c.id}"`,c.active?'pause':'play',c.active?'':'is-off'):''}${(c.whatsapp||c.phone)?`<a class="btn sm icon-btn" href="https://wa.me/${String(c.whatsapp||c.phone).replace(/[^0-9]/g,'')}" target="_blank" rel="noopener noreferrer" title="WhatsApp" aria-label="WhatsApp" data-tip="WhatsApp">${icon('chat')}</a>`:''}${ibtn('Gérer le client',`data-manage-client="${c.id}"`,'more')}</td></tr>`).join('')}</tbody></table></div>`:`<div class="empty">${icon('users')}<h2>Aucun client</h2><p class="small">Ajoutez-en un avec son adresse e-mail : s’il a déjà un compte KentraPix, il n’y a rien à créer.</p></div>`}`;
 if(page==='Team')return `${head('Équipe',isOwner()?`${btn('Nouveau propriétaire','id="new-owner"','shield')}${btn('Nommer un client admin','id="promote-client"','shield')}${btn('Ajouter un photographe','id="new-admin"','plus','primary')}`:'')}${d.platformOwner ? '<section class="settings" id="team-applications"></section>' : ''}<div class="team-grid">${d.team.map(a=>`<article class="team-card${a.active?'':' is-off'}">${person(a)}<div class="row">${pill(roleLabel[a.role],a.role==='owner'?'is-live':'')}${a.active?'':pill('Désactivé','is-muted')}${a.id===me.id?pill('Vous','is-draft'):''}</div><p class="small">${ago(a.lastLoginAt)} · ${d.events.filter(e=>e.clientId===a.id).length} galerie(s)</p>${a.accessCode?`<p class="small">Code d’accès : <b style="letter-spacing:.15em">${escape(a.accessCode)}</b></p>`:''}${isOwner()&&a.role==='owner'&&a.id!==me.id?`<div class="team-actions">${ibtn('Retirer propriétaire',`data-remove-owner="${a.id}"`,'shieldOff','danger')}</div>`:''}${isOwner()&&a.role==='admin'?`<div class="team-actions">${ibtn('Nommer propriétaire',`data-make-owner="${a.id}"`,'shield')}${ibtn('Retirer admin',`data-demote="${a.id}"`,'shieldOff','danger')}${ibtn(a.active?'Désactiver':'Activer',`data-toggle-admin="${a.id}"`,'power',a.active?'':'is-off')}${ibtn('Mot de passe',`data-reset-admin="${a.id}"`,'key')}${a.mustChangePassword&&d.platformOwner?`<button class="btn sm" data-send-activation="${a.id}">Envoyer le lien d'activation</button>`:''}${ibtn('Réinitialiser le mot de passe du studio',`data-reset-studio="${a.id}"`,'shield')}${ibtn('Message',`data-message="${a.id}"`,'mail')}</div>`:''}</article>`).join('')}</div>`;
 if(page==='Emails')return `${head('E-mails')}<div class="callout${d.mail.configured?' is-ok':''}">${icon(d.mail.configured?'check':'mail')}<span>${d.mail.configured?`Envoi actif depuis <strong>${escape(d.mail.from)}</strong>`:'Envoi désactivé pour le moment.'}</span></div><section class="settings email-test"><h2>Espace test</h2><div class="test-row"><label>Modèle<select id="test-kind">${Object.entries(kindLabel).filter(([k])=>k!=='test').map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></label><label>Envoyer à<input id="test-to" type="email" value="${escape(me.email)}"></label><button class="btn primary" id="send-test">${icon('send')} Envoyer le test</button></div><div class="email-frame"><p class="small" id="test-subject"></p><iframe id="test-preview" title="Aperçu de l’e-mail" sandbox></iframe></div></section><div class="section-heading"><h2>Historique</h2></div><div id="email-log"><div class="empty">${icon('mail')}<h2>Chargement…</h2></div></div>`;
 if(page==='Announcements')return `${head('Notifications',btn('Nouvelle notification','id="new-announcement"','plus','primary'))}<div class="callout${d.mail.configured?' is-ok':''}">${icon('bell')}<span>Votre message apparaît dans la cloche de vos clients${d.mail.configured?' et leur est aussi envoyé par e-mail, tout de suite ou à l’heure choisie.':'. E-mails désactivés pour le moment.'}</span></div><div id="announcement-list"><div class="empty">${icon('bell')}<h2>Chargement…</h2></div></div>`;
@@ -121,7 +121,70 @@ document.querySelectorAll('[data-replace-photo]').forEach(b=>b.onclick=()=>{cons
 document.querySelectorAll('[data-cover-photo]').forEach(b=>b.onclick=act(async()=>{const p=d.photos.find(p=>p.id===b.dataset.coverPhoto);await api(`/api/admin/events/${p.eventId}/cover`,{method:'POST',body:{photoId:p.id}});await refresh();toast('Couverture mise à jour.')}));
 document.querySelectorAll('[data-remove-photo]').forEach(b=>b.onclick=()=>{const p=d.photos.find(p=>p.id===b.dataset.removePhoto);modal('Supprimer la photo',`<p>Supprimer définitivement <strong>${escape(p?.filename||'cette photo')}</strong> ? Ses favoris et commentaires disparaissent aussi.</p>`,async()=>{await api(`/api/admin/photos/${b.dataset.removePhoto}`,{method:'DELETE'});lib.selected.delete(b.dataset.removePhoto);await refresh();toast('Photo supprimée.')},{submit:'Supprimer',danger:true})});
 // ----- Clients -----
-const newClient=()=>clientForm();document.getElementById('new-client')?.addEventListener('click',newClient);document.getElementById('new-client-quick')?.addEventListener('click',newClient);
+const newClient=()=>clientForm();
+document.querySelectorAll('#new-client,#new-client-quick,#new-client-empty').forEach(b=>b.addEventListener('click',newClient));
+const inviteClient=()=>openInviteClientModal();
+document.querySelectorAll('#invite-client-btn,#invite-client-quick,#invite-client-empty').forEach(b=>b.addEventListener('click',inviteClient));
+
+function openInviteClientModal(){
+  const me=auth.session()||{};
+  const code=(me.accessCode||d.team?.find(a=>a.id===me.id)?.accessCode||'').trim().toUpperCase();
+  const inviteUrl=`${location.origin}/login?signup=1&code=${encodeURIComponent(code)}`;
+  const shareText=`Bonjour, voici votre lien pour créer votre compte client sur KentraPix et accéder directement à vos galeries photos : ${inviteUrl}`;
+  const waUrl=`https://wa.me/?text=${encodeURIComponent(shareText)}`;
+
+  modal('Inviter un client',`
+    <div style="display:flex;flex-direction:column;gap:16px;">
+      <p class="small">Partagez ce lien avec votre client. En l’ouvrant, il pourra créer son compte et sera automatiquement relié à votre studio sans devoir chercher ni entrer votre code d’accès. S’il a déjà un compte KentraPix, il lui suffira de se connecter pour vous rejoindre.</p>
+      ${code?`
+        <div class="row between" style="background:var(--surface-2,#f5f5f7);padding:10px 14px;border-radius:10px;">
+          <span>Code d’accès studio :</span>
+          <strong style="letter-spacing:.2em;font-size:16px;">${escape(code)}</strong>
+        </div>
+        <label>Lien d’invitation client
+          <div class="row" style="gap:8px;margin-top:6px;">
+            <input type="text" id="invite-link-input" readonly value="${escape(inviteUrl)}" style="flex:1;">
+            <button type="button" class="btn primary" id="copy-invite-link">${icon('copy')} Copier</button>
+          </div>
+        </label>
+        <div class="row" style="gap:10px;flex-wrap:wrap;margin-top:4px;">
+          <a class="btn" href="${waUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:6px;">
+            ${icon('chat')} Partager sur WhatsApp
+          </a>
+          <button type="button" class="btn" id="open-invite-page" style="display:inline-flex;align-items:center;gap:6px;">
+            ${icon('arrow')} Ouvrir la page
+          </button>
+        </div>
+      `:`
+        <div class="callout">
+          <span>Vous n’avez pas encore de code d’accès défini. Configurez-en un dans votre profil pour générer votre lien d’invitation.</span>
+        </div>
+        <div class="row" style="margin-top:8px;">
+          <button type="button" class="btn primary" id="go-profile-code">${icon('user')} Définir mon code dans Profil</button>
+        </div>
+      `}
+    </div>
+  `);
+
+  const host=document.getElementById('overlays');
+  host.querySelector('#copy-invite-link')?.addEventListener('click',async()=>{
+    try{
+      await navigator.clipboard.writeText(inviteUrl);
+      toast('Lien d’invitation copié.');
+    }catch{
+      const inp=host.querySelector('#invite-link-input');
+      inp?.select();
+      toast('Lien sélectionné.');
+    }
+  });
+  host.querySelector('#open-invite-page')?.addEventListener('click',()=>{
+    window.open(inviteUrl,'_blank','noopener');
+  });
+  host.querySelector('#go-profile-code')?.addEventListener('click',()=>{
+    host.innerHTML='';
+    navigate('Profile');
+  });
+}
 // Une seule fenêtre pour ajouter un client : on part de son e-mail.
 //  - adresse inconnue : on lui crée un compte (nom + mot de passe temporaire) ;
 //  - adresse déjà sur KentraPix (cliente d'un autre photographe, ou photographe elle-même) : rien à créer,
@@ -131,7 +194,7 @@ function clientForm(c){let known=null;
 const nameField=`<label>Nom complet<input name="name" required maxlength="120" value="${escape(c?.name||'')}"></label>`;
 const contact=`<label>Téléphone<input name="phone" maxlength="40" value="${escape(c?.phone||'')}"></label><label>WhatsApp <span class="optional">(facultatif)</span><input name="whatsapp" type="tel" maxlength="40" value="${escape(c?.whatsapp||'')}" placeholder="${escape(c?.phone||'+509…')}"><small class="field-hint">Sert aux rappels de paiement. Si vide, le téléphone est utilisé.</small></label>`;
 const mail=`<label>E-mail du client<input name="email" type="email" required autocomplete="off" value="${escape(c?.email||'')}"></label>`;
-modal(c?'Modifier le client':'Ajouter un client',c?`${nameField}${mail}${contact}`:`${mail}<p class="small" id="nc-hint">Si cette personne a déjà un compte KentraPix, il n’y a rien à créer : elle sera ajoutée à vos clients et gardera son mot de passe.</p><div class="callout" id="nc-known" hidden></div><div id="nc-new">${nameField}${contact}<label>Mot de passe temporaire<input name="password" type="password" minlength="12" required autocomplete="new-password"></label></div>${sendBox('<span id="nc-send">Envoyer ses accès par e-mail</span>')}`,async v=>{
+modal(c?'Modifier le client':'Ajouter un client',c?`${nameField}${mail}${contact}`:`${auth.session()?.accessCode?`<div class="callout" style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px"><span>Envoyer un lien d’inscription directe ?</span><button type="button" class="btn sm" id="open-invite-from-form">${icon('share')} Lien d’invitation</button></div>`:''}${mail}<p class="small" id="nc-hint">Si cette personne a déjà un compte KentraPix, il n’y a rien à créer : elle sera ajoutée à vos clients et gardera son mot de passe.</p><div class="callout" id="nc-known" hidden></div><div id="nc-new">${nameField}${contact}<label>Mot de passe temporaire<input name="password" type="password" minlength="12" required autocomplete="new-password"></label></div>${sendBox('<span id="nc-send">Envoyer ses accès par e-mail</span>')}`,async v=>{
 // Compte déjà sur KentraPix : simple rattachement, rien n'est créé.
 if(!c&&known)return addLinked(v);
 const body={name:v.name,email:v.email,phone:v.phone,whatsapp:v.whatsapp};if(!c){body.password=v.password;body.sendEmail=!!v.sendEmail}let r;
@@ -140,6 +203,7 @@ try{r=await api(c?`/api/admin/clients/${c.id}`:'/api/admin/clients',{method:c?'P
 if(!c&&err.data?.existing){const ex=err.data.existing,why=err.message;setTimeout(()=>confirmLink(ex,why),0);return}throw err}
 upsertAccount(r.client);render();toast(c?'Client enregistré.':withEmail('Client créé.',r.email))},{submit:c?'Enregistrer':'Créer le client'});
 if(c)return;
+host.querySelector('#open-invite-from-form')?.addEventListener('click',()=>{host.innerHTML='';openInviteClientModal()});
 // Réponse du serveur sur cette adresse : la fenêtre se transforme (compte à créer, ou simple rattachement).
 const host=document.getElementById('overlays'),input=host.querySelector('[name=email]'),box=host.querySelector('#nc-known'),fresh=host.querySelector('#nc-new'),hint=host.querySelector('#nc-hint'),sendLabel=host.querySelector('#nc-send'),submitBtn=host.querySelector('[type=submit]');
 const setKnown=k=>{known=k&&k.active&&!k.linked?k:null;

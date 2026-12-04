@@ -1,6 +1,6 @@
 import { subscriptionAllows } from '../lib/public-tracking.js';
 import { Router } from 'express';
-import archiver from 'archiver';
+import { ZipArchive } from 'archiver';
 import jwt from 'jsonwebtoken';
 import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
@@ -239,7 +239,7 @@ shareMedia.get('/:token/download', async (req, res) => {
   if (!photos.length) throw httpError(404, 'Aucune photo.');
   const name = `${link.event_name}`.replace(/[^\p{L}\p{N} ._-]+/gu, '').trim().slice(0, 80) || 'photos';
   res.attachment(`${name}.zip`);
-  const zip = archiver('zip', { store: true });
+  const zip = new ZipArchive({ store: true });
   zip.on('error', (err) => res.destroy(err));
   zip.pipe(res);
   await zipOriginals(zip, photos);

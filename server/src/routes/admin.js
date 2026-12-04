@@ -3,6 +3,9 @@ import { sendAccountActivation } from '../lib/activation.js';
 import { requireRecentAuth } from '../middleware/recent-auth.js';
 import { publicServices, bookingStaff, publicPhotographers } from '../lib/public-services.js';
 import { adminPartners } from './partners.js';
+import { adminCarousel } from './carousel.js';
+import { adminFeedback } from './portfolio-feedback.js';
+import { professionSchema } from '../lib/professions.js';
 import { adminEditorial } from './editorial.js';
 import { staffCommunity } from './community.js';
 import { staffRawShares } from './raw-shares.js';
@@ -73,7 +76,7 @@ router.use(async (req, _res, next) => {
   if (access?.expires_at) access.expires_at = toIso(access.expires_at);
   if (req.path === '/bootstrap') return next();
   if (/^\/community(?:\/|$)/.test(req.path) && access?.portfolio) return next();
-  const portfolio = /^\/portfolio(?:\/|$)/.test(req.path);
+  const portfolio = /^\/(?:portfolio|portfolio-feedback|reviews)(?:\/|$)/.test(req.path);
   if (portfolio && req.method === 'GET') return next();
   if (!access?.[portfolio ? 'portfolio' : 'studio']) throw httpError(403,
     access?.subscription_suspended ? 'Votre abonnement est suspendu. Contactez le propriétaire.' : 'Un abonnement actif est nécessaire. Payez ou renouvelez sur la page Tarifs.');
@@ -95,7 +98,8 @@ router.get('/visits', requireOwner, async (req, res) => { res.set('Cache-Control
 router.use('/contracts', staffContracts);
 // Contrats de site internet : liste indépendante (la signature, elle, reste celle du studio : /contracts/signature).
 router.use('/websites', requireOwner, staffWebContracts);
-router.use('/reviews', requireOwner, staffReviews);
+router.use('/reviews', staffReviews);
+router.use('/portfolio-feedback', adminFeedback);
 router.use('/todo', staffTodo);
 router.use('/orders', staffOrders);
 
@@ -1332,10 +1336,23 @@ router.put('/permissions', requireOwner, async (req, res) => {
 export default router;
 
 router.use('/partners', requirePlatformOwner, adminPartners);
+router.use('/carousel', requirePlatformOwner, adminCarousel);
 router.use('/editorial', requirePlatformOwner, adminEditorial);
 router.get('/public-services', requirePlatformOwner, async (_req, res) => {
   const [settings, staff, selected] = await Promise.all([publicServices(), bookingStaff(), publicPhotographers({ enforceSubscription: false })]);
-  res.json({ portfolioEnabled: settings.portfolio_enabled, staff: staff.map(({ id, name, portfolio_photo_limit }) => ({ id, name, portfolioPhotoLimit: portfolio_photo_limit })), selected: selected.map(({ id }) => id), teamSelected: staff.filter(({ id }) => settings.team_staff.includes(id)).map(({ id }) => id) });
+  const profiles = await query('SELECT staff_id, profession FROM photographer_profiles');
+  const professions = new Map(profiles.map(p => [p.staff_id, p.profession]));
+  res.json({ portfolioEnabled: settings.portfolio_enabled, staff: staff.map(({ id, name, portfolio_photo_limit }) => ({ id, name, profession: professions.get(id) || 'photographer', portfolioPhotoLimit: portfolio_photo_limit })), selected: selected.map(({ id }) => id), teamSelected: staff.filter(({ id }) => settings.team_staff.includes(id)).map(({ id }) => id) });
+});
+
+router.put('/public-services/:id/profession', requirePlatformOwner, async (req, res) => {
+  const id = uuid.parse(req.params.id);
+  const { profession } = z.object({ profession: professionSchema }).strict().parse(req.body);
+  const [staff] = await query("SELECT id FROM users WHERE id = ? AND active = 1 AND role IN ('owner', 'admin')", [id]);
+  if (!staff) throw httpError(404, 'Créatif actif introuvable.');
+  await query('INSERT INTO photographer_profiles (staff_id, profession) VALUES (?, ?) ON CONFLICT (staff_id) DO UPDATE SET profession = EXCLUDED.profession', [id, profession]);
+  audit(req, 'profile.profession', { entity: 'user', entityId: id, details: { profession } });
+  res.json({ profession });
 });
 
 router.put('/public-services', requirePlatformOwner, async (req, res) => {

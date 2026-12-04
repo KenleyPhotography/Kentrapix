@@ -1,4 +1,5 @@
 import { trackingToken, trackingLink, subscriptionPrices } from '../lib/public-tracking.js';
+import { subscriptionAllows } from '../lib/public-tracking.js';
 import { bookingContact } from '../lib/booking-contact.js';
 import multer from 'multer';
 import sharp from 'sharp';
@@ -98,7 +99,8 @@ staffReviews.get('/', async (req, res) => {
             COALESCE(s.sender_name, s.name) AS studio_name
      FROM reviews r JOIN users u ON u.id = r.client_id
      JOIN events e ON e.id = r.event_id JOIN users s ON s.id = r.staff_id
-     ORDER BY r.updated_at DESC`,
+     WHERE (?::boolean OR r.staff_id = ?) ORDER BY r.updated_at DESC`,
+    [req.user.role === 'owner', req.user.id],
   );
   res.json({
     reviews: rows.map((r) => ({
@@ -117,7 +119,7 @@ staffReviews.patch('/:id', async (req, res) => {
     featured: z.boolean().optional(),
   }).strict().refine((value) => Object.keys(value).length === 1, 'Une seule action est permise à la fois.').parse(req.body);
   const id = uuid.parse(req.params.id);
-  const [review] = await query('SELECT id, rating, comment, public_consent_at, moderation_status, is_public FROM reviews WHERE id = ?', [id]);
+  const [review] = await query('SELECT id, rating, comment, public_consent_at, moderation_status, is_public FROM reviews WHERE id = ? AND (?::boolean OR staff_id = ?)', [id, req.user.role === 'owner', req.user.id]);
   if (!review) throw httpError(404, 'Avis introuvable.');
   if (data.status) {
     await query(
@@ -148,7 +150,7 @@ staffReviews.patch('/:id', async (req, res) => {
 });
 
 staffReviews.delete('/:id', async (req, res) => {
-  const done = await query('DELETE FROM reviews WHERE id = ?', [uuid.parse(req.params.id)]);
+  const done = await query('DELETE FROM reviews WHERE id = ? AND (?::boolean OR staff_id = ?)', [uuid.parse(req.params.id), req.user.role === 'owner', req.user.id]);
   if (!done.affectedRows) throw httpError(404, 'Avis introuvable.');
   res.status(204).end();
 });
@@ -158,12 +160,20 @@ export const publicApi = Router();
 
 publicApi.get('/reviews', async (req, res) => {
   const rows = await query(
-    `SELECT r.id, r.rating, r.comment, r.is_featured, u.name AS client_name, u.avatar_key,
-            COALESCE(s.sender_name, s.name) AS studio
+    `SELECT * FROM (SELECT r.id, r.rating, r.comment, r.is_featured, u.name AS client_name, u.avatar_key,
+            COALESCE(s.sender_name, s.name) AS studio, r.updated_at
      FROM reviews r JOIN users u ON u.id = r.client_id JOIN users s ON s.id = r.staff_id
      WHERE r.is_public = 1 AND r.public_consent_at IS NOT NULL AND r.moderation_status = 'approved'
        AND r.comment IS NOT NULL AND r.comment <> '' AND r.rating >= 4
-     ORDER BY r.is_featured DESC, r.updated_at DESC LIMIT 12`,
+     UNION ALL
+     SELECT r.id, r.rating, r.comment, 0 AS is_featured, u.name AS client_name, NULL AS avatar_key,
+       COALESCE(s.sender_name, s.name) AS studio, r.updated_at
+     FROM portfolio_reviews r JOIN users u ON u.id = r.client_id JOIN users s ON s.id = r.staff_id
+       CROSS JOIN site_public_services settings
+     WHERE r.public_consent = true AND r.hidden = false AND settings.id = 1 AND s.active = 1
+       AND settings.team_staff @> jsonb_build_array(s.id)
+       AND (s.role = 'owner' OR ${subscriptionAllows('s.id')})
+     ) AS testimonials ORDER BY is_featured DESC, updated_at DESC LIMIT 12`,
   );
   res.set('Cache-Control', 'no-store').json({
     reviews: rows.map((r) => ({

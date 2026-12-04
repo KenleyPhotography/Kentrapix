@@ -44,11 +44,12 @@ export function createApp() {
           mediaSrc: ["'self'", 'blob:', ...bucket],
           connectSrc: ["'self'", ...bucket],
           formAction: ["'self'"],
-          frameAncestors: ["'none'"],
+          frameAncestors: ["'self'"],
           objectSrc: ["'none'"],
           upgradeInsecureRequests: config.isProd ? [] : null,
         },
       },
+      frameguard: { action: 'sameorigin' },
       hsts: config.isProd,
     }),
   );

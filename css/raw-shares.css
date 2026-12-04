@@ -1,50 +1,122 @@
 .raw-shares-workspace {
   max-width: 1100px;
   margin: 0 auto;
+  padding: 0 16px 32px;
+  box-sizing: border-box;
 }
+
 .raw-shares-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
   margin-bottom: 24px;
 }
+
+.raw-shares-head > div {
+  flex: 1 1 300px;
+  min-width: 0;
+}
+
+.raw-shares-head h2 {
+  font-size: clamp(1.35rem, 3.5vw, 1.85rem);
+  line-height: 1.25;
+  margin: 0 0 8px 0;
+  color: var(--ink, #0f172a);
+}
+
+.raw-shares-head .small {
+  margin: 0;
+  color: var(--muted, #64748b);
+  line-height: 1.5;
+  max-width: 65ch;
+}
+
+.raw-shares-head .btn {
+  flex-shrink: 0;
+  align-self: flex-start;
+}
+
 .raw-shares-tabs {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
   margin-bottom: 24px;
 }
+
+.raw-shares-tabs .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 18px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  border-radius: 9999px;
+  border: 1px solid var(--border, #cbd5e1);
+  background: var(--surface, #ffffff);
+  color: var(--muted, #64748b);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.raw-shares-tabs .chip:hover {
+  background: var(--surface-2, #f1f5f9);
+  color: var(--ink, #0f172a);
+}
+
+.raw-shares-tabs .chip.active {
+  background: var(--accent, #0284c7);
+  border-color: var(--accent, #0284c7);
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(2, 132, 199, 0.25);
+}
+
 .raw-shares-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 18px;
 }
+
 .raw-share-card {
-  background: var(--bg-card, #ffffff);
-  border: 1px solid var(--border-color, #e2e8f0);
+  background: var(--surface, #ffffff);
+  border: 1px solid var(--border, #e2e8f0);
   border-radius: 14px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
   box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
 }
+
 .raw-share-card:hover {
   transform: translateY(-2px);
+  border-color: var(--accent-light, #93c5fd);
   box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
 }
+
 .raw-share-thumb-wrap {
   position: relative;
   width: 100%;
-  height: 200px;
+  height: 190px;
   background: #0f172a;
   overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
 }
+
 .raw-share-thumb {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  transition: transform 0.25s ease;
 }
+
+.raw-share-card:hover .raw-share-thumb {
+  transform: scale(1.03);
+}
+
 .raw-share-no-thumb {
   display: flex;
   flex-direction: column;
@@ -52,16 +124,21 @@
   justify-content: center;
   gap: 8px;
   color: #94a3b8;
+  font-weight: 600;
+  font-size: 0.85rem;
 }
+
 .raw-share-no-thumb svg {
-  width: 36px;
-  height: 36px;
+  width: 38px;
+  height: 38px;
+  opacity: 0.75;
 }
+
 .raw-badge {
   position: absolute;
   top: 10px;
   left: 10px;
-  background: rgba(15, 23, 42, 0.85);
+  background: rgba(15, 23, 42, 0.88);
   backdrop-filter: blur(8px);
   color: #38bdf8;
   font-size: 0.72rem;
@@ -69,8 +146,10 @@
   letter-spacing: 0.05em;
   padding: 4px 10px;
   border-radius: 20px;
-  border: 1px solid rgba(56, 189, 248, 0.3);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
 }
+
 .raw-share-body {
   padding: 16px;
   display: flex;
@@ -78,69 +157,252 @@
   flex: 1;
   gap: 8px;
 }
+
 .raw-share-title {
   margin: 0;
-  font-size: 1rem;
+  font-size: 0.98rem;
   font-weight: 600;
-  color: var(--text-color, #0f172a);
+  color: var(--ink, #0f172a);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
 .raw-share-meta {
   margin: 0;
   font-size: 0.82rem;
-  color: #64748b;
+  color: var(--muted, #64748b);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: center;
 }
+
 .raw-share-actor {
   margin: 0;
   font-size: 0.85rem;
-  color: #334155;
+  color: var(--text-color, #334155);
 }
+
 .raw-share-note {
   margin: 4px 0 8px 0;
   padding: 8px 12px;
-  background: #f8fafc;
-  border-left: 3px solid #0284c7;
+  background: var(--surface-2, #f8fafc);
+  border-left: 3px solid var(--accent, #0284c7);
   border-radius: 4px;
   font-size: 0.82rem;
-  color: #475569;
+  color: var(--muted, #475569);
   font-style: italic;
+  line-height: 1.45;
+  word-break: break-word;
 }
+
 .raw-share-actions {
   margin-top: auto;
   display: flex;
   align-items: center;
   gap: 8px;
-  padding-top: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle, rgba(0, 0, 0, 0.05));
+  flex-wrap: wrap;
 }
+
+.raw-share-actions .btn.primary {
+  flex: 1 1 160px;
+  min-width: 0;
+  justify-content: center;
+  padding: 8px 14px;
+  font-size: 0.84rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.raw-share-actions [data-delete-raw] {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Modale d'envoi RAW */
 .raw-upload-dialog {
-  border: none;
+  border: 1px solid var(--border, #e2e8f0);
   border-radius: 16px;
   padding: 24px;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
-  background: #ffffff;
-  max-width: 90vw;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+  background: var(--surface, #ffffff);
+  color: var(--ink, #0f172a);
+  width: min(540px, calc(100vw - 24px));
+  max-width: 100%;
+  margin: auto;
+  box-sizing: border-box;
 }
+
 .raw-upload-dialog::backdrop {
-  background: rgba(15, 23, 42, 0.6);
+  background: rgba(15, 23, 42, 0.65);
   backdrop-filter: blur(4px);
 }
+
+.raw-upload-dialog form {
+  width: 100%;
+  max-width: 100% !important;
+  padding: 0 !important;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.raw-dialog-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.raw-dialog-head h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.3;
+  color: var(--ink, #0f172a);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.raw-upload-dialog label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--ink, #0f172a);
+}
+
+.raw-upload-dialog input:not([type="checkbox"]):not([type="radio"]),
+.raw-upload-dialog select,
+.raw-upload-dialog textarea {
+  width: 100% !important;
+  box-sizing: border-box;
+  max-width: 100%;
+  font: inherit;
+  border-radius: 8px;
+  border: 1px solid var(--border, #cbd5e1);
+  padding: 9px 12px;
+  background: var(--surface-2, #ffffff);
+  color: var(--ink, #0f172a);
+}
+
+.raw-upload-dialog input[type="file"] {
+  padding: 10px;
+  border-style: dashed;
+  cursor: pointer;
+  background: var(--surface-2, #f8fafc);
+}
+
+.raw-dialog-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 8px;
+}
+
 .raw-upload-progress {
   margin-top: 14px;
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
+
 .raw-progress-bar {
   width: 100%;
   height: 8px;
-  background: #e2e8f0;
+  background: var(--border, #e2e8f0);
   border-radius: 4px;
   overflow: hidden;
 }
+
 .raw-progress-fill {
   height: 100%;
-  background: #0284c7;
+  background: var(--accent, #0284c7);
   transition: width 0.2s ease;
+}
+
+/* Responsivité Mobile */
+@media (max-width: 768px) {
+  .raw-shares-workspace {
+    padding: 0 8px 24px;
+  }
+
+  .raw-shares-head {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+
+  .raw-shares-head .btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 640px) {
+  .raw-shares-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    width: 100%;
+    margin-bottom: 18px;
+  }
+
+  .raw-shares-tabs .chip {
+    width: 100%;
+    justify-content: center;
+    padding: 10px 8px;
+    text-align: center;
+    font-size: 0.82rem;
+    box-sizing: border-box;
+  }
+
+  .raw-shares-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .raw-share-thumb-wrap {
+    height: 175px;
+  }
+
+  .raw-upload-dialog {
+    padding: 18px 14px;
+    border-radius: 14px;
+  }
+
+  .raw-dialog-actions {
+    flex-direction: column-reverse;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .raw-dialog-actions .btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 360px) {
+  .raw-shares-tabs {
+    grid-template-columns: 1fr;
+  }
+
+  .raw-shares-head h2 {
+    font-size: 1.25rem;
+  }
 }

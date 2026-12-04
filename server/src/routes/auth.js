@@ -15,7 +15,7 @@ import { upload, storeAvatar, removeKeys } from '../lib/storage.js';
 import { forgetSession, revokeSessions } from '../lib/sessions.js';
 import { pushLater } from '../lib/push.js';
 import { issueSession, clearSession, requireAuth, requireRole, requireStaff, issueStudioUnlock, studioUnlocked } from '../middleware/auth.js';
-import { codeRule } from '../lib/accessCode.js';
+import { codeRule, freshCode } from '../lib/accessCode.js';
 import { hashPassword, verifyPassword } from '../lib/passwords.js';
 
 export const BCRYPT_COST = 12;
@@ -51,7 +51,7 @@ const loginSchema = z.object({
 const DUMMY_HASH = `$2a$12$${'A'.repeat(53)}`;
 
 router.post('/login', loginLimiter, async (req, res) => {
-  const { email, password, remember } = loginSchema.parse(req.body);
+  const { email, password, remember, code } = loginSchema.parse(req.body);
   const [user] = await query('SELECT * FROM users WHERE email = ?', [email]);
   const valid = await verifyPassword(password, user?.password_hash || DUMMY_HASH);
   if (!user || !valid) {
@@ -68,6 +68,20 @@ router.post('/login', loginLimiter, async (req, res) => {
   }
   if (user.mfa_secret) return res.json(await createMfaChallenge(user, remember));
 
+  if (code && user.role === 'client') {
+    const [staff] = await query("SELECT id, name, sender_name FROM users WHERE access_code = ? AND role IN ('owner', 'admin') AND active = 1", [code]);
+    if (staff) {
+      await query('INSERT INTO client_photographers (client_id, staff_id) VALUES (?, ?) ON CONFLICT DO NOTHING', [user.id, staff.id]);
+      await query('UPDATE users SET access_granted = 1 WHERE id = ?', [user.id]);
+      user.access_granted = 1;
+      pushLater(staff.id, {
+        title: 'Client rattaché',
+        body: `${user.name} a rejoint votre studio avec votre lien d'invitation.`,
+        url: '/admin',
+        tag: `client-${user.id}`,
+      });
+    }
+  }
   await query('UPDATE users SET last_login_at = CURRENT_TIMESTAMP WHERE id = ?', [user.id]);
   audit(req, 'auth.login', { userId: user.id });
   await issueSession(res, user, remember, req);
@@ -79,9 +93,22 @@ router.get('/options', async (req, res) => {
   res.json({ signup: (await getPermissions()).signup });
 });
 
-// ---------- Créer un compte (inscription libre) ----------
-// Le nouveau compte est un client sans galerie. Il n'a aucun accès tant qu'il n'a pas saisi le code d'un photographe
-// (POST /access-code) : ce code le rattache à ce photographe, qui sera le seul à voir son compte.
+// ---------- Vérification d'un code d'invitation photographe ----------
+router.get('/invite/:code', async (req, res) => {
+  const code = String(req.params.code || '').trim().toUpperCase();
+  if (!code || code.length < 2 || code.length > 4) return res.json({ valid: false });
+  const [staff] = await query("SELECT id, name, sender_name FROM users WHERE access_code = ? AND role IN ('owner', 'admin') AND active = 1", [code]);
+  if (!staff) return res.json({ valid: false });
+  res.json({
+    valid: true,
+    code,
+    photographerName: staff.sender_name || staff.name,
+  });
+});
+
+// ---------- Créer un compte (inscription libre ou via lien photographe) ----------
+// Le nouveau compte est un client. S'il s'inscrit avec le lien d'un photographe (code d'accès),
+// il est directement rattaché à lui et activé (access_granted = 1).
 const signupLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
   limit: 5,
@@ -91,24 +118,49 @@ const signupLimiter = rateLimit({
 });
 
 router.post('/signup', signupLimiter, async (req, res) => {
-  if (!(await getPermissions()).signup) throw httpError(403, 'La création de compte est fermée. Contactez votre photographe.');
   const data = z
     .object({
       name: z.string().trim().min(2, 'Entrez votre nom complet.').max(120),
       email: z.string().trim().toLowerCase().email('Adresse e-mail invalide.').max(190),
       phone: z.string().trim().max(40).optional().transform((v) => v || null),
       password: passwordRule,
+      code: z.string().trim().toUpperCase().optional(),
     })
     .parse(req.body);
+
+  let staff = null;
+  if (data.code) {
+    [staff] = await query("SELECT id, name, sender_name FROM users WHERE access_code = ? AND role IN ('owner', 'admin') AND active = 1", [data.code]);
+  }
+
+  const permissions = await getPermissions();
+  if (!permissions.signup && !staff) {
+    throw httpError(403, 'La création de compte est fermée. Utilisez le lien d’invitation de votre photographe.');
+  }
+
   const [exists] = await query('SELECT id FROM users WHERE email = ?', [data.email]);
   if (exists) throw httpError(409, 'Un compte existe déjà avec cet e-mail. Connectez-vous ou utilisez « Mot de passe oublié ».');
   const id = crypto.randomUUID();
   const hash = await hashPassword(data.password);
+  const accessGranted = staff ? 1 : 0;
+  const createdBy = staff ? staff.id : null;
+
   await query(
-    "INSERT INTO users (id, role, name, email, phone, password_hash, last_login_at, access_granted) VALUES (?, 'client', ?, ?, ?, ?, CURRENT_TIMESTAMP, 0)",
-    [id, data.name, data.email, data.phone, hash],
+    "INSERT INTO users (id, role, name, email, phone, password_hash, last_login_at, access_granted, created_by) VALUES (?, 'client', ?, ?, ?, ?, CURRENT_TIMESTAMP, ?, ?)",
+    [id, data.name, data.email, data.phone, hash, accessGranted, createdBy],
   );
-  audit(req, 'auth.signup', { userId: id, details: { email: data.email } });
+
+  if (staff) {
+    await query('INSERT INTO client_photographers (client_id, staff_id) VALUES (?, ?) ON CONFLICT DO NOTHING', [id, staff.id]);
+    pushLater(staff.id, {
+      title: 'Nouveau client',
+      body: `${data.name} a rejoint votre studio avec votre lien d'invitation.`,
+      url: '/admin',
+      tag: `client-${id}`,
+    });
+  }
+
+  audit(req, 'auth.signup', { userId: id, details: { email: data.email, photographerId: staff?.id || null } });
   const [user] = await query('SELECT * FROM users WHERE id = ?', [id]);
   sendMail({ to: user.email, userId: user.id, kind: 'welcome', ...signupEmail(user) });
   await issueSession(res, user, false, req);

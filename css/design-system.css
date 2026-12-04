@@ -6,6 +6,9 @@
   --font-display: Inter, 'Segoe UI', system-ui, sans-serif;
   --font-serif: Fraunces, Georgia, serif;
 }
+.carousel-admin-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 24px; margin-top: 24px; }
+.carousel-admin-item { min-width: 0; padding: 20px; border: 1px solid var(--border); border-radius: 14px; }
+.carousel-admin-item > img { width: 100%; height: 180px; object-fit: contain; background: var(--surface-2); border-radius: 8px; }
 body:has(.dashboard-main) {
   --font-sans: Montserrat, 'Segoe UI', system-ui, sans-serif;
   --font-display: 'Glacial Indifference', Montserrat, 'Segoe UI', sans-serif;
@@ -136,9 +139,12 @@ input[type=file] { overflow: hidden; }
 }
 
 /* Partner artwork stays neutral and legible at every carousel width. */
-.public-site .partner-logos { grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr)); gap: 24px; }
-.public-site .partner-logo { min-width: 0; padding: 16px; min-height: 190px; }
+.public-site .partner-section { min-width: 0; }
+.public-site .partner-logos { display: flex; gap: 16px; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; padding-block: 12px; }
+.public-site .partner-logos .partner-logo { box-sizing: border-box; flex: 0 0 min(220px, 75vw); scroll-snap-align: start; min-width: 0; padding: 16px; min-height: 190px; }
 .public-site .partner-logo img { width: min(100%, 220px); height: 150px; object-fit: contain; filter: grayscale(1); opacity: .85; }
+.public-site .partner-logo img[hidden] { display: none; }
+.public-site .partner-logo .partner-name { display: block; max-width: 100%; white-space: normal; font-size: 14px; line-height: 1.5; text-align: center; }
 .public-site .partner-logo :is(strong, span) { color: #617083; overflow-wrap: anywhere; }
 .viewer-prev, .viewer-next, .ss-btn[data-ss=prev], .ss-btn[data-ss=next] { display: grid; place-items: center; flex: 0 0 auto; width: 48px; height: 48px; min-width: 48px; min-height: 48px; padding: 10px; border-radius: 50%; }
 :is(.viewer-prev, .viewer-next, .ss-btn[data-ss=prev], .ss-btn[data-ss=next]) svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

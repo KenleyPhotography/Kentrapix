@@ -12,9 +12,10 @@ export function loadPublic(path, { fresh = false } = {}) {
   return pending.get(path);
 }
 export const normalized = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLocaleLowerCase('fr');
-export function filterPhotographers(people, { search = '', specialty = '', location = '', availability = '' } = {}) {
+export function filterPhotographers(people, { search = '', specialty = '', location = '', availability = '', profession = '' } = {}) {
   const term = normalized(search);
   return people.filter(person => (!term || normalized([person.name, person.fullName, person.location].join(' ')).includes(term))
+    && (!profession || (person.profession || 'photographer') === profession)
     && (!specialty || person.specialties?.includes(specialty))
     && (!location || normalized(person.location) === normalized(location))
     && (!availability || (availability === 'available' ? person.available === true : person.available !== true)));

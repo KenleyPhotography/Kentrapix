@@ -34,6 +34,10 @@
     .legal-title { position: relative; z-index: 1; margin-top: 44px; }
     h1 { margin: 0; font-family: var(--font-serif, 'Fraunces', serif); font-size: clamp(2rem, 1.4rem + 3vw, 3rem); font-weight: 400; letter-spacing: -0.03em; color: #fff; }
     .legal-date { margin: 10px 0 0; color: rgba(255, 255, 255, 0.78); font-size: 0.9rem; }
+    .legal-toc { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px 20px; padding: 20px 0 0; list-style: none; }
+    .legal-toc a { display: block; padding: 8px 0; text-underline-offset: 3px; }
+    a:focus-visible { outline: 3px solid #e7a929; outline-offset: 4px; }
+    @media (max-width: 480px) { .legal-nav { flex-wrap: wrap; } .legal-title { margin-top: 28px; } }
     main { max-width: 760px; margin: -36px auto 0; padding: 0 16px 56px; position: relative; z-index: 2; }
     .legal-card { padding: clamp(22px, 4vw, 40px); border: 1px solid var(--border); border-radius: 22px; background: var(--surface); box-shadow: 0 18px 50px rgba(18, 101, 216, 0.1); }
     .legal-intro { margin: 0 0 8px; color: var(--ink); font-size: 1.02rem; line-height: 1.7; }
@@ -60,12 +64,26 @@
     </div>
     <div class="legal-title">
       <h1>Conditions d’utilisation</h1>
-      <p class="legal-date">Dernière mise à jour : 9 octobre 2026</p>
+      <p class="legal-date">Version du 4 décembre 2026 · Clients, photographes et studios</p>
     </div>
   </header>
   <main>
    <div class="legal-card">
-    <p class="legal-intro">KentraPix est une plateforme de galeries photo privées : les photographes y déposent les photos de leurs séances et événements, et leurs clients les retrouvent, les choisissent, les téléchargent et les partagent avec leurs proches. En créant un compte, en vous connectant ou en ouvrant un lien de partage, vous acceptez les présentes conditions.</p>
+    <p class="legal-intro">Ces conditions s’adressent aux <strong>photographes et studios</strong> qui utilisent KentraPix pour présenter et livrer leur travail, aux <strong>clients</strong> qui accèdent à leurs photos et aux <strong>proches invités</strong> à consulter une galerie. Elles précisent les règles d’accès, les engagements de chacun et les conditions d’utilisation des photos.</p>
+    <p class="legal-intro">Prenez connaissance de ces conditions avant de créer un compte ou d’utiliser le service. L’abonnement à KentraPix concerne les outils de la plateforme ; la séance photo et les droits accordés au client font l’objet d’un accord distinct avec le photographe.</p>
+    <nav aria-label="Accès rapide aux conditions">
+      <ul class="legal-toc">
+        <li><a href="#photographes">Photographes et studios</a></li>
+        <li><a href="#abonnements">Abonnements et paiements</a></li>
+        <li><a href="#comptes">Comptes et accès</a></li>
+        <li><a href="#photos">Droits sur les photos</a></li>
+        <li><a href="#usage">Clients et invités</a></li>
+        <li><a href="#conservation">Conservation et sauvegardes</a></li>
+        <li><a href="#donnees">Données personnelles</a></li>
+        <li><a href="#suspension">Suspension et fermeture</a></li>
+        <li><a href="#modifications">Réclamations et contact</a></li>
+      </ul>
+    </nav>
 
     <section id="service">
       <h2>1. Le service</h2>
@@ -73,24 +91,54 @@
       <p>Le service est accessible depuis un navigateur et peut être installé comme application sur un ordinateur ou un téléphone.</p>
     </section>
 
+    <section id="photographes">
+      <h2>2. Photographes et studios : vos engagements</h2>
+      <p>Le photographe est responsable des informations de son profil, de son portfolio, des contenus publiés et des accès qu’il accorde à ses collaborateurs, clients et invités.</p>
+      <ul>
+        <li>Publiez uniquement des photos et contenus dont vous détenez les droits ou pour lesquels vous disposez des autorisations nécessaires. Ne présentez pas le travail d’un tiers comme le vôtre.</li>
+        <li>Obtenez les autorisations nécessaires pour les personnes reconnaissables, notamment les mineurs, et respectez la confidentialité des séances. L’accès à une galerie privée ne vaut pas autorisation de publier les images dans votre portfolio, sur les réseaux sociaux ou dans une publicité.</li>
+        <li>Informez vos clients du prix de la prestation, des délais, du nombre de photos livrées, des retouches incluses, des droits d’utilisation et de la durée d’accès à la galerie. Précisez les conditions d’annulation et de remboursement de votre prestation dans votre propre accord.</li>
+        <li>Vérifiez les destinataires, les permissions de téléchargement et les liens de partage avant la livraison. Prévenez vos clients avant de retirer une galerie afin qu’ils puissent récupérer les photos auxquelles ils ont droit.</li>
+        <li>Conservez une copie indépendante de vos originaux et des fichiers livrés. KentraPix est un outil de présentation et de livraison ; il ne constitue pas un engagement d’archivage permanent.</li>
+      </ul>
+      <p>Le photographe organise et réalise sa prestation sous sa responsabilité. Un profil sur KentraPix ne signifie pas, à lui seul, que le photographe est salarié de la plateforme ou que KentraPix garantit sa prestation.</p>
+      <p>Ces obligations concernent aussi les vidéos, musiques, textes, logos et témoignages ajoutés au profil ou aux galeries. Le photographe veille à disposer des licences nécessaires et à n’ouvrir aux membres de son équipe que les accès utiles à leur mission. Il reste responsable de ses devis, contrats, factures et obligations professionnelles.</p>
+    </section>
+
+    <section id="abonnements">
+      <h2>3. Abonnements, paiements et renouvellement</h2>
+      <p>Les fonctionnalités, prix, périodes et limites applicables sont présentés sur la <a href="/tarifs">page Tarifs</a> et dans votre suivi privé. Le forfait Portfolio permet de présenter votre travail et vos coordonnées ; le forfait Studio ajoute les outils de réservation, de gestion et de livraison des photos, selon les fonctionnalités disponibles.</p>
+      <ul>
+        <li>Avant tout transfert, vérifiez le forfait, la période choisie, le montant et le destinataire affichés dans le formulaire officiel. Envoyez le TransCode correspondant à votre paiement et utilisez l’adresse e-mail de votre compte photographe.</li>
+        <li>Une demande envoyée ne constitue pas une activation : le paiement doit être vérifié par le propriétaire de KentraPix. La date d’échéance apparaît dans votre suivi privé après activation.</li>
+        <li>Le renouvellement se demande depuis la page Tarifs avec le même e-mail. Anticipez votre échéance pour éviter une interruption d’accès aux fonctionnalités payantes.</li>
+        <li>Respectez les limites de publication et de stockage attribuées à votre compte. Pour les modifier, contactez KentraPix avant d’envoyer des fichiers supplémentaires.</li>
+      </ul>
+      <p>Pour arrêter votre abonnement, demander un changement de forfait ou signaler un paiement en double ou erroné, écrivez à <a href="mailto:kentrapix@gmail.com">kentrapix@gmail.com</a> avec les références du paiement, sans communiquer votre mot de passe. Les modalités d’un éventuel remboursement doivent être confirmées avec KentraPix, sous réserve des droits prévus par la loi applicable.</p>
+      <p>Dans le parcours de paiement par transfert et TransCode, le renouvellement nécessite une nouvelle demande et une vérification : l’envoi d’une demande ne déclenche pas de prélèvement automatique. Un changement de tarif doit être communiqué avant un prochain paiement ; le prix et la période confirmés pour un abonnement déjà activé restent ceux de cette période.</p>
+      <p>Une demande de remboursement doit préciser le montant, la date, le forfait et le motif. KentraPix vérifie le paiement et répond sur la suite proposée ; aucune restitution n’est promise avant cette vérification. Ces conditions ne suppriment aucun recours ou droit impératif applicable.</p>
+      <p>Le paiement de l’abonnement du photographe est distinct du paiement d’une séance ou de photos par un client. Les désaccords relatifs à la prestation photo doivent être adressés au photographe concerné.</p>
+    </section>
+
     <section id="comptes">
-      <h2>2. Comptes et accès</h2>
+      <h2>4. Comptes et accès</h2>
       <ul>
         <li>Un compte est personnel. Vous êtes responsable de la confidentialité de votre mot de passe et des actions réalisées avec votre compte.</li>
         <li>Les informations de votre compte (nom, adresse e-mail, téléphone) doivent être exactes. Vous pouvez les modifier depuis « Mon profil ».</li>
         <li>Un mot de passe temporaire reçu du studio doit être remplacé lors de la première connexion.</li>
-        <li>Prévenez immédiatement votre photographe si vous pensez que votre compte est utilisé par quelqu’un d’autre.</li>
+        <li>Prévenez immédiatement votre photographe si vous pensez que votre compte client est utilisé par quelqu’un d’autre. Pour un compte photographe ou studio, contactez directement KentraPix à <a href="mailto:kentrapix@gmail.com">kentrapix@gmail.com</a>.</li>
       </ul>
     </section>
 
     <section id="photos">
-      <h2>3. Photos et droits d’auteur</h2>
+      <h2>5. Photos et droits d’auteur</h2>
       <p>Les photos restent l’œuvre du photographe qui les a réalisées. Leur dépôt sur KentraPix ne transfère aucun droit d’auteur, ni à KentraPix, ni au client, au-delà de ce que prévoit l’accord conclu entre le client et son photographe.</p>
       <p>KentraPix héberge les photos uniquement pour fournir le service (affichage, miniatures, filigrane en mode sélection, téléchargement) et ne les utilise à aucune autre fin.</p>
+      <p>En déposant un contenu, vous autorisez KentraPix et ses prestataires techniques à le stocker, le traiter et le transmettre dans la mesure nécessaire aux fonctions que vous activez. Cette autorisation est non exclusive et ne constitue pas une cession de propriété. La publication sur un portfolio ou dans une galerie publique dépend de vos réglages et des autorisations des personnes concernées.</p>
     </section>
 
     <section id="usage">
-      <h2>4. Utilisation des photos</h2>
+      <h2>6. Clients et invités : utilisation des photos</h2>
       <ul>
         <li>Les photos téléchargées sont destinées à un usage personnel et familial, sauf accord écrit différent avec le photographe.</li>
         <li>Toute utilisation commerciale, revente, modification visant à retirer une signature ou un filigrane, ou publication présentée comme votre propre travail est interdite sans l’accord du photographe.</li>
@@ -100,7 +148,7 @@
     </section>
 
     <section id="partage">
-      <h2>5. Partage famille</h2>
+      <h2>7. Partage famille</h2>
       <p>Un client (ou le studio pour lui) peut créer un lien de partage protégé par un mot de passe. Toute personne disposant du lien et du mot de passe peut voir la galerie, et selon les réglages du lien, télécharger les photos et laisser des commentaires.</p>
       <ul>
         <li>Ne transmettez le lien et le mot de passe qu’aux personnes de confiance. Vous êtes responsable des accès que vous accordez.</li>
@@ -109,47 +157,61 @@
     </section>
 
     <section id="contenus">
-      <h2>6. Commentaires et messages</h2>
+      <h2>8. Commentaires et messages</h2>
       <p>Les commentaires et messages doivent rester respectueux. Sont interdits les contenus injurieux, haineux, menaçants, illégaux ou portant atteinte à la vie privée d’autrui. Le client et le studio peuvent supprimer les commentaires laissés sur leurs galeries.</p>
     </section>
 
     <section id="conservation">
-      <h2>7. Durée de disponibilité</h2>
-      <p>Une galerie peut avoir une date de fin de disponibilité fixée par le studio. Un rappel est envoyé quelques jours avant. Après cette date, la galerie n’est plus accessible : pensez à télécharger vos photos préférées à temps. Le studio peut aussi archiver ou supprimer une galerie.</p>
+      <h2>9. Durée de disponibilité</h2>
+      <p>Une galerie peut avoir une date de fin de disponibilité fixée par le studio. Consultez la date de disponibilité de votre galerie ; ne comptez pas uniquement sur un éventuel rappel. Après cette date, la galerie n’est plus accessible : pensez à télécharger vos photos préférées à temps. Le studio peut aussi archiver ou supprimer une galerie.</p>
+      <p>L’expiration de l’accès, l’archivage et la suppression sont des opérations différentes : une galerie inaccessible peut encore être conservée par le studio. Avant toute suppression, le photographe doit vérifier ses engagements de livraison et ses obligations de conservation. Les clients doivent enregistrer leurs fichiers autorisés sur un support personnel ; les photographes doivent conserver leurs propres sauvegardes, indépendamment de KentraPix.</p>
     </section>
 
     <section id="donnees">
-      <h2>8. Données personnelles</h2>
+      <h2>10. Données personnelles</h2>
       <p>KentraPix traite uniquement les données nécessaires au service :</p>
       <ul>
-        <li><strong>Compte</strong> : nom, adresse e-mail, téléphone (facultatif), photo de profil (facultative), mot de passe stocké sous forme chiffrée.</li>
+        <li><strong>Compte</strong> : nom, adresse e-mail, téléphone (facultatif), photo de profil (facultative), mot de passe protégé par hachage.</li>
         <li><strong>Utilisation</strong> : favoris, sélections, commentaires, téléchargements, dernière connexion, ouvertures des liens de partage.</li>
         <li><strong>Partage famille</strong> : le prénom indiqué par le visiteur lorsqu’il commente.</li>
+        <li><strong>Activité professionnelle</strong> : profil du photographe, coordonnées, réservations, informations de facturation, contrats et références de paiement renseignés dans les outils utilisés.</li>
+        <li><strong>Sécurité et notifications</strong> : informations techniques de connexion et, si vous les activez, abonnement aux notifications sur votre appareil.</li>
         <li><strong>Cookies</strong> : uniquement des cookies techniques de session (connexion, accès à un lien de partage). Aucun cookie publicitaire ni de mesure d’audience.</li>
       </ul>
       <p>Ces données servent à faire fonctionner le service et à envoyer les e-mails liés à vos galeries (accès, nouvelles photos, rappels, notifications). Elles ne sont ni vendues ni utilisées à des fins publicitaires. Elles sont hébergées chez des prestataires techniques (base de données, stockage des photos, envoi d’e-mails) dans le seul but de fournir le service.</p>
-      <p>Vous pouvez demander l’accès, la correction ou la suppression de vos données à votre photographe.</p>
+      <p>Pour les données de votre séance ou galerie, contactez votre photographe, qui détermine les destinataires et l’usage de ces contenus. Pour votre compte KentraPix, votre abonnement ou une demande que le photographe ne peut pas traiter, contactez <a href="mailto:kentrapix@gmail.com">kentrapix@gmail.com</a>. Indiquez l’adresse e-mail du compte et la demande d’accès, de correction ou de suppression ; ne transmettez jamais votre mot de passe. Une vérification d’identité peut être nécessaire pour protéger vos données.</p>
+      <p>La durée de conservation dépend du service utilisé, des instructions du studio et des obligations de sécurité, de facturation ou de gestion d’un litige. La fermeture d’un compte ne signifie pas que toutes les pièces comptables ou traces nécessaires sont immédiatement effacées. Les notifications peuvent être désactivées dans votre navigateur ou sur votre appareil.</p>
     </section>
 
     <section id="securite">
-      <h2>9. Sécurité</h2>
-      <p>Les galeries sont privées : elles ne sont pas indexées par les moteurs de recherche et ne s’ouvrent qu’après connexion ou avec le mot de passe d’un lien de partage. Les connexions sont chiffrées et les tentatives répétées de mot de passe sont bloquées temporairement. Aucun système n’étant infaillible, gardez une copie de vos photos importantes.</p>
+      <h2>11. Sécurité</h2>
+      <p>Les galeries clients privées sont accessibles selon les permissions du studio, après connexion ou au moyen d’un partage autorisé. Elles sont distinctes du portfolio et des contenus volontairement rendus publics. Des directives techniques demandent aux moteurs de recherche de ne pas indexer les espaces privés ; elles ne remplacent pas les contrôles d’accès. Les connexions au site utilisent HTTPS et des protections limitent les tentatives répétées de connexion. Aucun système n’étant infaillible, gardez une copie de vos photos importantes et protégez vos identifiants.</p>
+    </section>
+
+    <section id="usages-interdits">
+      <h2>12. Usages interdits et signalements</h2>
+      <p>Il est interdit de publier un contenu illicite, de harceler une personne, d’usurper une identité, de transmettre des fichiers malveillants, de contourner les restrictions d’accès ou de télécharger des galeries sans autorisation. Ne partagez pas les données de vos clients au-delà de ce qui est nécessaire à votre prestation.</p>
+      <p>Pour signaler une photo publiée sans autorisation, un compte frauduleux ou un incident, contactez <a href="mailto:kentrapix@gmail.com">kentrapix@gmail.com</a> en précisant la galerie ou le profil concerné et la nature du problème. Évitez de transmettre des photos privées si elles ne sont pas nécessaires au traitement de votre demande.</p>
     </section>
 
     <section id="suspension">
-      <h2>10. Suspension et suppression</h2>
+      <h2>13. Suspension et suppression</h2>
+      <p>KentraPix peut restreindre un accès en cas d’abus, de risque pour la sécurité ou de non-respect de ces conditions. Un abonnement arrivé à échéance peut entraîner une interruption des fonctionnalités payantes. Pour régulariser votre situation ou contester une restriction, contactez KentraPix.</p>
+      <p>Avant de demander la fermeture de votre compte photographe, récupérez vos fichiers et les informations nécessaires à votre activité, puis informez vos clients des conséquences sur leurs accès.</p>
+      <p>Une restriction vise les fonctions ou contenus concernés lorsque cela permet de traiter le problème. Une intervention immédiate peut être nécessaire pour protéger les utilisateurs ou le service. Vous pouvez demander le motif de la restriction et son réexamen à <a href="mailto:kentrapix@gmail.com">kentrapix@gmail.com</a>, avec les références de votre compte, sans transmettre de données privées inutiles.</p>
       <p>Le studio peut mettre un compte en pause (l’accès est alors bloqué jusqu’à sa réactivation) ou le supprimer, notamment en cas de non-respect des présentes conditions ou à la fin de la relation avec le client. La suppression d’un compte efface ses favoris, sélections, commentaires et liens de partage ; ses galeries sont supprimées ou conservées par le studio selon son choix.</p>
     </section>
 
     <section id="responsabilite">
-      <h2>11. Responsabilité</h2>
+      <h2>14. Responsabilité</h2>
       <p>KentraPix s’efforce d’assurer un service disponible et fiable, sans pouvoir garantir une disponibilité permanente (maintenance, panne d’un prestataire, coupure réseau). Le contenu des galeries relève de la responsabilité du studio qui les publie. KentraPix ne peut être tenu responsable d’un usage des photos contraire aux présentes conditions.</p>
+      <p>Chacun répond de ses propres engagements et manquements dans les limites de la loi applicable. Aucune disposition de cette page n’exclut une responsabilité que la loi interdit d’exclure. Pour un problème technique, contactez KentraPix ; pour la qualité d’une séance, la livraison, les retouches ou les droits convenus, adressez votre réclamation au photographe.</p>
     </section>
 
     <section id="modifications">
-      <h2>12. Modifications et contact</h2>
-      <p>Ces conditions peuvent évoluer. La date de mise à jour figure en haut de cette page ; en continuant à utiliser KentraPix après une modification, vous acceptez la nouvelle version.</p>
-      <p>Pour toute question sur vos galeries, vos photos ou vos données, contactez directement votre photographe, par exemple en répondant à l’un des e-mails reçus de KentraPix.</p>
+      <h2>15. Modifications et contact</h2>
+      <p>Ces conditions peuvent évoluer. Chaque version porte une date de mise à jour. Les changements importants concernant les abonnements ou les engagements des utilisateurs sont communiqués par les moyens de contact du compte ou dans le service avant leur application, sauf nécessité immédiate de sécurité ou obligation légale. Lorsqu’un consentement distinct est nécessaire, il doit être recueilli séparément.</p>
+      <p>Pour vos galeries et prestations, contactez votre photographe. Pour la plateforme, un abonnement photographe, un signalement ou une réclamation, écrivez à <a href="mailto:kentrapix@gmail.com">kentrapix@gmail.com</a>. Décrivez les faits, la date et la solution demandée afin de permettre une recherche de résolution amiable. Cette démarche ne vous prive pas des recours prévus par la loi applicable.</p>
     </section>
     <div class="legal-back-wrap"><a class="legal-back" href="/"> Retour</a></div>
    </div>

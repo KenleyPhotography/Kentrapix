@@ -2,14 +2,15 @@ import { z, ZodError } from 'zod';
 
 // Messages de validation par défaut en français (les champs importants ont leur propre message).
 const FIELD_NAMES = { name: 'nom', email: 'e-mail', password: 'mot de passe', subject: 'objet', message: 'message', date: 'date', type: 'type', clientId: 'destinataire' };
-z.setErrorMap((issue, ctx) => {
-  const field = FIELD_NAMES[issue.path.at(-1)] || issue.path.join('.') || 'valeur';
-  if (issue.code === 'invalid_type' && issue.received === 'undefined') return { message: `Champ obligatoire : ${field}.` };
+z.setErrorMap((issue) => {
+  const issuePath = issue.path || [];
+  const field = FIELD_NAMES[issuePath.at(-1)] || issuePath.join('.') || 'valeur';
+  if (issue.code === 'invalid_type' && issue.input === undefined) return { message: `Champ obligatoire : ${field}.` };
   if (issue.code === 'invalid_type') return { message: `Valeur invalide : ${field}.` };
   if (issue.code === 'too_big') return { message: `Trop long : ${field}.` };
   if (issue.code === 'too_small') return { message: `Trop court : ${field}.` };
   if (issue.code === 'unrecognized_keys') return { message: 'Champ non autorisé.' };
-  return { message: ctx.defaultError };
+  return { message: `Valeur invalide : ${field}.` };
 });
 import multer from 'multer';
 import { config } from '../config.js';

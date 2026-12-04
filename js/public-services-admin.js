@@ -1,5 +1,6 @@
 import { bindSubscriptions } from './subscriptions-admin.js';
 import { bindPartners } from './partners-admin.js';
+import { bindCarousel } from './carousel-admin.js';
 import { api, escape, service } from './service.js';
 
 export function publicServicesSection() {
@@ -17,11 +18,13 @@ export async function bindPublicServices(toast) {
         <fieldset><legend>Photographes autorisés à recevoir des réservations</legend>
           ${staff.map(({ id, name }) => `<div><label><input type="checkbox" name="staff" value="${escape(id)}" ${selected.includes(id) ? 'checked' : ''}> ${escape(name)}</label></div>`).join('')}
         </fieldset>
-        <fieldset><legend>Photographes visibles dans l’équipe publique</legend>
+        <fieldset><legend>Photographes et graphistes visibles dans l’équipe publique</legend>
           ${staff.map(({ id, name }) => `<div><label><input type="checkbox" name="team" value="${escape(id)}" ${teamSelected.includes(id) ? 'checked' : ''}> ${escape(name)}</label></div>`).join('')}
         </fieldset>
         <button class="btn primary" type="submit">Enregistrer</button>
       </form>
+      <section class="dashboard-section"><h3>Métiers des créatifs</h3><p>Créez les comptes dans Équipe, puis choisissez leur métier et les profils à publier ci-dessus.</p>
+      <div class="quota-grid">${staff.map(person => `<form class="bk-form" data-profession="${escape(person.id)}"><label>${escape(person.name)}<select name="profession"><option value="photographer" ${person.profession !== 'graphic_designer' ? 'selected' : ''}>Photographe</option><option value="graphic_designer" ${person.profession === 'graphic_designer' ? 'selected' : ''}>Graphiste</option></select></label><button class="btn">Enregistrer le métier</button></form>`).join('')}</div></section>
       <section class="dashboard-section portfolio-quotas"><h3>Limites des portfolios</h3>
       <div class="quota-grid">
       ${staff.map(({ id, name, portfolioPhotoLimit }) => `<form class="bk-form" data-quota="${escape(id)}">
@@ -34,6 +37,22 @@ export async function bindPublicServices(toast) {
     partners.className = 'dashboard-section partner-settings';
     section.append(partners);
     bindPartners(partners, toast);
+    const carousel = document.createElement('section');
+    carousel.id = 'carousel-settings';
+    carousel.className = 'dashboard-section';
+    section.append(carousel);
+    bindCarousel(carousel, toast);
+    section.querySelectorAll('[data-profession]').forEach(form => {
+      form.onsubmit = async event => {
+        event.preventDefault();
+        const button = form.querySelector('button'); button.disabled = true;
+        try {
+          await api('/api/admin/public-services/' + encodeURIComponent(form.dataset.profession) + '/profession', { method: 'PUT', body: { profession: form.elements.profession.value } });
+          toast('Métier enregistré.');
+        } catch (error) { toast(error.message); }
+        finally { button.disabled = false; }
+      };
+    });
     section.append(operations);
     bindBookingOperations(operations, toast);
     const subscriptions = document.createElement('section');

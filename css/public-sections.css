@@ -1,0 +1,108 @@
+/* Alternating paper and ink sections for the public photographer directory. */
+.public-site .public-review-grid { gap: 24px; padding: 8px 0 20px; align-items: stretch; }
+.public-site .public-review { box-sizing: border-box; flex: 0 0 calc((100% - 24px) / 2); min-width: 0; padding: clamp(24px, 3vw, 40px); background: #fff5e6; color: #0b315a; border: 0; border-radius: 20px; display: flex; flex-direction: column; }
+.public-site .public-review blockquote { color: #000; font-size: clamp(16px, 1.6vw, 20px); line-height: 1.8; margin: 22px 0 30px; }
+.public-site .public-review figcaption.public-review-person { display: flex; align-items: center; margin-top: auto; gap: 14px; }
+.public-site .public-review-person > span:last-child { display: grid; gap: 4px; }
+.public-site .public-review-controls { flex-wrap: wrap; gap: 12px; margin-bottom: 24px; }
+.public-site .public-review-controls button { box-sizing: border-box; flex: 0 0 auto; width: 48px; height: 48px; padding: 12px; border: 1px solid #fff5e680; background: transparent; color: #fff5e6; cursor: pointer; font: inherit; }
+.public-site .public-review-controls button:hover { background: #fff5e6; color: #0b315a; }
+.public-site .public-review-controls svg { display: block; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.public-site #testimonials-pause { width: auto; border-radius: 24px; padding-inline: 20px; font-size: 14px; }
+.public-site .portfolio-like { display: inline-flex; align-items: center; min-height: 44px; margin-top: 10px; padding: 10px 16px; border: 1px solid #c5d3e2; border-radius: 24px; background: #fff5e6; color: #0b315a; font: inherit; cursor: pointer; }
+.public-site .portfolio-like[aria-pressed="true"] { color: #aa2443; border-color: #aa2443; }
+.public-site .profile-feedback { margin-block: 48px; }
+.public-site .profile-review-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 20px; }
+.public-site .profile-review-card { min-width: 0; margin: 0; padding: 24px; border: 1px solid #dce5f0; border-radius: 16px; background: #fffaf2; color: #0b315a; }
+.public-site .profile-review-card blockquote { color: #000; margin: 16px 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.8; }
+.public-site .portfolio-review-form { display: grid; gap: 18px; max-width: 720px; margin-top: 32px; }
+.public-site .portfolio-review-form label { display: grid; gap: 8px; }
+.public-site .portfolio-review-form :is(select, textarea) { width: 100%; box-sizing: border-box; padding: 12px; border: 1px solid #b3c4d7; border-radius: 10px; font: inherit; color: #0b315a; background: #fff; }
+.public-site .portfolio-review-form .portfolio-review-consent { display: flex; align-items: flex-start; gap: 12px; font-size: 14px; line-height: 1.6; }
+.public-site .portfolio-review-consent input { flex: 0 0 auto; width: 20px; height: 20px; }
+@media (max-width: 700px) { .public-site .public-review { flex-basis: 100%; } .public-site .public-review-controls { justify-content: flex-start; } }
+.public-site .directory-filters { grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); }
+.public-site .creator-profession { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: #1265d8; margin: 8px 0; }
+.public-site .site-carousel-track { position: relative; display: flex; gap: 24px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; }
+.public-site .site-carousel-track figure { flex: 0 0 100%; min-width: 0; margin: 0; scroll-snap-align: start; }
+.public-site .site-carousel-track img { display: block; width: 100%; height: clamp(240px, 48vw, 580px); object-fit: contain; background: #0b315a; border-radius: 12px; }
+.public-site .site-carousel-track figcaption { padding-block: 16px; font-size: 17px; line-height: 1.6; overflow-wrap: anywhere; }
+.public-site .site-carousel-controls { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 24px; }
+.public-site .site-carousel-controls[hidden] { display: none; }
+.public-site .site-carousel-controls button { min-width: 44px; min-height: 44px; padding: 10px 18px; border: 1px solid #0b315a; border-radius: 24px; background: transparent; color: #0b315a; font: inherit; cursor: pointer; }
+.public-site { --paper: #fff5e6; --section-ink: #0b315a; --font-sans: Montserrat, 'Segoe UI', sans-serif; --font-display: Montserrat, 'Segoe UI', sans-serif; --font-serif: Montserrat, 'Segoe UI', sans-serif; }
+.public-site, .public-site :is(h1, h2, h3, h4, p, a, button, input, textarea, select, label, summary, blockquote, figcaption, .community-word) { font-family: var(--font-sans); }
+.public-site main > :is(.hero, .directory, .public-about-disclosure) {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  border-radius: 0;
+  padding: clamp(56px, 7vw, 104px) max(24px, calc((100% - 1180px) / 2));
+  background: var(--paper);
+  color: var(--section-ink);
+  border: 0;
+}
+.public-site main > .hero { min-height: auto; grid-template-columns: minmax(0, 1.15fr) minmax(0, .95fr); align-items: center; gap: clamp(32px, 4vw, 64px); padding-block: clamp(56px, 7vw, 104px); }
+.public-site .hero .hero-copy { min-width: 0; order: -1; padding: 0; }
+.public-site .hero h1 {
+  font-family: var(--font-sans);
+  font-weight: 900;
+  font-size: clamp(34px, 3.7vw, 56px);
+  line-height: 1.16;
+  letter-spacing: -.045em;
+  color: var(--section-ink);
+  margin: 0 0 28px;
+  text-wrap: balance;
+}
+.public-site .hero h1 em { color: #1265d8; font-weight: 900; font-style: italic; }
+.public-site .hero-copy > p:not(.public-eyebrow):not(.public-hero-note) { max-width: 46ch; font-size: clamp(16px, 1.35vw, 18px); line-height: 1.9; color: #405a72; margin: 0; }
+.public-site .hero .hero-art { position: relative; isolation: isolate; width: 100%; max-width: none; min-width: 0; box-sizing: border-box; padding: 0 0 64px; background: #edf1e7; border: 0; border-radius: 6px clamp(80px, 10vw, 140px) 6px 6px; overflow: visible; box-shadow: none; }
+.public-site .hero .hero-art::before, .public-site .hero .hero-art::after { content: none; }
+.public-site .hero .hero-art > img { display: block; width: 100%; height: auto; max-height: none; min-height: 0; aspect-ratio: 7 / 6; object-fit: contain; object-position: center bottom; border-radius: 0; transform: none; }
+.public-site .hero .hero-stamp { position: absolute; z-index: 2; right: -8px; bottom: 30px; display: block; box-sizing: border-box; width: 56%; max-width: 290px; padding: clamp(22px, 3vw, 36px); background: #d2ef88; color: #082445; font-family: var(--font-sans); font-weight: 900; white-space: normal; transform: rotate(-3deg); border-radius: 0; box-shadow: 0 12px 30px #0824450a; letter-spacing: -.025em; }
+.public-site .hero .hero-stamp > strong { display: block; font-size: clamp(16px, 1.9vw, 26px); line-height: 1.25; font-weight: 900; }
+.public-site .hero .hero-art:hover .hero-stamp { transform: rotate(-3deg); }
+.public-site .hero .hero-art:hover img { transform: none; }
+.public-site .hero .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 26px; margin-top: 36px; }
+.public-site .hero-actions > .primary { display: inline-flex; justify-content: center; align-items: center; padding: 18px 30px; min-height: 54px; max-width: 100%; box-sizing: border-box; border-radius: 999px; font-size: 14px; font-weight: 650; background: #1265d8; color: #fff; box-shadow: 0 6px 18px #1265d81a; transition: background .2s ease, box-shadow .2s ease; }
+.public-site .hero-actions > .primary:hover { background: #0d50b2; box-shadow: 0 8px 22px #1265d82a; }
+.public-site .hero-explore { display: inline-flex; align-items: center; color: #0b315a; font-size: 13px; font-weight: 600; min-height: 44px; padding-block: 8px; text-decoration: underline; text-decoration-color: #0b315a50; text-underline-offset: 6px; }
+.public-site .hero .public-hero-note { border-top: 1px solid #0b315a22; padding-top: 20px; margin-top: 30px; font-size: 12px; line-height: 1.7; color: #52677e; }
+@media (max-width: 860px) { .public-site main > .hero { grid-template-columns: minmax(0, 1fr); gap: 40px; } .public-site .hero .hero-copy { max-width: 640px; } .public-site .hero .hero-art { max-width: 560px; justify-self: center; } }
+.public-site main > .directory > h2 {
+  max-width: 24ch;
+  font-family: var(--font-sans);
+  font-size: clamp(34px, 4.3vw, 62px);
+  font-weight: 500;
+  line-height: 1.12;
+  letter-spacing: -.035em;
+  margin: 12px 0 24px;
+  color: inherit;
+}
+.public-site main > :is(#temoignages, #how-it-works, #contact) { background: var(--section-ink); color: var(--paper); }
+.public-site main > :is(#temoignages, #how-it-works, #contact) :is(h2, .public-eyebrow, .public-section-lead, #testimonials-status) { color: var(--paper); }
+.public-site #contact > div > p { color: #e2d9cb; }
+.public-site #contact .contact-badge-pill { color: var(--paper); border-color: #fff5e63d; background: #ffffff0a; }
+.public-site #how-it-works ol { counter-reset: journey; gap: 24px; }
+.public-site #how-it-works li { background: transparent; border: 1px solid #fff5e645; color: var(--paper); padding: 28px; border-radius: 4px; }
+.public-site #how-it-works li::before { background: var(--paper); color: var(--section-ink); }
+.public-site #annuaire .directory-filters { background: #fffaf2; border: 1px solid #dfd5c6; box-shadow: none; }
+.public-site #annuaire .cards { margin-top: 32px; }
+.public-site #inspiration { border-bottom: 1px solid #dfd5c6; }
+.public-site #pour-photographes { padding-block: 24px; }
+.public-site #pour-photographes > summary { padding-inline: 0; font-size: clamp(20px, 2vw, 28px); }
+.public-site #pour-photographes .photographer-entry-grid { padding-inline: 0; }
+.public-site main > #a-propos { padding-block: 28px; }
+.public-site #a-propos > summary { padding-inline: 0; }
+.public-site #a-propos .editorial-about { padding-inline: 0; }
+.public-site #partenaires { padding-block: 56px; }
+.public-site #partenaires .partner-name { color: var(--section-ink); }
+@media (max-width: 700px) {
+  .public-site main > .hero { grid-template-columns: minmax(0, 1fr); min-height: auto; padding-top: 48px; }
+  .public-site .hero .hero-art { width: 100%; max-width: 480px; justify-self: center; max-height: none; overflow: visible; box-shadow: none; padding-bottom: 60px; }
+  .public-site .hero .hero-art > img { height: auto; max-height: none; object-fit: contain; }
+  .public-site .hero .hero-stamp { padding: clamp(18px, 5vw, 28px); bottom: 28px; }
+  .public-site .hero .hero-stamp > strong { font-size: clamp(16px, 3.8vw, 22px); }
+  .public-site main > .directory { padding-block: 56px; }
+}
