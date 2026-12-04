@@ -43,6 +43,13 @@ test('a running backend restarts on changed secrets and reuses unchanged configu
   await backend.startOnce();
   assert.equal(starts, 2); assert.equal(destroys, 2);
   assert.equal(appliedEnv.VAPID_PRIVATE_KEY, 'updated-private-key');
+  // The runtime can omit the image from inspect(); the deployed image must still invalidate the configuration.
+  container.inspect = async () => ({ labels });
+  container.images.base = 'new-image';
+  await backend.startOnce();
+  assert.equal(starts, 3); assert.equal(destroys, 3);
+  await backend.startOnce();
+  assert.equal(starts, 3); assert.equal(destroys, 3);
 });
 
 test('edge routes the directory, legal page and API to their intended services', async () => {

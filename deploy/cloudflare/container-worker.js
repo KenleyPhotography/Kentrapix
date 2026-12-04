@@ -141,7 +141,10 @@ export class KentraPixBackend extends DurableObject {
   async startOnce() {
     const container = this.ctx.container;
     const containerEnv = makeContainerEnv(this.env);
-    const encoded = new TextEncoder().encode(JSON.stringify(Object.entries(containerEnv).sort(([a], [b]) => a.localeCompare(b))));
+    const encoded = new TextEncoder().encode(JSON.stringify({
+      image: container.images?.base || null,
+      environment: Object.entries(containerEnv).sort(([a], [b]) => a.localeCompare(b)),
+    }));
     const configHash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', encoded))]
       .map(byte => byte.toString(16).padStart(2, '0')).join('');
     console.log('[KentraPix] container info:', {
