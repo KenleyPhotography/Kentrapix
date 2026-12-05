@@ -117,7 +117,7 @@
         <section class="team-banner" aria-labelledby="team-banner-title"><div><p class="public-eyebrow">Rejoindre la plateforme</p><h2 id="team-banner-title">Présentez votre travail</h2><p>Proposez votre candidature et votre portfolio à KentraPix.</p></div><a class="outline" href="/reservation#devenir-photographe" data-open-application>Présenter ma candidature</a></section>
       </div>
     </details>
-    <details id="a-propos" class="directory public-about-disclosure"><summary>Découvrir KentraPix <span class="disclosure-symbol" aria-hidden="true">+</span></summary>
+    <details id="a-propos" class="directory public-about-disclosure" open><summary><span class="about-discovery-heading"><small>Notre collectif, votre histoire</small><strong>Découvrir KentraPix</strong></span><span class="disclosure-symbol" aria-hidden="true">+</span></summary>
     <section class="editorial-about" aria-labelledby="about-title">
       <div class="about-art"><img src="/img/equipe-kentra.png" alt="L’équipe KentraPix, entre photographie et création"
           loading="lazy" width="700" height="600"><span class="about-stamp">Un regard.<br>Une rencontre.<br>Un
@@ -248,6 +248,7 @@
     </section>
     <section id="partenaires" class="directory partner-section" aria-labelledby="partners-title">
       <h2 id="partners-title">Nos partenaires</h2>
+      <button type="button" id="partners-pause" class="playback-icon" aria-label="Mettre en pause les logos" hidden></button>
       <div id="partner-logos" class="partner-logos"></div>
       <p id="partner-status" role="status"></p>
     </section>
@@ -290,7 +291,7 @@
   </footer>
   <script type="module" src="/js/public-gallery.js"></script>
   <script src="/js/photographes.js" defer></script>
-  <script src="/js/partners-carousel.js" defer></script>
+  <script type="module" src="/js/partners-carousel.js"></script>
   <script type="module" src="/js/site-carousel.js"></script>
   <script src="/js/public-home.js" defer></script>
   <script type="module" src="/js/public-editorial.js"></script>

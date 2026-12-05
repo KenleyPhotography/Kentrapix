@@ -1,3 +1,4 @@
+import { setPlaybackIcon } from './playback-control.js';
 const section = document.getElementById('site-carousel');
 if (section && !new URLSearchParams(location.search).has('id')) {
   const track = section.querySelector('.site-carousel-track');
@@ -5,7 +6,7 @@ if (section && !new URLSearchParams(location.search).has('id')) {
   const status = section.querySelector('[role="status"]');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let stopped = reduced.matches;
-  const update = () => { section.classList.toggle('is-paused', stopped); pause.textContent = stopped ? 'Reprendre' : 'Pause'; pause.setAttribute('aria-pressed', String(stopped)); };
+  const update = () => { section.classList.toggle('is-paused', stopped); setPlaybackIcon(pause, stopped, 'les photos'); };
   pause.onclick = () => { stopped = !stopped; update(); };
   reduced.addEventListener('change', () => { stopped = reduced.matches; update(); });
   fetch('/api/public/carousel').then(response => {
