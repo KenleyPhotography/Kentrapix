@@ -10,8 +10,14 @@
 .public-site .public-review-controls button:hover { background: #fff5e6; color: #0b315a; }
 .public-site .public-review-controls svg { display: block; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .public-site #testimonials-pause { width: auto; border-radius: 24px; padding-inline: 20px; font-size: 14px; }
-.public-site .portfolio-like { display: inline-flex; align-items: center; min-height: 44px; margin-top: 10px; padding: 10px 16px; border: 1px solid #c5d3e2; border-radius: 24px; background: #fff5e6; color: #0b315a; font: inherit; cursor: pointer; }
-.public-site .portfolio-like[aria-pressed="true"] { color: #aa2443; border-color: #aa2443; }
+.public-site .profile-portfolio .works > figure { display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: center; }
+.public-site .profile-portfolio .works > figure > a { grid-column: 1 / -1; }
+.public-site .portfolio-like { display: inline-grid; place-items: center; width: 44px; height: 44px; min-height: 44px; margin: 0; padding: 13px; border: 0; border-radius: 50%; background: transparent; color: #52677e; cursor: pointer; transition: color .18s ease, background .18s ease; }
+.public-site .portfolio-like svg { display: block; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.public-site .portfolio-like:hover { color: #b42c50; background: #b42c500a; }
+.public-site .portfolio-like[aria-pressed="true"] { color: #b42c50; }
+.public-site .portfolio-like[aria-pressed="true"] svg { fill: currentColor; }
+.public-site .portfolio-like:disabled { opacity: .5; cursor: wait; }
 .public-site .profile-feedback { margin-block: 48px; }
 .public-site .profile-review-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 20px; }
 .public-site .profile-review-card { min-width: 0; margin: 0; padding: 24px; border: 1px solid #dce5f0; border-radius: 16px; background: #fffaf2; color: #0b315a; }

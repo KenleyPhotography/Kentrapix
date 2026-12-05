@@ -1,4 +1,9 @@
 const make = (tag, text, cls) => { const el = document.createElement(tag); if (text) el.textContent = text; if (cls) el.className = cls; return el; };
+function paintLike(button, value) {
+  const label = value.liked ? 'Retirer mon like' : 'Aimer cette photo';
+  button.setAttribute('aria-pressed', String(value.liked));
+  button.setAttribute('aria-label', label); button.title = label;
+}
 async function request(path, options = {}) {
   const response = await fetch('/api/public/portfolio-feedback/' + path, { ...options, headers: { 'Content-Type': 'application/json' } });
   const data = await response.json();
@@ -27,15 +32,14 @@ export async function mountPortfolioFeedback(profile, person) {
       section.append(list);
       profile.querySelectorAll('[data-portfolio-like]').forEach(button => {
         const value = data.likes.find(like => like.id === button.dataset.portfolioLike) || { count: 0, liked: false };
-        button.textContent = `${value.liked ? '♥' : '♡'} ${value.count} · J’aime`;
-        button.setAttribute('aria-pressed', String(value.liked));
+        paintLike(button, value);
         button.onclick = async () => {
           if (!data.authenticated) { status.textContent = 'Connectez-vous pour aimer une photo.'; section.append(status, login()); section.scrollIntoView({ block: 'nearest' }); return; }
           button.disabled = true;
           try {
             await request('photos/' + encodeURIComponent(value.id || button.dataset.portfolioLike) + '/like', { method: value.liked ? 'DELETE' : 'PUT' });
             value.count += value.liked ? -1 : 1; value.liked = !value.liked;
-            button.textContent = `${value.liked ? '♥' : '♡'} ${value.count} · J’aime`; button.setAttribute('aria-pressed', String(value.liked));
+            paintLike(button, value);
           } catch (error) { status.textContent = error.message; section.append(status); }
           finally { button.disabled = false; }
         };

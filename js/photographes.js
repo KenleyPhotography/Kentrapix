@@ -258,8 +258,9 @@
       open.setAttribute('aria-label', 'Agrandir la photo · ' + photo.category);
       open.append(image(photo));
       figure.append(open, element('figcaption', photo.category));
-      const like = element('button', '♡ J’aime', 'portfolio-like');
-      like.type = 'button'; like.dataset.portfolioLike = photo.id; like.setAttribute('aria-pressed', 'false');
+      const like = element('button', '', 'portfolio-like');
+      like.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></svg>';
+      like.type = 'button'; like.dataset.portfolioLike = photo.id; like.setAttribute('aria-pressed', 'false'); like.setAttribute('aria-label', 'Aimer cette photo'); like.title = 'Aimer cette photo';
       figure.append(like);
       works.append(figure);
     }
