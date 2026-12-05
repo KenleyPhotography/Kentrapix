@@ -1,9 +1,10 @@
 /* Alternating paper and ink sections for the public photographer directory. */
 .public-site .public-review-grid { gap: 24px; padding: 8px 0 20px; align-items: stretch; }
-.public-site .public-review { box-sizing: border-box; flex: 0 0 calc((100% - 24px) / 2); min-width: 0; padding: clamp(24px, 3vw, 40px); background: #fff5e6; color: #0b315a; border: 0; border-radius: 20px; display: flex; flex-direction: column; }
+.public-site .public-testimonials .public-review { box-sizing: border-box; flex: 0 0 calc((100% - 24px) / 2); min-width: 0; padding: clamp(24px, 3vw, 40px); background: linear-gradient(135deg, rgb(255 255 255 / 94%), rgb(255 250 242 / 85%)); color: #0b315a; border: 1px solid rgb(255 255 255 / 65%); border-radius: 24px; display: flex; flex-direction: column; box-shadow: 0 16px 40px #020e2426, inset 0 1px 0 #ffffffd9; -webkit-backdrop-filter: blur(20px) saturate(140%); backdrop-filter: blur(20px) saturate(140%); }
 .public-site .public-review blockquote { color: #000; font-size: clamp(16px, 1.6vw, 20px); line-height: 1.8; margin: 22px 0 30px; }
 .public-site .public-review figcaption.public-review-person { display: flex; align-items: center; margin-top: auto; gap: 14px; }
 .public-site .public-review-person > span:last-child { display: grid; gap: 4px; }
+.public-site .public-review-person > span { text-align: left; }
 .public-site .public-review-controls { flex-wrap: wrap; gap: 12px; margin-bottom: 24px; }
 .public-site .public-review-controls button { box-sizing: border-box; flex: 0 0 auto; width: 48px; height: 48px; padding: 12px; border: 1px solid #fff5e680; background: transparent; color: #fff5e6; cursor: pointer; font: inherit; }
 .public-site .public-review-controls button:hover { background: #fff5e6; color: #0b315a; }
@@ -20,7 +21,7 @@
 .public-site .portfolio-review-form :is(select, textarea) { width: 100%; box-sizing: border-box; padding: 12px; border: 1px solid #b3c4d7; border-radius: 10px; font: inherit; color: #0b315a; background: #fff; }
 .public-site .portfolio-review-form .portfolio-review-consent { display: flex; align-items: flex-start; gap: 12px; font-size: 14px; line-height: 1.6; }
 .public-site .portfolio-review-consent input { flex: 0 0 auto; width: 20px; height: 20px; }
-@media (max-width: 700px) { .public-site .public-review { flex-basis: 100%; } .public-site .public-review-controls { justify-content: flex-start; } }
+@media (max-width: 700px) { .public-site .public-testimonials .public-review { flex-basis: 100%; } .public-site .public-review-controls { justify-content: flex-start; } }
 .public-site .directory-filters { grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); }
 .public-site .creator-profession { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: #1265d8; margin: 8px 0; }
 .public-site .site-carousel-track { position: relative; display: flex; gap: 24px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; }
@@ -81,6 +82,7 @@
   color: inherit;
 }
 .public-site main > :is(#temoignages, #how-it-works, #contact) { background: var(--section-ink); color: var(--paper); }
+.public-site main > #temoignages { background: radial-gradient(ellipse at 8% 70%, #317f9670, transparent 55%), radial-gradient(ellipse at 95% 15%, #628ca870, transparent 50%), #0b315a; }
 .public-site main > :is(#temoignages, #how-it-works, #contact) :is(h2, .public-eyebrow, .public-section-lead, #testimonials-status) { color: var(--paper); }
 .public-site #contact > div > p { color: #e2d9cb; }
 .public-site #contact .contact-badge-pill { color: var(--paper); border-color: #fff5e63d; background: #ffffff0a; }
@@ -96,6 +98,11 @@
 .public-site main > #a-propos { padding-block: 28px; }
 .public-site #a-propos > summary { padding-inline: 0; }
 .public-site #a-propos .editorial-about { padding-inline: 0; }
+.public-site #a-propos #about-text { color: #263d52; font-size: clamp(16px, 1.4vw, 18px); line-height: 1.9; font-weight: 450; max-width: 56ch; white-space: normal; }
+.public-site #a-propos .about-copy :is(h2, .public-eyebrow), .public-site #a-propos .disclosure-symbol { color: #0b315a; }
+.public-site #a-propos .about-highlight-item { background: #fffaf2; border-color: #1265d8; }
+.public-site #a-propos .about-highlight-item strong { color: #0b315a; }
+.public-site #a-propos .about-highlight-item small { color: #42596d; }
 .public-site #partenaires { padding-block: 56px; }
 .public-site #partenaires .partner-name { color: var(--section-ink); }
 @media (max-width: 700px) {
