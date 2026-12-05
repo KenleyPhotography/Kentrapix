@@ -88,7 +88,7 @@ router.use('/booking', staffBooking);
 router.use('/community', staffCommunity);
 router.use('/raw-shares', staffRawShares);
 router.use((req, res, next) => {
-  const sensitive = /^(?:\/backups(?:\/restore)?$|\/booking-operations\/payment$|\/subscriptions\/[^/]+\/(?:activate|access)$|\/subscriptions\/access\/|\/settings\/email|\/team(?:\/|$)|\/permissions$|\/reviews(?:\/|$))/.test(req.path);
+  const sensitive = /^(?:\/backups(?:\/restore)?$|\/booking-operations\/payment$|\/subscriptions\/[^/]+\/(?:activate|access)$|\/subscriptions\/access\/|\/settings\/email|\/team(?:\/|$))/.test(req.path);
   if (req.user.role === 'owner' && sensitive && !['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return requireRecentAuth(req, res, next);
   next();
 });

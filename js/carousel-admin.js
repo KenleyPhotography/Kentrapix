@@ -5,7 +5,7 @@ export async function bindCarousel(root, toast) {
   try {
     const { photos } = await api('/api/admin/carousel');
     root.innerHTML = `<h3>Caroussel</h3>
-      <p>Ajoutez les photos affichées juste au-dessus du pied de page. Les plus petits numéros apparaissent en premier.</p>
+      <p>Ajoutez les photos du ruban qui défile automatiquement juste au-dessus du pied de page. Les plus petits numéros apparaissent en premier.</p>
       <form class="bk-form" data-carousel-upload>
         <label>Photo (PNG, JPEG ou WebP, 10 Mo maximum)<input name="photo" type="file" accept="image/png,image/jpeg,image/webp" required></label>
         <div class="row2"><label>Légende (facultative)<input name="caption" maxlength="200"></label><label>Ordre<input name="position" type="number" min="0" max="9999" value="${Math.min(9999, photos.reduce((max, p) => Math.max(max, p.position + 1), 0))}" required></label></div>

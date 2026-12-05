@@ -1,6 +1,6 @@
 /* Alternating paper and ink sections for the public photographer directory. */
 .public-site .public-review-grid { gap: 24px; padding: 8px 0 20px; align-items: stretch; }
-.public-site .public-testimonials .public-review { box-sizing: border-box; flex: 0 0 calc((100% - 24px) / 2); min-width: 0; padding: clamp(24px, 3vw, 40px); background: linear-gradient(135deg, rgb(255 255 255 / 94%), rgb(255 250 242 / 85%)); color: #0b315a; border: 1px solid rgb(255 255 255 / 65%); border-radius: 24px; display: flex; flex-direction: column; box-shadow: 0 16px 40px #020e2426, inset 0 1px 0 #ffffffd9; -webkit-backdrop-filter: blur(20px) saturate(140%); backdrop-filter: blur(20px) saturate(140%); }
+.public-site .public-testimonials .public-review { box-sizing: border-box; flex: 0 0 calc((100% - 24px) / 2); min-width: 0; padding: clamp(24px, 3vw, 40px); background: linear-gradient(130deg, rgb(255 255 255 / 65%), rgb(255 255 255 / 48%)); color: #0b315a; border: 1px solid rgb(255 255 255 / 75%); border-radius: 24px; display: flex; flex-direction: column; box-shadow: 0 20px 50px #020e2430, inset 0 2px 0 #ffffffe6, inset 0 -1px 0 #ffffff45; -webkit-backdrop-filter: blur(28px) saturate(180%); backdrop-filter: blur(28px) saturate(180%); }
 .public-site .public-review blockquote { color: #000; font-size: clamp(16px, 1.6vw, 20px); line-height: 1.8; margin: 22px 0 30px; }
 .public-site .public-review figcaption.public-review-person { display: flex; align-items: center; margin-top: auto; gap: 14px; }
 .public-site .public-review-person > span:last-child { display: grid; gap: 4px; }
@@ -82,7 +82,7 @@
   color: inherit;
 }
 .public-site main > :is(#temoignages, #how-it-works, #contact) { background: var(--section-ink); color: var(--paper); }
-.public-site main > #temoignages { background: radial-gradient(ellipse at 8% 70%, #317f9670, transparent 55%), radial-gradient(ellipse at 95% 15%, #628ca870, transparent 50%), #0b315a; }
+.public-site main > #temoignages { background: radial-gradient(ellipse at 12% 70%, #548faa, transparent 48%), radial-gradient(ellipse at 88% 20%, #7180bd, transparent 42%), #0b315a; }
 .public-site main > :is(#temoignages, #how-it-works, #contact) :is(h2, .public-eyebrow, .public-section-lead, #testimonials-status) { color: var(--paper); }
 .public-site #contact > div > p { color: #e2d9cb; }
 .public-site #contact .contact-badge-pill { color: var(--paper); border-color: #fff5e63d; background: #ffffff0a; }
@@ -113,3 +113,12 @@
   .public-site .hero .hero-stamp > strong { font-size: clamp(16px, 3.8vw, 22px); }
   .public-site main > .directory { padding-block: 56px; }
 }
+.public-site .site-carousel-track { display: block; overflow: hidden; scroll-snap-type: none; padding-block: 12px; }
+.photo-ribbon-belt { display: flex; width: max-content; animation: photo-ribbon-drift var(--ribbon-duration, 35s) linear infinite; }
+.photo-ribbon-group { display: flex; align-items: flex-start; gap: 20px; padding-right: 20px; flex: 0 0 auto; }
+.public-site .photo-ribbon-group figure { flex: 0 0 auto; width: clamp(240px, 29vw, 380px); margin: 0; scroll-snap-align: none; }
+.public-site .photo-ribbon-group img { width: 100%; height: clamp(250px, 30vw, 380px); object-fit: cover; border-radius: 16px; }
+.public-site .photo-ribbon-group figcaption { font-size: 14px; padding-block: 12px; }
+.site-carousel.is-paused .photo-ribbon-belt { animation-play-state: paused; }
+@keyframes photo-ribbon-drift { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .photo-ribbon-belt { animation: none; } .public-site .site-carousel-track { overflow-x: auto; } }

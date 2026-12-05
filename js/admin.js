@@ -1,6 +1,7 @@
 import { rawSharesPage, bindRawShares } from './raw-shares.js';
 import { subscriptionCard } from './subscription-status.js';
 import { bindEditorial } from './editorial-admin.js';
+import { bindCarousel } from './carousel-admin.js';
 import { communityPage, bindCommunity } from './community.js';
 import { bindTarifsAdmin } from './tarifs-admin.js';
 import { adminRequestsPage, bindAdminRequests } from './requests-admin.js';
@@ -28,6 +29,7 @@ const ownerOf=e=>service.data.accounts.find(a=>a.id===e.clientId);
 export function adminContent(page){const d=service.data;const me=auth.session();
 if(page==='Community')return communityPage();
 if(page==='RawShares')return rawSharesPage();
+if(page==='Carousel')return d.platformOwner?head('Caroussel')+'<section class="settings" id="carousel-manager"></section>':'';
 if(page==='Blog')return d.platformOwner?head('Site public & blog')+'<section class="settings editorial-manager" id="editorial-manager"></section>':'';
 if(page==='Tarifs')return d.platformOwner?head('Tarifs & Abonnements')+'<section class="settings" id="admin-tarifs-manager"></section>':'';
 if(page==='Requests')return adminRequestsPage();if(page==='Booking')return adminBookingPage();if(page==='Portfolio')return adminPortfolioPage();if(page==='Orders')return adminOrdersPage();if(page==='Contracts')return adminContractsPage();if(page==='Websites')return adminWebContractsPage();if(page==='Reviews')return adminReviewsPage();if(page==='Billing')return billingPage();if(page==='Statistics')return statsPage();
@@ -79,6 +81,7 @@ export const withEmail=(msg,email)=>!email?msg:email.status==='queued'?`${msg} E
 export function bindAdmin(page,render,toast,modal,navigate,refresh){const d=service.data;
 if(page==='Community')bindCommunity(toast);
 if(page==='RawShares')bindRawShares({toast,modal,refresh});
+if(page==='Carousel'&&d.platformOwner)bindCarousel(document.getElementById('carousel-manager'),toast);
 if(page==='Blog'&&d.platformOwner)bindEditorial(document.getElementById('editorial-manager'),toast);
 if(page==='Tarifs'&&d.platformOwner)bindTarifsAdmin(document.getElementById('admin-tarifs-manager'),toast);
 // Création rapide : on ajoute le résultat renvoyé par le serveur à l'écran au lieu de recharger tout le studio (toutes les photos…).
