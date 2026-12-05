@@ -1,14 +1,7 @@
-import { setPlaybackIcon } from './playback-control.js';
 const section = document.getElementById('site-carousel');
 if (section && !new URLSearchParams(location.search).has('id')) {
   const track = section.querySelector('.site-carousel-track');
-  const pause = section.querySelector('[data-carousel-pause]');
   const status = section.querySelector('[role="status"]');
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  let stopped = reduced.matches;
-  const update = () => { section.classList.toggle('is-paused', stopped); setPlaybackIcon(pause, stopped, 'les photos'); };
-  pause.onclick = () => { stopped = !stopped; update(); };
-  reduced.addEventListener('change', () => { stopped = reduced.matches; update(); });
   fetch('/api/public/carousel').then(response => {
     if (!response.ok) throw Error('Photos indisponibles'); return response.json();
   }).then(({ photos }) => {
@@ -27,6 +20,6 @@ if (section && !new URLSearchParams(location.search).has('id')) {
     const clone = group.cloneNode(true); clone.setAttribute('aria-hidden', 'true'); clone.inert = true;
     belt.append(group, clone); belt.style.setProperty('--ribbon-duration', `${Math.max(25, photos.length * repeats * 7)}s`);
     track.replaceChildren(belt); track.setAttribute('aria-label', 'Photos en défilement continu');
-    section.hidden = false; status.textContent = ''; update();
+    section.hidden = false; status.textContent = '';
   }).catch(() => { section.hidden = true; });
 }

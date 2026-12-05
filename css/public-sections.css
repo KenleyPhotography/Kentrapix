@@ -9,7 +9,6 @@
 .public-site .public-review-controls button { box-sizing: border-box; flex: 0 0 auto; width: 48px; height: 48px; padding: 12px; border: 1px solid #fff5e680; background: transparent; color: #fff5e6; cursor: pointer; font: inherit; }
 .public-site .public-review-controls button:hover { background: #fff5e6; color: #0b315a; }
 .public-site .public-review-controls svg { display: block; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.public-site #testimonials-pause { width: auto; border-radius: 24px; padding-inline: 20px; font-size: 14px; }
 .public-site .profile-portfolio .works > figure { display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: center; }
 .public-site .profile-portfolio .works > figure > a { grid-column: 1 / -1; }
 .public-site .portfolio-like { display: inline-grid; place-items: center; width: 44px; height: 44px; min-height: 44px; margin: 0; padding: 13px; border: 0; border-radius: 50%; background: transparent; color: #52677e; cursor: pointer; transition: color .18s ease, background .18s ease; }
@@ -125,22 +124,15 @@
 .public-site .photo-ribbon-group figure { flex: 0 0 auto; width: clamp(240px, 29vw, 380px); margin: 0; scroll-snap-align: none; }
 .public-site .photo-ribbon-group img { width: 100%; height: clamp(250px, 30vw, 380px); object-fit: cover; border-radius: 16px; }
 .public-site .photo-ribbon-group figcaption { font-size: 14px; padding-block: 12px; }
-.site-carousel.is-paused .photo-ribbon-belt { animation-play-state: paused; }
 @keyframes photo-ribbon-drift { to { transform: translateX(-50%); } }
 .public-site .partner-logos { display: block; overflow: hidden; padding-block: 16px; scroll-snap-type: none; }
 .partner-ribbon-belt { display: flex; width: max-content; animation: photo-ribbon-drift var(--partner-duration, 40s) linear infinite; }
 .partner-ribbon-group { display: flex; align-items: center; gap: 20px; padding-right: 20px; flex: 0 0 auto; }
 .public-site .partner-ribbon-group .partner-logo { box-sizing: border-box; flex: 0 0 200px; width: 200px; min-height: 170px; }
-.partner-logos.is-paused .partner-ribbon-belt { animation-play-state: paused; }
+.public-site .partner-logo img { filter: none; opacity: 1; }
 .public-site #a-propos > summary { padding: 24px; margin-bottom: 28px; border: 1px solid #0b315a28; border-left: 5px solid #1265d8; border-radius: 16px; background: #ffffff80; gap: 16px; }
 .about-discovery-heading { display: grid; gap: 8px; }
 .about-discovery-heading small { color: #52677e; font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; }
 .about-discovery-heading strong { color: #0b315a; font-size: clamp(24px, 3vw, 40px); line-height: 1.15; letter-spacing: -.035em; }
-.public-site :is(.playback-icon, #testimonials-pause, .site-carousel-controls .playback-icon) { display: inline-grid; place-items: center; box-sizing: border-box; width: 48px; height: 48px; min-width: 48px; padding: 12px; border: 1px solid currentColor; border-radius: 50%; background: transparent; color: #0b315a; cursor: pointer; }
-.public-site #testimonials-pause { color: #fff5e6; }
-.public-site #testimonials-pause:hover { color: #0b315a; }
-.public-site .playback-icon svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
-.public-site .playback-icon[aria-pressed="true"] svg { fill: currentColor; stroke-width: 1; }
-.public-site .playback-icon[hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) { .partner-ribbon-belt { animation: none; } .public-site .partner-logos { overflow-x: auto; } }
 @media (prefers-reduced-motion: reduce) { .photo-ribbon-belt { animation: none; } .public-site .site-carousel-track { overflow-x: auto; } }

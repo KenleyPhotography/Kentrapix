@@ -3,7 +3,6 @@
   const sections = document.querySelectorAll('.public-showcase, .public-testimonials, .public-stats, #pour-photographes, .public-about-disclosure');
   if (profile) { sections.forEach(section => { section.hidden = true; }); return; }
   const { loadPublic, loadingCards, retryMessage } = await import('./public-data.js');
-  const { setPlaybackIcon } = await import('./playback-control.js');
   const node = (tag, text, cls) => { const el = document.createElement(tag); if (text) el.textContent = text; if (cls) el.className = cls; return el; };
   let testimonialTimer;
   window.addEventListener('pagehide', () => clearInterval(testimonialTimer));
@@ -105,18 +104,12 @@
         grid.scrollTo({ left, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
       };
       const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-      const pause = document.getElementById('testimonials-pause');
-      let stopped = reduced.matches;
-      const stop = () => { stopped = true; setPlaybackIcon(pause, stopped, 'les témoignages'); };
-      previous.onclick = () => { stop(); move(-1); };
-      next.onclick = () => { stop(); move(1); };
-      setPlaybackIcon(pause, stopped, 'les témoignages');
-      pause.onclick = () => { stopped = !stopped; setPlaybackIcon(pause, stopped, 'les témoignages'); };
-      grid.onpointerdown = grid.onwheel = stop;
+      previous.onclick = () => move(-1);
+      next.onclick = () => move(1);
       grid.tabIndex = 0;
-      grid.onkeydown = event => { if (['ArrowLeft', 'ArrowRight'].includes(event.key)) { event.preventDefault(); stop(); move(event.key === 'ArrowLeft' ? -1 : 1); } };
+      grid.onkeydown = event => { if (['ArrowLeft', 'ArrowRight'].includes(event.key)) { event.preventDefault(); move(event.key === 'ArrowLeft' ? -1 : 1); } };
       testimonialTimer = setInterval(() => {
-        if (!stopped && !reduced.matches && !document.hidden && !grid.matches(':hover') && !controls.contains(document.activeElement) && !grid.contains(document.activeElement) && grid.scrollWidth > grid.clientWidth + 1) move(1);
+        if (!reduced.matches && !document.hidden && grid.scrollWidth > grid.clientWidth + 1) move(1);
       }, 5000);
       grid.onscroll = updateTestimonialControls;
       updateTestimonialControls();
