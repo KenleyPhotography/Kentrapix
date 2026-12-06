@@ -1351,3 +1351,6 @@
     height: 40px;
   }
 }
+/* Comfortable public page gutters and stable animated figures. */
+.public-site main > section { padding-inline: clamp(1.5rem, 5vw, 5rem); }
+.public-site .public-stat strong { font-variant-numeric: tabular-nums; min-width: 3ch; }

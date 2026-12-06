@@ -26,7 +26,25 @@
         throw new Error('Invalid public statistics response');
       }
       const number = new Intl.NumberFormat('fr-FR');
-      for (const key of keys) section.querySelector(`[data-public-stat="${key}"]`).textContent = number.format(stats[key]);
+      const animate = () => {
+        const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const start = performance.now();
+        const tick = now => {
+          const progress = reduced ? 1 : Math.min(1, (now - start) / 2000);
+          for (const key of keys) {
+            const target = stats[key];
+            const value = target === 0 ? 0 : Math.round(1 + (target - 1) * (1 - Math.pow(1 - progress, 3)));
+            section.querySelector(`[data-public-stat="${key}"]`).textContent = number.format(value);
+          }
+          if (progress < 1) requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      };
+      for (const key of keys) section.querySelector(`[data-public-stat="${key}"]`).textContent = stats[key] ? '1' : '0';
+      const observer = new IntersectionObserver(entries => {
+        if (entries.some(entry => entry.isIntersecting)) { observer.disconnect(); animate(); }
+      }, { threshold: 0.2 });
+      observer.observe(section);
       grid.hidden = false;
       status.hidden = true;
     } catch (error) {

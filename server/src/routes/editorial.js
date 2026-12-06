@@ -14,6 +14,7 @@ const url = z.string().trim().max(500).refine(v => !v || /^https?:\/\//i.test(v)
 const carouselPhotoSchema = z.object({ altText: z.string().trim().min(1).max(160) });
 const carouselOrderSchema = z.object({ ids: z.array(z.string().uuid()).max(MAX_CAROUSEL_PHOTOS) });
 const settingsSchema = z.object({
+  publicStats: z.record(z.enum(['clients', 'photographers', 'partners', 'satisfiedClients']), z.number().int().min(0).max(1000000000).nullable()).optional(),
   aboutTitle: z.string().trim().min(1).max(120), aboutText: z.string().trim().min(1).max(3000),
   email: z.union([z.literal(''), z.string().email().max(190)]),
   whatsapp: z.string().trim().regex(/^\+?[0-9 ()-]{0,30}$/),

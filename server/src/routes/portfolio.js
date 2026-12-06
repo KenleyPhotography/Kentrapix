@@ -251,6 +251,11 @@ export const publicStatisticsSql = `SELECT
 
 publicPortfolio.get('/statistics', async (_req, res) => {
   const [stats] = await query(publicStatisticsSql);
+  const [editorial] = await query('SELECT settings FROM site_editorial WHERE id = 1');
+  const overrides = editorial?.settings?.publicStats || {};
+  for (const key of ['clients', 'photographers', 'partners', 'satisfiedClients']) {
+    if (Number.isSafeInteger(overrides[key]) && overrides[key] >= 0) stats[key] = overrides[key];
+  }
   res.set('Cache-Control', 'public, max-age=300').json({
     stats: {
       clients: Number(stats.clients),

@@ -61,6 +61,10 @@ export async function bindEditorial(root, toast) {
     <details class="editorial-settings">
       <summary>${icon('settings')} Réglages du site public, contact &amp; visibilité du blog</summary>
       <form class="bk-form" data-site-settings>
+        <fieldset><legend>Chiffres du site public</legend>
+        <p>Laissez vide pour utiliser le nombre r?el de la plateforme.</p>
+        ${[['clients','Clients'],['photographers','Photographes actifs'],['partners','Partenaires / sponsors'],['satisfiedClients','Clients satisfaits']].map(([key,label]) => `<label>${label}<input type="number" name="stat_${key}" min="0" max="1000000000" step="1" value="${escape(String(settings.publicStats?.[key] ?? ''))}"></label>`).join('')}
+        </fieldset>
         <label class="row editorial-visibility">
           <input type="checkbox" name="showBlog" ${isBlogVisible ? 'checked' : ''}>
           <span><strong>Afficher la section Blog / Journal sur le site public</strong><br><small style="color:#52677a;">Si cette case est décochée, toute la section du blog sera masquée pour les visiteurs.</small></span>
@@ -458,6 +462,12 @@ export async function bindEditorial(root, toast) {
       button.disabled = true;
       const formData = new FormData(event.currentTarget);
       const payload = Object.fromEntries(formData);
+      payload.publicStats = {};
+      for (const key of ['clients', 'photographers', 'partners', 'satisfiedClients']) {
+        const value = payload['stat_' + key];
+        payload.publicStats[key] = value === '' ? null : Number(value);
+        delete payload['stat_' + key];
+      }
       payload.showBlog = event.currentTarget.elements.showBlog.checked ? 1 : 0;
       payload.showProfiles = event.currentTarget.elements.showProfiles.checked ? 1 : 0;
       payload.showPartners = event.currentTarget.elements.showPartners.checked ? 1 : 0;
