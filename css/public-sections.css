@@ -142,3 +142,23 @@
 .public-site #temoignages h2 { margin-bottom: 24px; }
 .public-site #testimonials-status:empty { display: none; }
 .public-site #temoignages .public-review { margin: 0; }
+
+/* Shared centered content rails on every public viewport. */
+.public-site { --public-gutter: max(24px, calc((100% - 1180px) / 2)); }
+.public-site > .top,
+.public-site main > section,
+.public-site main > details,
+.public-site > footer {
+  box-sizing: border-box;
+  padding-inline: var(--public-gutter);
+}
+.public-site main > .hero { padding-inline: var(--public-gutter); gap: clamp(28px, 4vw, 56px); }
+.public-site > .top { gap: 24px; }
+.public-site .hero .hero-copy { min-width: 0; }
+.public-site .hero .hero-art { min-width: 0; }
+@media (max-width: 640px) {
+  .public-site { --public-gutter: 20px; }
+  .public-site main > .hero { padding-block: 40px; gap: 32px; }
+  .public-site .hero .hero-copy { width: 100%; margin-inline: auto; }
+  .public-site .hero .hero-stamp { right: 0; }
+}
