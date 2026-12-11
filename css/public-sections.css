@@ -175,3 +175,15 @@
 .blog-comment { padding-block: 18px; border-bottom: 1px solid #dce5f0; overflow-wrap: anywhere; }
 .blog-comment small { display: block; margin-top: 4px; }
 .blog-comment p { white-space: pre-wrap; }
+
+.blog-comments { background: #fffaf2; border: 1px solid #dce5f0; border-radius: 20px; padding: clamp(18px,4vw,32px); }
+.blog-comment { background: #fff; border-radius: 12px; padding: 18px; margin-block: 12px; }
+.blog-comment-form { gap: 18px; }
+.blog-rating { display: flex; gap: 12px; border: 0; padding: 0; margin: 0; }
+.blog-rating legend { margin-bottom: 8px; }
+.blog-rating label { position: relative; cursor: pointer; }
+.blog-rating input { position: absolute; opacity: 0; }
+.blog-rating span { display: grid; place-items: center; width: 44px; height: 44px; font-size: 30px; color: #65788f; border: 1px solid #c7d5e2; border-radius: 10px; }
+.blog-rating input:checked + span { background: #fff0bf; color: #895800; border-color: #895800; }
+.blog-rating input:focus-visible + span { outline: 3px solid #1265d8; outline-offset: 2px; }
+.blog-comment-stars { display: block; color: #895800; letter-spacing: 3px; }

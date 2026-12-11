@@ -215,26 +215,26 @@ let commentsReady;
 function ensureComments() {
   if (!commentsReady) commentsReady = query(`CREATE TABLE IF NOT EXISTS blog_comments (
     id uuid PRIMARY KEY, post_id uuid NOT NULL REFERENCES blog_posts(id) ON DELETE CASCADE,
-    name text NOT NULL, message text NOT NULL, created_at timestamptz NOT NULL DEFAULT now()
+    name text NOT NULL, message text NOT NULL, rating integer NOT NULL DEFAULT 5 CHECK (rating BETWEEN 1 AND 5), created_at timestamptz NOT NULL DEFAULT now()
   )`).catch(error => { commentsReady = null; throw error; });
-  return commentsReady;
+  return commentsReady.then(() => query('ALTER TABLE blog_comments ADD COLUMN IF NOT EXISTS rating integer NOT NULL DEFAULT 5 CHECK (rating BETWEEN 1 AND 5)'));
 }
 publicEditorial.get('/posts/:id/comments', async (req, res) => {
   const id = z.string().uuid().parse(req.params.id);
   await ensureComments();
-  const comments = await query(`SELECT c.id, c.name, c.message, c.created_at FROM blog_comments c
+  const comments = await query(`SELECT c.id, c.name, c.message, c.rating, c.created_at FROM blog_comments c
     JOIN blog_posts p ON p.id = c.post_id WHERE p.id = ? AND p.published = 1
     ORDER BY c.created_at DESC, c.id LIMIT 100`, [id]);
   res.set('Cache-Control', 'no-store').json({ comments });
 });
 publicEditorial.post('/posts/:id/comments', async (req, res) => {
   const id = z.string().uuid().parse(req.params.id);
-  const data = z.object({ name: z.string().trim().min(1).max(80).optional().default('Anonyme'), message: z.string().trim().min(1).max(2000) }).parse(req.body);
+  const data = z.object({ name: z.string().trim().min(1).max(80), message: z.string().trim().min(1).max(2000), rating: z.coerce.number().int().min(1).max(5) }).parse(req.body);
   await ensureComments();
   const commentId = crypto.randomUUID();
-  const rows = await query(`INSERT INTO blog_comments (id, post_id, name, message)
-    SELECT ?, id, ?, ? FROM blog_posts WHERE id = ? AND published = 1
-    RETURNING id, name, message, created_at`, [commentId, data.name, data.message, id]);
+  const rows = await query(`INSERT INTO blog_comments (id, post_id, name, message, rating)
+    SELECT ?, id, ?, ?, ? FROM blog_posts WHERE id = ? AND published = 1
+    RETURNING id, name, message, rating, created_at`, [commentId, data.name, data.message, data.rating, id]);
   if (!rows.length) throw httpError(404, 'Article introuvable.');
   res.status(201).json({ comment: rows[0] });
 });

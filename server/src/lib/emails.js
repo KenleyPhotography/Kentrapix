@@ -6,13 +6,23 @@ import { config } from '../config.js';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const firstName = (name) => String(name || '').trim().split(/\s+/)[0] || '';
 const appBase = () => 'https://kentrapix.kenleyelysee.com';
+const siteLink = value => {
+  try {
+    const link = new URL(value, appBase());
+    const canonical = new URL(appBase());
+    if (link.hostname === 'localhost' || link.hostname === '127.0.0.1' || link.hostname.endsWith('.kenleyelysee.com')) {
+      link.protocol = canonical.protocol; link.host = canonical.host;
+    }
+    return link.href;
+  } catch { return appBase(); }
+};
 const loginUrl = () => `${appBase()}/login`;
 /** Nom du studio par défaut : celui de MAIL_FROM (« Kenley Photography <…> »). */
 const defaultStudio = () => config.mail.from.replace(/\s*<.*$/, '').replace(/"/g, '').trim() || 'KentraPix';
 
 function layout({ preheader, title, body, cta, studio = defaultStudio() }) {
   const button = cta
-    ? `<tr><td style="padding:8px 0 4px"><a href="${esc(cta.url)}" style="display:inline-block;padding:14px 26px;border-radius:999px;background:#1265d8;background-image:linear-gradient(115deg,#1c77ee,#1056bf);color:#ffffff;font-weight:700;font-size:15px;text-decoration:none">${esc(cta.label)}</a></td></tr>`
+    ? `<tr><td style="padding:8px 0 4px"><a href="${esc(siteLink(cta.url))}" style="display:inline-block;padding:14px 26px;border-radius:999px;background:#1265d8;background-image:linear-gradient(115deg,#1c77ee,#1056bf);color:#ffffff;font-weight:700;font-size:15px;text-decoration:none">${esc(cta.label)}</a></td></tr>`
     : '';
   return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title></head>
 <body style="margin:0;padding:0;background:#f4f7fc;font-family:'Segoe UI',Inter,Arial,sans-serif;color:#172b46">
@@ -431,6 +441,7 @@ export function orderStatusEmail({ clientName, studio = defaultStudio(), order, 
 /** Au client : un contrat est prêt à être lu et signé en ligne. */
 // guest : personne sans compte (le lien secret suffit). web : contrat de site internet (il n'y a pas de séance).
 export function contractEmail({ name, studio = defaultStudio(), title, url, guest = false, web = false }) {
+  url = siteLink(url);
   const when = web ? 'avant le début des travaux' : 'avant la séance';
   const safety = guest
     ? 'Ce lien est personnel : ne le transmettez à personne d’autre.'

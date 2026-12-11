@@ -2,7 +2,7 @@ import { subscriptionAllows } from '../lib/public-tracking.js';
 import { Router } from 'express';
 import crypto from 'node:crypto';
 import { z } from 'zod';
-import { query } from '../db.js';
+import { query, transaction } from '../db.js';
 import { httpError } from '../lib/errors.js';
 import { uuid } from '../lib/data.js';
 import { audit } from '../lib/audit.js';
@@ -64,6 +64,11 @@ staffContracts.get('/', async (req, res) => {
 const subjectRule = z.string().trim().max(120, 'Objet trop long (120 caractères max).');
 
 const createSchema = z.object({
+  appointments: z.array(z.object({
+    day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(v => !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().slice(0,10) === v),
+    start: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/),
+    durationMin: z.number().int().min(1).max(1440)
+  })).max(30).optional().default([]),
   clientId: uuid.optional(),
   // Personne sans compte : nom + téléphone suffisent (e-mail facultatif) ; elle signe depuis le lien, sans se connecter.
   guest: z.object({
@@ -93,12 +98,27 @@ staffContracts.post('/', async (req, res) => {
   // La signature enregistrée du photographe est apposée automatiquement ; sans signature enregistrée, il signe sur la page du contrat.
   const signature = await mySignature(req.user.id);
   const id = crypto.randomUUID();
-  await query(
+  const slots = data.appointments;
+  if (new Set(slots.map(x => x.day + x.start)).size !== slots.length) throw httpError(400, 'Date en double.');
+  const sortedSlots = slots.map(x => ({ time: Date.parse(x.day + 'T' + x.start + ':00Z'), duration: x.durationMin * 60000 })).sort((a,b) => a.time-b.time);
+  if (sortedSlots.some((slot,index) => index > 0 && slot.time < sortedSlots[index-1].time + sortedSlots[index-1].duration)) throw httpError(409, 'Les rendez-vous se chevauchent.');
+  await transaction(async conn => {
+    await conn.execute('SELECT id FROM users WHERE id = ? FOR UPDATE', [req.user.id]);
+    for (const slot of slots) {
+      const [conflicts] = await conn.execute(`SELECT id FROM bookings WHERE staff_id = ? AND day = ? AND status IN ('pending','confirmed','proposed') AND start_time < (?::time + ? * interval '1 minute') AND (start_time + duration_min * interval '1 minute') > ?::time`, [req.user.id, slot.day, slot.start, slot.durationMin, slot.start]);
+      if (conflicts.length) throw httpError(409, 'Un rendez-vous occupe deja ce creneau.');
+    }
+    await conn.execute(
     `INSERT INTO contracts (id, staff_id, client_id, guest_name, guest_phone, guest_email, booking_id, subject, title, body, public_token, staff_signature, staff_signed_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${signature ? 'CURRENT_TIMESTAMP' : 'NULL'})`,
     [id, req.user.id, data.clientId || null, data.clientId ? null : data.guest.name, data.clientId ? null : data.guest.phone || null, data.clientId ? null : data.guest.email || null,
-      data.clientId ? data.bookingId : null, data.subject || null, data.title, data.body, newContractToken(), signature],
+      data.clientId ? data.bookingId : null, data.subject || null, data.title, data.body + (data.appointments.length ? '\n\nRendez-vous reserves :\n' + data.appointments.map(x => x.day + ' a ' + x.start + ' (' + x.durationMin + ' min)').join('\n') : ''), newContractToken(), signature],
   );
+    for (const slot of slots) {
+      await conn.execute(`INSERT INTO bookings (id, staff_id, client_id, guest_name, guest_phone, guest_email, day, start_time, duration_min, session_type, note, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'confirmed')`,
+        [crypto.randomUUID(), req.user.id, data.clientId || null, data.clientId ? null : data.guest.name, data.clientId ? null : data.guest.phone || null, data.clientId ? null : data.guest.email || null, slot.day, slot.start, slot.durationMin, data.subject || data.title, 'Contrat : ' + id]);
+    }
+  });
   audit(req, 'contract.create', { entity: 'contract', entityId: id, details: { client: data.clientId || 'hors système' } });
   res.status(201).json({ contract: mapContract(await loadContract(req, id)) });
 });
@@ -365,9 +385,9 @@ clientContracts.get('/', async (req, res) => {
   const rows = await query(
     `SELECT c.*, u.name AS client_name, u.email AS client_email, u.phone AS client_phone, u.whatsapp AS client_whatsapp, b.day AS booking_day, b.start_time AS booking_start, b.orig_day AS booking_orig_day,
             s.name AS staff_name, s.sender_name AS staff_sender
-     FROM contracts c JOIN users u ON u.id = c.client_id JOIN users s ON s.id = c.staff_id LEFT JOIN bookings b ON b.id = c.booking_id
-     WHERE c.client_id = ? AND ${subscriptionAllows('c.staff_id')} AND c.status <> 'cancelled' ORDER BY c.created_at DESC`,
-    [req.user.id],
+     FROM contracts c LEFT JOIN users u ON u.id = c.client_id JOIN users s ON s.id = c.staff_id LEFT JOIN bookings b ON b.id = c.booking_id
+     WHERE (c.client_id = ? OR (c.client_id IS NULL AND LOWER(TRIM(c.guest_email)) = LOWER(TRIM(?)) AND EXISTS (SELECT 1 FROM client_photographers cp WHERE cp.client_id = ? AND cp.staff_id = c.staff_id))) AND ${subscriptionAllows('c.staff_id')} AND c.status <> 'cancelled' ORDER BY c.created_at DESC`,
+    [req.user.id, req.user.email || '', req.user.id],
   );
   res.json({ contracts: rows.map((r) => ({ ...mapContract(r), studio: r.staff_sender || r.staff_name })) });
 });

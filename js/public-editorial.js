@@ -398,13 +398,13 @@ async function openArticle(id, trigger, push = false) {
     commentsStatus.setAttribute('role', 'status');
     const form = document.createElement('form');
     form.className = 'blog-comment-form';
-    form.innerHTML = '<label>Votre commentaire<textarea name="message" required maxlength="2000" rows="4"></textarea></label><button class="primary" type="submit">Publier le commentaire</button>';
+    form.innerHTML = '<label>Votre nom<input name="name" required maxlength="80" autocomplete="name"></label><fieldset class="blog-rating"><legend>Votre note</legend>' + [1,2,3,4,5].map(n => `<label><input type="radio" name="rating" value="${n}" required aria-label="${n} sur 5"><span aria-hidden="true">&#9733;</span></label>`).join('') + '</fieldset><label>Votre commentaire<textarea name="message" required maxlength="2000" rows="4"></textarea></label><button class="primary" type="submit">Publier le commentaire</button>';
     commentsSection.append(commentsHeading, commentsList, commentsStatus, form);
     content.append(commentsSection);
     const renderComment = comment => {
       const card = node('article', '', 'blog-comment');
       const date = new Date(comment.created_at);
-      card.append(node('small', date.toLocaleDateString('fr-FR')), node('p', comment.message));
+      card.append(node('strong', comment.name), node('span', '\u2605'.repeat(comment.rating || 5), 'blog-comment-stars'), node('small', date.toLocaleDateString('fr-FR')), node('p', comment.message));
       return card;
     };
     const loadComments = async () => {
