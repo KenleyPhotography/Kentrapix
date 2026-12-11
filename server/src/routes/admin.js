@@ -247,8 +247,8 @@ async function createAccount(req, role, data) {
   const hash = await hashPassword(data.password);
   // Mot de passe temporaire : à changer à la première connexion. Un membre de l'équipe reçoit un code d'accès.
   await query(
-    `INSERT INTO users (id, role, created_by, name, email, phone, whatsapp, password_hash, must_change_password, access_code)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`,
+    `INSERT INTO users (id, role, created_by, name, email, phone, whatsapp, password_hash, must_change_password, access_code, access_granted)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, 1)`,
     [id, role, req.user.id, data.name, data.email, data.phone ?? null, data.whatsapp ?? null, hash, role === 'admin' ? await freshCode() : null],
   );
   return findAccount(req, id);
@@ -1436,8 +1436,8 @@ router.put('/team/applications/:id/approve', requirePlatformOwner, async (req, r
     const staffId = existing?.id || crypto.randomUUID();
     const password = existing ? null : crypto.randomBytes(32).toString('base64url');
     if (!existing) {
-      await conn.execute(`INSERT INTO users (id, role, created_by, name, email, phone, password_hash, must_change_password, access_code)
-        VALUES (?, 'admin', ?, ?, ?, ?, ?, 1, ?)`,
+      await conn.execute(`INSERT INTO users (id, role, created_by, name, email, phone, password_hash, must_change_password, access_code, access_granted)
+        VALUES (?, 'admin', ?, ?, ?, ?, ?, 1, ?, 1)`,
       [staffId, req.user.id, candidate.name, candidate.email.toLowerCase(), candidate.phone, await hashPassword(password), await freshCode()]);
     }
     await conn.execute(`INSERT INTO photographer_profiles (staff_id, logo_key) VALUES (?, ?)
@@ -1498,8 +1498,8 @@ router.put('/subscriptions/:id/activate', requirePlatformOwner, async (req, res)
     const staff = existing || { id: crypto.randomUUID(), name: row.email.split('@')[0] };
     const password = existing ? null : crypto.randomBytes(32).toString('base64url');
     if (!existing) {
-      await conn.execute(`INSERT INTO users (id, role, created_by, name, email, password_hash, must_change_password, access_code)
-        VALUES (?, 'admin', ?, ?, ?, ?, 1, ?)`,
+      await conn.execute(`INSERT INTO users (id, role, created_by, name, email, password_hash, must_change_password, access_code, access_granted)
+        VALUES (?, 'admin', ?, ?, ?, ?, 1, ?, 1)`,
         [staff.id, req.user.id, staff.name, row.email.toLowerCase(), await hashPassword(password), await freshCode()]);
       await conn.execute('INSERT INTO photographer_profiles (staff_id) VALUES (?) ON CONFLICT DO NOTHING', [staff.id]);
       await conn.execute(`UPDATE site_public_services SET team_staff = team_staff || jsonb_build_array(?::varchar),

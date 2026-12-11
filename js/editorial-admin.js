@@ -241,6 +241,32 @@ export async function bindEditorial(root, toast) {
 
     const carouselForm = root.querySelector('[data-carousel-form]');
     const carouselInput = carouselForm.elements.image;
+    const analytics = document.createElement('section');
+    analytics.className = 'settings';
+    analytics.innerHTML = '<h3>Audience du blog</h3><p>Chargement?</p>';
+    root.prepend(analytics);
+    const loadAudience = async () => {
+      try {
+        const { posts: audience } = await api('/api/admin/editorial/engagement');
+        analytics.innerHTML = `<h3>${icon('chart')} Audience du blog</h3><p class="small">Visites uniques par navigateur. Les donn?es commencent ? la mise en service du suivi.</p>${audience.map(post => `<article class="row between"><strong>${escape(post.title)}</strong><span>${icon('eye')} ${post.views} vues ? ${post.likes} likes</span></article>`).join('') || '<p>Aucun article.</p>'}<button class="btn" data-refresh-audience>Actualiser</button>`;
+        analytics.querySelector('[data-refresh-audience]').onclick = loadAudience;
+      } catch { analytics.innerHTML = '<h3>Audience du blog</h3><p>Statistiques indisponibles.</p><button class="btn">R?essayer</button>'; analytics.querySelector('button').onclick = loadAudience; }
+    };
+    loadAudience();
+    const moderation = document.createElement('section'); moderation.className = 'settings'; root.prepend(moderation);
+    const loadComments = async () => {
+      moderation.innerHTML = '<h3>Commentaires du blog</h3>';
+      try {
+        const { comments } = await api('/api/admin/editorial/comments');
+        for (const comment of comments) {
+          const row = document.createElement('article');
+          row.innerHTML = `<strong>${escape(comment.title)}</strong><p>${escape(comment.message)}</p><button class="btn danger" aria-label="Supprimer le commentaire">${icon('trash')}</button>`;
+          row.querySelector('button').onclick = async () => { try { await api('/api/admin/editorial/comments/' + comment.id, { method: 'DELETE' }); row.remove(); } catch { toast('Suppression impossible.'); } };
+          moderation.append(row);
+        }
+        if (!comments.length) moderation.insertAdjacentHTML('beforeend', '<p>Aucun commentaire.</p>');
+      } catch { moderation.insertAdjacentHTML('beforeend', '<p>Commentaires indisponibles.</p>'); }
+    }; loadComments();
     const carouselPreview = root.querySelector('[data-carousel-preview]');
     const carouselPreviewImage = root.querySelector('[data-carousel-preview-image]');
     const carouselStatus = root.querySelector('[data-carousel-status]');

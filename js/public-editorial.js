@@ -325,6 +325,17 @@ async function openArticle(id, trigger, push = false) {
 
     const body = node('div', '', 'article-body');
     articleContent(post.body, body);
+    let visitor;
+    try { visitor = localStorage.getItem('kp-blog-visitor') || crypto.randomUUID(); localStorage.setItem('kp-blog-visitor', visitor); } catch {}
+    const record = async value => {
+      if (!visitor) return;
+      const response = await fetch('/api/public/editorial/posts/' + post.id + '/engagement', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ visitor, ...(value === undefined ? {} : { liked: value }) })
+      });
+      if (!response.ok) throw Error('Enregistrement impossible');
+    };
+    record().catch(() => {});
     content.append(body);
 
     const actions = node('div', '', 'article-actions-bar');
@@ -336,8 +347,11 @@ async function openArticle(id, trigger, push = false) {
     likeBtn.type = 'button';
     likeBtn.setAttribute('aria-label', isLiked ? 'Vous aimez cet article' : 'Aimer cet article');
     likeBtn.setAttribute('aria-pressed', String(isLiked));
-    likeBtn.innerHTML = `${icon('heart')} <span>${isLiked ? 'Aimé' : 'J’aime'}</span>`;
-    likeBtn.onclick = () => {
+    likeBtn.innerHTML = icon('heart');
+    likeBtn.onclick = async () => {
+      likeBtn.disabled = true;
+      try { await record(!isLiked); } catch { likeBtn.disabled = false; return; }
+      likeBtn.disabled = false;
       isLiked = !isLiked;
       try {
         localStorage.setItem(likeKey, isLiked ? '1' : '0');
@@ -345,7 +359,7 @@ async function openArticle(id, trigger, push = false) {
       likeBtn.classList.toggle('is-liked', isLiked);
       likeBtn.setAttribute('aria-label', isLiked ? 'Vous aimez cet article' : 'Aimer cet article');
       likeBtn.setAttribute('aria-pressed', String(isLiked));
-      likeBtn.innerHTML = `${icon('heart')} <span>${isLiked ? 'Aimé' : 'J’aime'}</span>`;
+      likeBtn.innerHTML = icon('heart');
       likeBtn.classList.add('like-pop');
       setTimeout(() => likeBtn.classList.remove('like-pop'), 450);
     };
@@ -377,6 +391,52 @@ async function openArticle(id, trigger, push = false) {
 
     actions.append(likeBtn, share);
     content.append(actions, result);
+    const commentsSection = node('section', '', 'blog-comments');
+    const commentsHeading = node('h2', 'Commentaires');
+    const commentsList = node('div', '', 'blog-comment-list');
+    const commentsStatus = node('p', 'Chargement...');
+    commentsStatus.setAttribute('role', 'status');
+    const form = document.createElement('form');
+    form.className = 'blog-comment-form';
+    form.innerHTML = '<label>Votre commentaire<textarea name="message" required maxlength="2000" rows="4"></textarea></label><button class="primary" type="submit">Publier le commentaire</button>';
+    commentsSection.append(commentsHeading, commentsList, commentsStatus, form);
+    content.append(commentsSection);
+    const renderComment = comment => {
+      const card = node('article', '', 'blog-comment');
+      const date = new Date(comment.created_at);
+      card.append(node('small', date.toLocaleDateString('fr-FR')), node('p', comment.message));
+      return card;
+    };
+    const loadComments = async () => {
+      try {
+        const response = await fetch('/api/public/editorial/posts/' + id + '/comments');
+        if (!response.ok) throw Error();
+        const { comments } = await response.json();
+        commentsList.replaceChildren(...comments.map(renderComment));
+        commentsStatus.textContent = comments.length ? '' : 'Soyez le premier a commenter.';
+      } catch {
+        commentsStatus.replaceChildren(node('span', 'Commentaires indisponibles. '));
+        const retry = node('button', 'Reessayer', 'outline'); retry.type = 'button'; retry.onclick = loadComments; commentsStatus.append(retry);
+      }
+    };
+    loadComments();
+    form.onsubmit = async event => {
+      event.preventDefault();
+      const button = form.querySelector('button'); button.disabled = true;
+      commentsStatus.textContent = 'Publication...';
+      try {
+        const response = await fetch('/api/public/editorial/posts/' + id + '/comments', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.fromEntries(new FormData(form)))
+        });
+        if (!response.ok) throw Error();
+        const { comment } = await response.json();
+        commentsList.prepend(renderComment(comment));
+        form.elements.message.value = '';
+        commentsStatus.textContent = 'Commentaire publie.';
+      } catch { commentsStatus.textContent = 'Publication impossible. Reessayez.'; }
+      finally { button.disabled = false; }
+    };
+
   } catch (error) {
     const heading = node('h2', 'Article indisponible');
     heading.id = 'article-heading';

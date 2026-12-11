@@ -77,7 +77,7 @@ router.post('/login', loginLimiter, async (req, res) => {
       pushLater(staff.id, {
         title: 'Client rattaché',
         body: `${user.name} a rejoint votre studio avec votre lien d'invitation.`,
-        url: '/admin',
+        url: '/Kentralabsadmin',
         tag: `client-${user.id}`,
       });
     }
@@ -155,7 +155,7 @@ router.post('/signup', signupLimiter, async (req, res) => {
     pushLater(staff.id, {
       title: 'Nouveau client',
       body: `${data.name} a rejoint votre studio avec votre lien d'invitation.`,
-      url: '/admin',
+      url: '/Kentralabsadmin',
       tag: `client-${id}`,
     });
   }
@@ -199,7 +199,7 @@ router.post('/access-code', requireAuth, codeIpLimiter, codeLimiter, async (req,
   await query('INSERT INTO client_photographers (client_id, staff_id) VALUES (?, ?) ON CONFLICT DO NOTHING', [req.user.id, staff.id]);
   audit(req, 'auth.code_ok', { details: { photographer: staff.id } });
   // Le compte entre tout de suite dans les « Clients » de ce photographe : on le prévient.
-  pushLater(staff.id, { title: 'Nouveau client', body: `${req.user.name} vous a ajouté comme photographe.`, url: '/admin', tag: `client-${req.user.id}` });
+  pushLater(staff.id, { title: 'Nouveau client', body: `${req.user.name} vous a ajouté comme photographe.`, url: '/Kentralabsadmin', tag: `client-${req.user.id}` });
   const [user] = await query('SELECT * FROM users WHERE id = ?', [req.user.id]);
   res.json({ user: publicUser(user) });
 });

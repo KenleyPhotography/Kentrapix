@@ -353,7 +353,7 @@ contractApi.post('/:token/sign', async (req, res) => {
     [data.name, data.signature, signedAt, req.ip ?? null, String(req.get('user-agent') || '').slice(0, 300), bodyHash(`${row.body}\n${choices || ''}`, data.name, signedAt), choices, row.id],
   );
   if (!done.affectedRows) throw httpError(409, 'Ce contrat est déjà signé.');
-  pushLater(row.staff_id, { title: 'Contrat signé', body: `${data.name} · ${row.title}${data.choices?.refused.length ? ` · ${data.choices.refused.length} point(s) non accepté(s)` : ''}`, url: '/admin', tag: `contract-${row.id}` });
+  pushLater(row.staff_id, { title: 'Contrat signé', body: `${data.name} · ${row.title}${data.choices?.refused.length ? ` · ${data.choices.refused.length} point(s) non accepté(s)` : ''}`, url: '/Kentralabsadmin', tag: `contract-${row.id}` });
   res.json({ ok: true });
 });
 

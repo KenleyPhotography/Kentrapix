@@ -9,9 +9,14 @@ import { recordVisit } from '../lib/visits.js';
 // Sert le frontend. Seuls css/, js/, logo/, img/ et les pages listées sont publics :
 // le dossier server/ (code, .env, photos) n'est jamais exposé.
 const router = Router();
+// Retired dashboard addresses always return an unbranded 404.
+router.use(/^\/admin(?:\.html|\/.*)?$/i, (_req, res) => {
+  res.status(404).set({ 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' }).type('html').send('<!doctype html><html lang="ht"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Paj pa egziste</title></head><body><p>Paj sa a pa egziste.</p></body></html>');
+});
+
 const page = (file) => path.join(frontendRoot, file);
 const staff = (user) => ['owner', 'admin'].includes(user.role);
-const home = (user) => (staff(user) ? '/admin' : '/client');
+const home = (user) => (staff(user) ? '/Kentralabsadmin' : '/client');
 
 // En développement : pas de cache, chaque modification est visible tout de suite.
 // CSS et JS : le navigateur revérifie à chaque fois (réponse 304 très légère si rien n'a changé), pour qu'une mise à jour
@@ -136,9 +141,9 @@ router.get(['/client', '/gallery'], (req, res) => {
 });
 
 // Studio : invisible pour tout le monde sauf l'équipe connectée (propriétaire + admins).
-router.get('/admin', (req, res) => {
+router.get('/Kentralabsadmin', (req, res) => {
   // « /admin/ » (avec barre finale) fausserait les liens relatifs css/… de la page : on revient à « /admin ».
-  if (req.originalUrl.split('?')[0].endsWith('/')) return res.redirect(301, '/admin');
+  if (req.originalUrl.split('?')[0].endsWith('/')) return res.redirect(301, '/Kentralabsadmin');
   if (!ready(req.user)) return res.redirect('/login');
   if (!staff(req.user)) return res.redirect('/client');
   res.sendFile(page('admin.html'));

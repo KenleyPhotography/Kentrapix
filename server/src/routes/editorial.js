@@ -179,3 +179,73 @@ publicEditorial.get('/posts/:id', async (req, res) => {
   if (!post) throw httpError(404, 'Article introuvable.');
   res.json({ post });
 });
+
+// Anonymous browser identifiers are hashed; no IP address is stored.
+let engagementReady;
+function ensureEngagement() {
+  if (!engagementReady) engagementReady = query(`CREATE TABLE IF NOT EXISTS blog_engagement (
+    post_id uuid NOT NULL REFERENCES blog_posts(id) ON DELETE CASCADE,
+    visitor_hash text NOT NULL, liked boolean NOT NULL DEFAULT false,
+    PRIMARY KEY (post_id, visitor_hash)
+  )`).catch(error => { engagementReady = null; throw error; });
+  return engagementReady;
+}
+adminEditorial.get('/engagement', async (_req, res) => {
+  await ensureEngagement();
+  const posts = await query(`SELECT p.id, p.title, COUNT(e.visitor_hash)::int AS views,
+    COUNT(e.visitor_hash) FILTER (WHERE e.liked)::int AS likes
+    FROM blog_posts p LEFT JOIN blog_engagement e ON e.post_id = p.id
+    GROUP BY p.id ORDER BY p.created_at DESC`);
+  res.set('Cache-Control', 'no-store').json({ posts });
+});
+publicEditorial.post('/posts/:id/engagement', async (req, res) => {
+  const id = z.string().uuid().parse(req.params.id);
+  const input = z.object({ visitor: z.string().uuid(), liked: z.boolean().optional() }).parse(req.body);
+  const [post] = await query('SELECT id FROM blog_posts WHERE id = ? AND published = 1', [id]);
+  if (!post) throw httpError(404, 'Article introuvable.');
+  await ensureEngagement();
+  const hash = crypto.createHash('sha256').update(id + ':' + input.visitor).digest('hex');
+  await query(`INSERT INTO blog_engagement (post_id, visitor_hash, liked) VALUES (?, ?, ?)
+    ON CONFLICT (post_id, visitor_hash) DO UPDATE SET liked = CASE WHEN ? THEN EXCLUDED.liked ELSE blog_engagement.liked END`,
+    [id, hash, input.liked === true, input.liked !== undefined]);
+  res.set('Cache-Control', 'no-store').json({ ok: true });
+});
+
+let commentsReady;
+function ensureComments() {
+  if (!commentsReady) commentsReady = query(`CREATE TABLE IF NOT EXISTS blog_comments (
+    id uuid PRIMARY KEY, post_id uuid NOT NULL REFERENCES blog_posts(id) ON DELETE CASCADE,
+    name text NOT NULL, message text NOT NULL, created_at timestamptz NOT NULL DEFAULT now()
+  )`).catch(error => { commentsReady = null; throw error; });
+  return commentsReady;
+}
+publicEditorial.get('/posts/:id/comments', async (req, res) => {
+  const id = z.string().uuid().parse(req.params.id);
+  await ensureComments();
+  const comments = await query(`SELECT c.id, c.name, c.message, c.created_at FROM blog_comments c
+    JOIN blog_posts p ON p.id = c.post_id WHERE p.id = ? AND p.published = 1
+    ORDER BY c.created_at DESC, c.id LIMIT 100`, [id]);
+  res.set('Cache-Control', 'no-store').json({ comments });
+});
+publicEditorial.post('/posts/:id/comments', async (req, res) => {
+  const id = z.string().uuid().parse(req.params.id);
+  const data = z.object({ name: z.string().trim().min(1).max(80).optional().default('Anonyme'), message: z.string().trim().min(1).max(2000) }).parse(req.body);
+  await ensureComments();
+  const commentId = crypto.randomUUID();
+  const rows = await query(`INSERT INTO blog_comments (id, post_id, name, message)
+    SELECT ?, id, ?, ? FROM blog_posts WHERE id = ? AND published = 1
+    RETURNING id, name, message, created_at`, [commentId, data.name, data.message, id]);
+  if (!rows.length) throw httpError(404, 'Article introuvable.');
+  res.status(201).json({ comment: rows[0] });
+});
+adminEditorial.delete('/comments/:id', async (req, res) => {
+  await ensureComments();
+  await query('DELETE FROM blog_comments WHERE id = ?', [z.string().uuid().parse(req.params.id)]);
+  res.json({ ok: true });
+});
+
+adminEditorial.get('/comments', async (_req, res) => {
+  await ensureComments();
+  const comments = await query(`SELECT c.id, c.message, c.created_at, p.title FROM blog_comments c JOIN blog_posts p ON p.id = c.post_id ORDER BY c.created_at DESC LIMIT 200`);
+  res.set('Cache-Control', 'no-store').json({ comments });
+});

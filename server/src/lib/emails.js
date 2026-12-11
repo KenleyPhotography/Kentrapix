@@ -5,10 +5,7 @@ import { config } from '../config.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const firstName = (name) => String(name || '').trim().split(/\s+/)[0] || '';
-const appBase = () => {
-  const u = (config.appUrl || 'https://kentrapix.com').replace(/\/$/, '');
-  return u.includes('localhost') || u.includes('127.0.0.1') ? 'https://kentrapix.com' : u;
-};
+const appBase = () => 'https://kentrapix.kenleyelysee.com';
 const loginUrl = () => `${appBase()}/login`;
 /** Nom du studio par défaut : celui de MAIL_FROM (« Kenley Photography <…> »). */
 const defaultStudio = () => config.mail.from.replace(/\s*<.*$/, '').replace(/"/g, '').trim() || 'KentraPix';

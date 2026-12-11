@@ -11,7 +11,7 @@ if(res.headers.get('X-Maintenance')&&!/^\/(admin|login|maintenance)/.test(locati
 if(res.status===401&&!path.startsWith('/api/auth/')){location.href='/login';throw Error('Session expirée.')}if(res.status===204)return null;
 // Page ouverte sans le serveur KentraPix (ex. Live Server sur le port 5500) : pas d'API JSON.
 if(!(res.headers.get('content-type')||'').includes('application/json'))throw Error('Connexion impossible pour le moment. Réessayez dans un instant.');
-const data=await res.json().catch(()=>({}));if(!res.ok){if(data.locked&&location.pathname.includes('admin')){const err=Error(data.error||'Déverrouillez votre espace avant de réessayer.');err.status=res.status;err.data=data;throw err}
+const data=await res.json().catch(()=>({}));if(!res.ok){if(data.locked&&location.pathname.toLowerCase().includes('admin')){const err=Error(data.error||'Déverrouillez votre espace avant de réessayer.');err.status=res.status;err.data=data;throw err}
 // L'erreur porte aussi la réponse du serveur (err.status, err.data) : certaines pages proposent une suite (compte déjà existant…).
 if(res.status===403&&data.reauthRequired&&reauthenticate&&!_confirmed){await reauthenticate();return api(path,{method,body,form,_confirmed:true})}if(res.status===403&&data.securitySetupRequired)window.dispatchEvent(new Event('kp-security-setup'));const err=Error(data.error||'Une erreur est survenue.');err.status=res.status;err.data=data;throw err}return data}
 const data={clients:[],events:[],photos:[],favorites:[],downloads:[],permissions:{},activity:[],stats:{storageBytes:0},selections:{}};

@@ -367,3 +367,19 @@ td input { min-height: 38px; min-width: min(160px, 100%); padding: 7px 12px; fon
   border-bottom: 1px solid var(--border);
 }
 .editorial-post-row h3 { margin: 4px 0; font-size: 1.05rem; }
+
+/* Dashboard panels must shrink inside the available viewport. */
+body:has(.sidebar) .main { min-width: 0; box-sizing: border-box; }
+body:has(.sidebar) .main :is(section, article, form, fieldset, .settings, .card) { min-width: 0; max-width: 100%; box-sizing: border-box; }
+body:has(.sidebar) .main :is(input, select, textarea) { min-width: 0; max-width: 100%; box-sizing: border-box; }
+body:has(.sidebar) .main :is(h1,h2,h3,p,label) { overflow-wrap: anywhere; }
+body:has(.sidebar) .main :is(.actions,.toolbar,.row.between) { flex-wrap: wrap; gap: 10px; }
+body:has(.sidebar) .main :is(.table-wrap,.table-scroll) { max-width: 100%; overflow-x: auto; }
+@media (max-width: 760px) {
+ body:has(.sidebar) .main { padding-inline: 16px; }
+ body:has(.sidebar) .main :is(.profile-grid,.settings-grid,.form-grid,.bk-grid) { grid-template-columns: minmax(0,1fr); }
+ body:has(.sidebar) .main .greeting { flex-wrap: wrap; gap: 12px; }
+ body:has(.sidebar) .main .btn { min-height: 44px; }
+ body:has(.sidebar) .main table { display: block; max-width: 100%; overflow-x: auto; }
+ body:has(.sidebar) .main dialog { width: calc(100% - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; }
+}

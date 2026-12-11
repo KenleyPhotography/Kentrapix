@@ -409,7 +409,7 @@ export function clientBooking({ photographersOf }) {
     }
     const [row] = await query(`${BOOKING_SELECT} WHERE b.id = ?`, [id]);
     const booking = mapBooking(row);
-    pushLater(staff.id, { title: settings.autoConfirm ? 'Nouveau rendez-vous' : 'Demande de rendez-vous', body: `${req.user.name} · ${booking.day} à ${booking.start}`, url: '/admin', tag: `booking-${id}` });
+    pushLater(staff.id, { title: settings.autoConfirm ? 'Nouveau rendez-vous' : 'Demande de rendez-vous', body: `${req.user.name} · ${booking.day} à ${booking.start}`, url: '/Kentralabsadmin', tag: `booking-${id}` });
     if (staff.email) {
       fire(sendMail({
         to: staff.email, userId: staff.id, sentBy: req.user.id, kind: 'booking', replyTo: req.user.email,
@@ -430,7 +430,7 @@ export function clientBooking({ photographersOf }) {
     await query('UPDATE bookings SET status = ? WHERE id = ?', [status, row.id]);
     const [staff] = await query('SELECT id, name, email FROM users WHERE id = ?', [row.staff_id]);
     const booking = mapBooking({ ...row, status });
-    pushLater(row.staff_id, { title: accept ? 'Nouvelle date acceptée' : 'Nouvelle date refusée', body: `${req.user.name} · ${booking.day} à ${booking.start}`, url: '/admin', tag: `booking-${row.id}` });
+    pushLater(row.staff_id, { title: accept ? 'Nouvelle date acceptée' : 'Nouvelle date refusée', body: `${req.user.name} · ${booking.day} à ${booking.start}`, url: '/Kentralabsadmin', tag: `booking-${row.id}` });
     if (staff?.email) {
       fire(sendMail({
         to: staff.email, userId: staff.id, sentBy: req.user.id, kind: 'booking', replyTo: req.user.email,
@@ -450,7 +450,7 @@ export function clientBooking({ photographersOf }) {
     if (['declined', 'cancelled'].includes(row.status)) throw httpError(400, 'Ce rendez-vous est déjà clos.');
     await query("UPDATE bookings SET status = 'cancelled' WHERE id = ?", [row.id]);
     const [staff] = await query('SELECT id, name, email FROM users WHERE id = ?', [row.staff_id]);
-    pushLater(row.staff_id, { title: 'Rendez-vous annulé', body: `${req.user.name} · ${String(row.day).slice(0, 10)} à ${row.start_time}`, url: '/admin', tag: `booking-${row.id}` });
+    pushLater(row.staff_id, { title: 'Rendez-vous annulé', body: `${req.user.name} · ${String(row.day).slice(0, 10)} à ${row.start_time}`, url: '/Kentralabsadmin', tag: `booking-${row.id}` });
     if (staff?.email) {
       const booking = mapBooking({ ...row, status: 'cancelled' });
       fire(sendMail({

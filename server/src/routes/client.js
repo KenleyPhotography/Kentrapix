@@ -190,7 +190,7 @@ router.post('/photographers', codeLimiter, async (req, res) => {
   if (!added.affectedRows) throw httpError(409, 'Ce photographe est déjà dans votre liste.');
   audit(req, 'client.photographer_add', { details: { photographer: staff.id } });
   // Le photographe le voit tout de suite dans « Mes clients » : on le prévient (cloche + téléphone).
-  pushLater(staff.id, { title: 'Nouveau client', body: `${req.user.name} vous a ajouté comme photographe.`, url: '/admin', tag: `client-${req.user.id}` });
+  pushLater(staff.id, { title: 'Nouveau client', body: `${req.user.name} vous a ajouté comme photographe.`, url: '/Kentralabsadmin', tag: `client-${req.user.id}` });
   const rows = await photographersOf(req.user.id);
   res.status(201).json({ photographers: rows.map(mapPhotographer), added: staff.name });
 });
@@ -376,7 +376,7 @@ router.post('/events/:id/selection/submit', async (req, res) => {
     : config.mail.replyTo
       ? [{ email: config.mail.replyTo.replace(/^.*<|>.*$/g, ''), id: null }]
       : await query("SELECT id, email FROM users WHERE role = 'owner' AND active = 1");
-  for (const s of studio) if (s.id) pushLater(s.id, { title: 'Sélection reçue', body: `${req.user.name} · ${event.name} · ${numbers.length} photo${numbers.length > 1 ? 's' : ''}`, url: '/admin', tag: `selection-${event.id}` });
+  for (const s of studio) if (s.id) pushLater(s.id, { title: 'Sélection reçue', body: `${req.user.name} · ${event.name} · ${numbers.length} photo${numbers.length > 1 ? 's' : ''}`, url: '/Kentralabsadmin', tag: `selection-${event.id}` });
   const tpl = selectionEmail({ clientName: req.user.name, eventName: event.name, numbers, note, requests: rows.filter((r) => r.note).map((r) => ({ number: Number(r.number), note: r.note })) });
   await Promise.all(studio.map((s) => sendMail({ to: s.email, userId: s.id, eventId: event.id, kind: 'selection', ...tpl })));
   const [saved] = await query('SELECT submitted_at FROM event_selections WHERE event_id = ? AND user_id = ?', [event.id, req.user.id]);

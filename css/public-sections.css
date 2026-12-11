@@ -162,3 +162,16 @@
   .public-site .hero .hero-copy { width: 100%; margin-inline: auto; }
   .public-site .hero .hero-stamp { right: 0; }
 }
+
+/* Wider breathing room while preserving usable mobile space. */
+.public-site { --public-gutter: max(clamp(24px, 5vw, 72px), calc((100% - 1120px) / 2)); }
+@media (max-width: 640px) { .public-site { --public-gutter: 24px; } }
+
+.blog-comments { border-top: 1px solid #dce5f0; margin-top: 32px; padding-top: 24px; }
+.blog-comment-form, .blog-comment-form label { display: grid; gap: 12px; }
+.blog-comment-form { margin-top: 24px; }
+.blog-comment-form :is(input,textarea) { width: 100%; min-width: 0; box-sizing: border-box; padding: 12px; border: 1px solid #b8c9da; border-radius: 8px; font: inherit; }
+.blog-comment-form button { min-height: 44px; justify-self: start; }
+.blog-comment { padding-block: 18px; border-bottom: 1px solid #dce5f0; overflow-wrap: anywhere; }
+.blog-comment small { display: block; margin-top: 4px; }
+.blog-comment p { white-space: pre-wrap; }
