@@ -307,7 +307,7 @@ export function clientOrders({ photographersOf, visiblePhotos }) {
     }
     const [row] = await query(`${ORDER_SELECT} WHERE o.id = ?`, [id]);
     const [order] = await mapOrders([row]);
-    pushLater(staff.id, { title: 'Nouvelle commande', body: `${req.user.name} · ${order.product} × ${order.quantity}`, url: '/Kentralabsadmin', tag: `order-${id}` });
+    pushLater(staff.id, { title: 'Nouvelle commande', body: `${req.user.name} · ${order.product} × ${order.quantity}`, url: '/admin', tag: `order-${id}` });
     if (staff.email) {
       fire(sendMail({
         to: staff.email, userId: staff.id, sentBy: req.user.id, kind: 'order', replyTo: req.user.email,

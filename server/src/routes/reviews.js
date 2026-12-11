@@ -80,7 +80,7 @@ clientReviews.put('/', reviewLimiter, async (req, res) => {
     crypto.randomUUID(), event.staff_id, req.user.id, event.id, data.rating, data.comment || null,
     data.publicConsent === true, data.publicConsent ?? null, data.publicConsent === true,
   ]);
-  pushLater(event.staff_id, { title: `Nouvel avis · ${'★'.repeat(data.rating)}`, body: `${req.user.name} · ${event.name}`, url: '/Kentralabsadmin', tag: `review-${event.id}` });
+  pushLater(event.staff_id, { title: `Nouvel avis · ${'★'.repeat(data.rating)}`, body: `${req.user.name} · ${event.name}`, url: '/admin', tag: `review-${event.id}` });
   res.json({ review: { rating: data.rating, comment: data.comment, publicConsent: data.publicConsent } });
 });
 
@@ -366,7 +366,7 @@ publicApi.post('/inquiry', inquiryLimiter, async (req, res) => {
     'INSERT INTO portfolio_requests (id, staff_id, name, email, phone, session_type, location, wished_date, wished_time, message, payment_code, payment_amount, tracking_token) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     [crypto.randomUUID(), o.id, d.name, d.email, d.phone, d.sessionType, d.location, d.date, d.time, d.message, payment?.code ?? null, payment?.amount ?? null, token],
   );
-  pushLater(o.id, { title: 'Nouvelle demande de séance', body: `${d.name}${d.sessionType ? ` · ${d.sessionType}` : ''}`, url: '/Kentralabsadmin', tag: `inquiry-${Date.now()}` });
+  pushLater(o.id, { title: 'Nouvelle demande de séance', body: `${d.name}${d.sessionType ? ` · ${d.sessionType}` : ''}`, url: '/admin', tag: `inquiry-${Date.now()}` });
   sendMail({ to: o.email, userId: o.id, kind: 'inquiry', replyTo: d.email || undefined, ...inquiryEmail({ staffName: o.name, ...d }) })
     .catch((err) => console.error('E-mail demande portfolio :', err.message));
   res.set('Cache-Control', 'no-store').status(201).json({ ok: true, payment, contact, tracking: trackingLink('reservation', token) });
@@ -404,7 +404,7 @@ publicApi.post('/tracking/respond', inquiryLimiter, async (req, res) => {
     WHERE id = ? AND status = 'declined' AND proposed_date = ? AND proposed_time = ? RETURNING id`,
     [accept ? 'pending' : 'declined', accept, accept, request.id, request.proposed_date, request.proposed_time]);
   if (!updated) throw httpError(409, 'Cette proposition a déjà reçu une réponse.');
-  pushLater(request.staff_id, { title: 'Réponse à votre proposition', body: request.name + (accept ? ' souhaite confirmer ce créneau.' : ' a refusé le créneau.'), url: '/Kentralabsadmin' });
+  pushLater(request.staff_id, { title: 'Réponse à votre proposition', body: request.name + (accept ? ' souhaite confirmer ce créneau.' : ' a refusé le créneau.'), url: '/admin' });
   res.json({ ok: true });
 });
 

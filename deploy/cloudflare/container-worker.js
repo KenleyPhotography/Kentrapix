@@ -17,7 +17,7 @@ function dynamicPath(pathname) {
   return pathname === '/api' || pathname.startsWith('/api/')
     || pathname === '/media' || pathname.startsWith('/media/')
     || pathname === '/portfolio-media' || pathname.startsWith('/portfolio-media/')
-    || /^\/(Kentralabsadmin|login|admin|client|gallery|share|facture|f|contrat|c|studio|outdoor|graduation|evenement|mariage|gaduation)(\/|$|\.)/.test(pathname)
+    || /^\/(login|admin|client|gallery|share|facture|f|contrat|c|studio|outdoor|graduation|evenement|mariage|gaduation)(\/|$|\.)/.test(pathname)
     || /^\/(admin|client|gallery|login|share|facture|contrat)\.html$/.test(pathname)
     || pathname === '/KentraPix.apk';
 }

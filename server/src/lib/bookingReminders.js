@@ -86,7 +86,7 @@ export async function sendStaffReminders() {
     await pushTo(it.staffId, {
       title: `Rendez-vous ${STAGES[stage]}`,
       body: `${it.who} · ${stage === 'd2' || stage === 'd1' ? `${new Date(`${it.day}T12:00:00Z`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })} à ` : ''}${it.start}${it.place ? ` · ${it.place}` : ''}`,
-      tag: `apt-${it.id}-${stage}`, url: '/Kentralabsadmin',
+      tag: `apt-${it.id}-${stage}`, url: '/admin',
     });
     n += 1;
   }
@@ -101,7 +101,7 @@ export async function sendDeliveryReminders() {
     const [staff] = await query('SELECT id, name, email FROM users WHERE id = ?', [row.staff_id]);
     const delivery = String(row.delivery_date).slice(0, 10);
     const mail = staff?.email ? await sendMail({ to: staff.email, userId: staff.id, kind: 'booking', ...deliveryReminderEmail({ staffName: staff.name, clientName: row.client_name, bookingDay: String(row.day).slice(0, 10), deliveryDate: delivery }) }) : { status: 'skipped' };
-    const push = await pushTo(row.staff_id, { title: 'Photos à remettre', body: row.client_name, tag: `delivery-${row.id}`, url: '/Kentralabsadmin' });
+    const push = await pushTo(row.staff_id, { title: 'Photos à remettre', body: row.client_name, tag: `delivery-${row.id}`, url: '/admin' });
     if (mail.status === 'sent' || push.sent) { await query('UPDATE bookings SET delivery_reminded_at = CURRENT_TIMESTAMP WHERE id = ?', [row.id]); sent += 1; }
   }
   return sent;
