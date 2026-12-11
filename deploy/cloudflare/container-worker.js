@@ -218,7 +218,7 @@ export default {
     }
     if (dynamicPath(url.pathname)) {
       try {
-        return await env.KENTRAPIX_BACKEND.getByName('primary').fetch(request);
+        return await env.KENTRAPIX_BACKEND.getByName('primary-admin-restored').fetch(request);
       } catch (error) {
         const rayId = request.headers.get('cf-ray');
         console.error('KentraPix container request failed', {
