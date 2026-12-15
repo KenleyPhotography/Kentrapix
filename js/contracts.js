@@ -1,17 +1,17 @@
-// Contrats avec signature électronique : le photographe rédige (modèle prêt à adapter), envoie le lien au client, suit les signatures.
-// Règle du studio : pas de séance sans contrat signé — les séances confirmées sans papier signé sont signalées en haut.
+
+
 import { api, escape, hello } from './service.js';
 import { icon } from './icons.js';
 import { auth } from './auth.js';
 import { waLink, firstName } from './whatsapp.js';
 import { openSignatureModal } from './signature.js';
 
-// Les boutons « Aperçu / Signer » ouvrent le contrat sur le site où l'on se trouve (même en essai sur localhost) ; les liens copiés ou envoyés restent complets.
+
 const cleanPublicUrl = (url) => {
   try {
     const u = new URL(url, window.location.origin);
     if (u.hostname === 'localhost' || u.hostname === '127.0.0.1') {
-      const base = window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1' ? window.location.origin : 'https://kentrapix.com';
+      const base = window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1' ? window.location.origin : 'https://kentrapix.kenleyelysee.com';
       return `${base}${u.pathname}${u.search}`;
     }
     return u.href;
@@ -23,7 +23,7 @@ const fday = (iso) => (iso ? new Date(`${iso}T12:00:00Z`).toLocaleDateString('fr
 const fstamp = (iso) => (iso ? new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '');
 const studioName = () => { const u = auth.session(); return u?.senderName || u?.name || 'Le photographe'; };
 
-/** Modèle de contrat de séance photo : à relire et adapter avant l'envoi. */
+
 const DEFAULT_TEMPLATE = `CONTRAT DE PRESTATION PHOTOGRAPHIQUE
 
 Entre : {{studio}} (« le photographe »)
@@ -52,7 +52,7 @@ Le client autorise le photographe à utiliser quelques photos de la séance pour
 7. Acceptation
 En signant électroniquement ce contrat, les deux parties acceptent ces conditions. Cette signature a la même valeur qu’une signature sur papier.`;
 
-/** Modèle de contrat de MARIAGE (formule du studio) : choisi automatiquement quand la séance est un mariage. */
+
 const WEDDING_TEMPLATE = `CONTRAT DE PRESTATION PHOTOGRAPHIQUE DE MARIAGE
 
 Entre les soussignés :
@@ -148,10 +148,10 @@ const WEDDING_RE = /mariage|wedding|noce/i;
 const WEDDING_ID = '__wedding';
 const PRODUCTS = ['Tableau PVC', 'Porte-clé photo', 'Album photo', 'Galerie privée en ligne', 'Téléchargement des photos HD', 'Agrandissement photo'];
 
-/** Remplace les {{…}} (client, studio, session, date, place, price, deposit, et ceux du contrat de mariage) par les valeurs saisies. */
+
 const FALLBACK = { session: '…', date: 'à confirmer', place: 'à confirmer', ceremony: 'à confirmer', reception: 'à confirmer', price: '…', deposit: '…', balance: '…', client: '…', studio: '', delivery: '…', start: '…', end: '…', printCount: '…', printFormat: '…', notes: '…' };
 const fillTemplate = (text, vars) => text.replace(/\{\{(\w+)\}\}/g, (all, k) => (k in FALLBACK || k in vars ? (vars[k] || FALLBACK[k] || '…') : all));
-/** Inverse : remet les valeurs saisies sous forme de {{…}} pour enregistrer un modèle réutilisable. */
+
 const unfillTemplate = (text, vars) => Object.entries(vars).filter(([, v]) => v && v.length > 1).sort((x, y) => y[1].length - x[1].length)
   .reduce((t, [k, v]) => t.split(v).join(`{{${k}}}`), text);
 
@@ -168,7 +168,7 @@ export async function bindAdminContracts({ toast, modal, clients }) {
   const pill = (s) => `<span class="badge ${STATUS[s][1]} ctr-status">${s === 'pending' ? `${icon('clock')} ` : s === 'signed' ? `${icon('check')} ` : ''}${STATUS[s][0]}</span>`;
 
   const card = (c) => {
-    const text = `${hello()} ${firstName(c.client.name)}, c’est ${studioName()}. Voici le contrat « ${c.title} » à lire et signer en ligne (1 minute). ${c.client.guest ? `Ouvrez simplement ce lien : ${cleanPublicUrl(c.url)}` : `Connectez-vous d’abord à votre compte KentraPix : ${cleanPublicUrl(c.url)}`}`;
+    const text = `${hello()} ${firstName(c.client.name)}, c’est ${studioName()}. Voici le contrat « ${c.title} » à lire et signer en ligne (1 minute). Connectez-vous au compte KentraPix destinataire : ${cleanPublicUrl(c.url)}`;
     const wa = waLink(c.client.whatsapp, text);
     return `<article class="inv-card ${c.status === 'cancelled' ? 'is-off' : ''}">
       <header><span class="inv-ico">${icon('file')}</span><div><strong>${escape(c.title)}</strong><span>${escape(c.client.name)}${c.client.guest ? ' · sans compte' : ''}${c.bookingDay ? ` · séance du ${escape(fday(c.bookingDay))}` : ''}${c.bookingMovedFrom ? ` · reportée (le texte signé indique le ${escape(fday(c.bookingMovedFrom))})` : ''}</span></div>${pill(c.status)}</header>
@@ -218,7 +218,7 @@ export async function bindAdminContracts({ toast, modal, clients }) {
     }); });
   }
 
-  // Le photographe dessine sa signature une fois ; elle est ensuite apposée sur chacun de ses contrats.
+
   function signatureModal(then) {
     openSignatureModal({ modal, toast, current: d.mySignature, onSaved: (sig) => { d.mySignature = sig; draw(); if (then) setTimeout(then, 150); } });
   }
@@ -229,7 +229,7 @@ export async function bindAdminContracts({ toast, modal, clients }) {
     const pre = contract ? contract.client.id : booking?.clientId || list[0]?.id || '';
     modal(contract ? 'Modifier le contrat' : 'Nouveau contrat', `
       ${contract ? '' : `<label>Client<select name="clientId" id="ctr-client">${list.map((c) => `<option value="${c.id}" ${c.id === pre ? 'selected' : ''}>${escape(c.name)}</option>`).join('')}<option value="" ${pre ? '' : 'selected'}>Autre personne (pas encore dans le système)</option></select></label>
-      <div id="ctr-guest" hidden><label>Nom de la personne<input name="gname" id="ctr-gname" maxlength="80" placeholder="Ex. Marie Joseph"></label><div class="row2"><label>Téléphone / WhatsApp<input name="gphone" id="ctr-gphone" type="tel" maxlength="40"></label><label>E-mail <span class="optional">(facultatif)</span><input name="gemail" id="ctr-gemail" type="email" maxlength="190"></label></div><p class="small">Elle recevra le contrat par WhatsApp ou par e-mail et le signera depuis le lien, sans créer de compte.</p></div>`}
+      <div id="ctr-guest" hidden><label>Nom de la personne<input name="gname" id="ctr-gname" maxlength="80" placeholder="Ex. Marie Joseph"></label><div class="row2"><label>Téléphone / WhatsApp<input name="gphone" id="ctr-gphone" type="tel" maxlength="40"></label><label>E-mail du compte client<input name="gemail" id="ctr-gemail" type="email" maxlength="190"></label></div><p class="small">Le destinataire doit avoir un compte client avec cette adresse e-mail. Il devra se connecter pour lire et signer le contrat.</p></div>`}
       ${contract ? '' : `<div class="row2"><label>Séance <span class="optional">(facultatif)</span><input name="session" id="ctr-session" maxlength="120" placeholder="Ex. Mariage, portrait" value="${escape(booking?.sessionType || '')}"></label>
       <label>Dates des prestations <span class="optional">(une ou plusieurs)</span><input name="date" id="ctr-date" maxlength="500" placeholder="Ex. 12 et 14 décembre 2026" value="${escape(booking ? fday(booking.day) : '')}"></label><label>Duree convenue (minutes)<input name="appointmentDuration" type="number" min="1" max="1440" step="1" placeholder="Duree choisie avec le client"></label><label>Rendez-vous a reserver (une ligne par date)<textarea name="appointments" rows="3" placeholder="2026-12-20 09:00&#10;2026-12-22 14:00"></textarea><small>Format AAAA-MM-JJ HH:MM. Chaque date apparaitra dans les rendez-vous du client et du studio.</small></label></div>
       <div class="row2"><label>Lieu <span class="optional">(facultatif)</span><input name="place" id="ctr-place" maxlength="120"></label>
@@ -270,9 +270,9 @@ export async function bindAdminContracts({ toast, modal, clients }) {
     const el = (id) => host.querySelector(id);
     let touched = false;
     el('#ctr-body').addEventListener('input', () => { touched = true; });
-    // Le texte écrit par le photographe n'est JAMAIS remplacé par les champs de la fiche : dès qu'il y touche,
-    // la fiche cesse de le réécrire (un mot dit pourquoi). Seul un choix dans la liste des modèles le refait,
-    // et encore faut-il le confirmer : ce qu'il a écrit est ce que le client reçoit.
+
+
+
     const refill = (picked) => {
       const kept = el('#ctr-kept');
       if (touched && !picked) { if (kept) kept.hidden = false; return; }
@@ -282,7 +282,7 @@ export async function bindAdminContracts({ toast, modal, clients }) {
       touched = false;
       if (kept) kept.hidden = true;
     };
-    // Mariage : 70 % d'acompte et 30 % de solde, calculés à partir du prix (« 500 USD »).
+
     const money = (s) => { const m = String(s).replace(/\s/g, '').match(/^(\d+(?:[.,]\d+)?)(.*)$/); return m ? { n: Number(m[1].replace(',', '.')), cur: m[2].trim() } : null; };
     const fmt = (n, cur) => `${(Math.round(n * 100) / 100).toLocaleString('fr-FR')}${cur ? ` ${cur}` : ''}`;
     const wedding = () => el('#ctr-tpl').value === WEDDING_ID;
@@ -309,7 +309,7 @@ export async function bindAdminContracts({ toast, modal, clients }) {
     const currentTemplate = () => (wedding() ? WEDDING_TEMPLATE : saved()?.body || DEFAULT_TEMPLATE);
     const syncWedding = () => { el('#ctr-wedding').hidden = !wedding(); };
     let tplPicked = false;
-    // Séance de mariage : le modèle mariage se choisit tout seul (sauf si vous avez choisi un autre modèle vous-même).
+
     const autoTemplate = () => {
       if (tplPicked) return;
       const want = WEDDING_RE.test(el('#ctr-session').value) ? WEDDING_ID : '';
@@ -350,9 +350,9 @@ export async function bindAdminContracts({ toast, modal, clients }) {
   draw();
 }
 
-// ====================================================================================================
-//  Espace client : ses contrats (à signer, puis signés)
-// ====================================================================================================
+
+
+
 export const clientContractsPage = () => '<div class="greeting"><h1>Mes contrats</h1></div><div id="ctrC-root"><div class="empty small"><p>Chargement…</p></div></div>';
 
 export async function bindClientContracts() {
@@ -363,6 +363,7 @@ export async function bindClientContracts() {
   if (!list.length) { root.innerHTML = '<div class="empty"><h2>Aucun contrat pour le moment</h2><p>Quand votre photographe vous envoie un contrat, il apparaît ici.</p></div>'; return; }
   const card = (c) => `<article class="inv-card ${c.status === 'pending' ? 'is-late' : ''}">
     <header><span class="inv-ico">${icon('file')}</span><div><strong>${escape(c.title)}</strong><span>${escape(c.studio)}${c.bookingDay ? ` · séance du ${escape(fday(c.bookingDay))}` : ''}${c.bookingMovedFrom ? ' · séance reportée' : ''}</span></div><span class="badge ${STATUS[c.status][1]}">${c.status === 'pending' ? 'À signer' : STATUS[c.status][0]}</span></header>
+    ${(c.appointments || []).length ? `<ul>${c.appointments.map(a => `<li>${escape(fday(a.day))} ? ${escape(String(a.start).slice(0, 5))}</li>`).join('')}</ul>` : ''}
     <p class="inv-foot"><span>${c.status === 'signed' ? `Signé le ${escape(fstamp(c.signedAt))}` : `Reçu le ${escape(fstamp(c.createdAt))}`}</span></p>
     <div class="actions"><a class="btn sm ${c.status === 'pending' ? 'primary' : ''}" href="${escape(local(c.url))}" target="_blank" rel="noopener noreferrer">${icon('edit')} ${c.status === 'pending' ? 'Lire et signer' : 'Voir / imprimer'}</a></div>
   </article>`;
