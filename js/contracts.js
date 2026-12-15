@@ -355,11 +355,11 @@ export async function bindAdminContracts({ toast, modal, clients }) {
 
 export const clientContractsPage = () => '<div class="greeting"><h1>Mes contrats</h1></div><div id="ctrC-root"><div class="empty small"><p>Chargement…</p></div></div>';
 
-export async function bindClientContracts() {
+export async function bindClientContracts(options = {}) {
   const root = document.getElementById('ctrC-root');
   if (!root) return;
   let list;
-  try { list = (await api('/api/client/contracts')).contracts; } catch (e) { root.innerHTML = `<div class="empty"><h2>${escape(e.message)}</h2></div>`; return; }
+  try { list = options.contracts || (await api('/api/client/contracts')).contracts; } catch (e) { root.innerHTML = `<div class="empty"><h2>${escape(e.message)}</h2></div>`; return; }
   if (!list.length) { root.innerHTML = '<div class="empty"><h2>Aucun contrat pour le moment</h2><p>Quand votre photographe vous envoie un contrat, il apparaît ici.</p></div>'; return; }
   const card = (c) => `<article class="inv-card ${c.status === 'pending' ? 'is-late' : ''}">
     <header><span class="inv-ico">${icon('file')}</span><div><strong>${escape(c.title)}</strong><span>${escape(c.studio)}${c.bookingDay ? ` · séance du ${escape(fday(c.bookingDay))}` : ''}${c.bookingMovedFrom ? ' · séance reportée' : ''}</span></div><span class="badge ${STATUS[c.status][1]}">${c.status === 'pending' ? 'À signer' : STATUS[c.status][0]}</span></header>

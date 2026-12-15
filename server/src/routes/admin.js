@@ -1,3 +1,4 @@
+import { CONTRACT_SELECT, mapContract } from '../lib/contracts.js';
 import { verifyBackup } from '../lib/backup.js';
 import { sendAccountActivation } from '../lib/activation.js';
 import { requireRecentAuth } from '../middleware/recent-auth.js';
@@ -40,7 +41,7 @@ import {
   isPlatformOwner, listBackups, createBackup, pruneBackups, openBackup, deleteBackup, restoreBackup, mirrorConfig, mirrorFiles,
 } from '../lib/backup.js';
 import { normalizeNumbers } from '../lib/unlock.js';
-const LOCK_LEVELS = [2.5, 6, 12]; // niveaux de flou proposés pour les photos verrouillées
+const LOCK_LEVELS = [2.5, 6, 12];                                                         
 import { isOwner, accountScope, clientScope, eventScope } from '../lib/scope.js';
 import { billingRouter } from './billing.js';
 import { staffContracts, staffWebContracts } from './contracts.js';
@@ -60,7 +61,7 @@ import {
   SHARE_SELECT, mapShare, shareCreateSchema, shareUpdateSchema, createShare, updateShare, FAMILY_COMMENT_SELECT, mapFamilyComment, byDate,
 } from '../lib/shares.js';
 
-// Studio : propriétaire + admins. La gestion de l'équipe (/team) est réservée au propriétaire.
+
 const router = Router();
 router.use(requireStudio);
 router.use(async (req, _res, next) => {
@@ -82,7 +83,7 @@ router.use(async (req, _res, next) => {
     access?.subscription_suspended ? 'Votre abonnement est suspendu. Contactez le propriétaire.' : 'Un abonnement actif est nécessaire. Payez ou renouvelez sur la page Tarifs.');
   next();
 });
-// Administration : factures, paiements, rappels (billing.js).
+
 router.use(billingRouter);
 router.use('/booking', staffBooking);
 router.use('/community', staffCommunity);
@@ -93,10 +94,10 @@ router.use((req, res, next) => {
   next();
 });
 router.use('/portfolio', staffPortfolio);
-// Visites du site public : réservé au propriétaire.
+
 router.get('/visits', requireOwner, async (req, res) => { res.set('Cache-Control', 'no-store').json(await visitStats()); });
 router.use('/contracts', staffContracts);
-// Contrats de site internet : liste indépendante (la signature, elle, reste celle du studio : /contracts/signature).
+
 router.use('/websites', requireOwner, staffWebContracts);
 router.use('/reviews', staffReviews);
 router.use('/portfolio-feedback', adminFeedback);
@@ -108,42 +109,42 @@ const text = (max, message) => z.string().trim().min(1, message).max(max);
 const optionalText = (max) => z.string().trim().max(max).optional().transform((v) => v || null);
 const sendFlag = z.boolean().optional().default(true);
 
-/** Modification partielle : valeur envoyée, sinon valeur actuelle en base (jamais undefined). */
+
 const keep = (data, row, key, column = key) => (data[key] !== undefined ? data[key] : row[column] ?? null);
 
-/** Seules les couvertures dédiées (covers/) sont supprimées ; un aperçu de photo reste en place. */
+
 const ownCover = (key) => (key?.startsWith('covers/') ? key : null);
 
-// ---------- Photographes : chacun ne voit que ce qu'il a créé ----------
-// Chaque photographe — propriétaire compris — ne voit que ses clients (ceux qui ont saisi son code), ses galeries
-// et ce qui en dépend (photos, commentaires, visages, e-mails envoyés). Le propriétaire voit en plus l'équipe
-// et les comptes encore sans photographe (inscrits qui n'ont pas validé de code).
-/** Nom d'expéditeur des e-mails : celui choisi dans « Mon profil », sinon le nom du compte. */
+
+
+
+
+
 export const senderOf = (user) => ({ fromName: user.sender_name || user.name, replyTo: user.email });
 const studioName = (req) => req.user.sender_name || req.user.name;
 
-/** Envoie un modèle d'e-mail à un compte et renvoie le résultat ({status, error}) au frontend. */
+
 const mailTo = (req, account, template, extra = {}) =>
   sendMail({ to: account.email, userId: account.id, sentBy: req.user.id, ...senderOf(req.user), ...template, ...extra });
 
-/**
- * Compte tel que le studio le voit, avec sa place dans « Mes clients » :
- *  - mine   : je peux gérer son compte (je l'ai créé, ou il n'a pas encore de photographe principal) —
- *             même règle que findOwnClient ;
- *  - linked : il est dans mes clients (code saisi, ou je l'ai ajouté).
- * linked accepte un Set d'identifiants (liste complète) ou un booléen (compte seul).
- */
+
+
+
+
+
+
+
 const asClient = (req, u, linked) => ({
   ...mapClient(u),
   mine: u.role === 'client' && (!u.created_by || u.created_by === req.user.id),
   linked: linked instanceof Set ? linked.has(u.id) : !!linked,
 });
 
-/** Ce compte est-il déjà dans mes clients ? */
+
 const isLinked = async (req, clientId) =>
   (await query('SELECT 1 FROM client_photographers WHERE client_id = ? AND staff_id = ?', [clientId, req.user.id])).length > 0;
 
-// ---------- Tableau de bord ----------
+
 router.get('/bootstrap', async (req, res) => {
   const [as, ap] = accountScope(req);
   const [cs, cpar] = clientScope(req);
@@ -178,14 +179,14 @@ router.get('/bootstrap', async (req, res) => {
     isPlatformOwner(req.user),
     query('SELECT client_id FROM client_photographers WHERE staff_id = ?', [req.user.id]),
   ]);
-  // Mes clients : ceux que j'ai créés, ceux qui ont saisi mon code et ceux que j'ai ajoutés — un
-  // photographe (ou le propriétaire) peut être le client d'un autre photographe, et apparaît donc ici.
+
+
   const linked = new Set(links.map((l) => l.client_id));
   const accounts = people.map((u) => asClient(req, u, linked));
   res.json({
-    accounts, // tous les comptes : peuvent tous recevoir des galeries
+    accounts,                                                         
     clients: accounts.filter((a) => (a.role === 'client' || a.linked) && a.id !== req.user.id),
-    // L'équipe n'est visible que par le propriétaire.
+
     team: isOwner(req) ? accounts.filter((a) => STAFF_ROLES.includes(a.role)) : [],
     events: events.map(mapEvent),
     photos: photos.map(mapPhoto),
@@ -196,11 +197,11 @@ router.get('/bootstrap', async (req, res) => {
     })),
     stats: { storageBytes: Number(storage.originals) + Number(storage.previews) },
     permissions,
-    // Site fermé pour maintenance : visible par toute l'équipe, réglable par le propriétaire principal.
+
     maintenance,
     platformOwner,
     subscriptionAccess: req.subscriptionAccess || { portfolio: true, studio: true },
-    // Photos en ligne : le navigateur les envoie directement au bucket (sans passer par ce serveur).
+
     upload: { direct: isRemote, maxMb: config.maxUploadMb, previewWidth: config.previewWidth },
     mail: { configured: mailConfigured(), from: fromLine(studioName(req)) },
     selections: selections.map((s) => ({
@@ -210,12 +211,12 @@ router.get('/bootstrap', async (req, res) => {
   });
 });
 
-// ---------- Comptes ----------
+
 const accountSchema = z.object({
   name: text(120, 'Le nom est obligatoire.'),
   email: z.string().trim().toLowerCase().email('Adresse e-mail invalide.').max(190),
   phone: optionalText(40),
-  // Numéro WhatsApp du client (facultatif : à défaut, son téléphone sert pour WhatsApp).
+
   whatsapp: optionalText(40),
 });
 
@@ -226,7 +227,7 @@ async function findAccount(req, id, roles) {
   return user;
 }
 const findClient = (req, id) => findAccount(req, id, ['client']);
-/** Modifier, mettre en pause, supprimer ou réinitialiser le mot de passe : réservé au photographe principal du client. */
+
 async function findOwnClient(req, id) {
   const client = await findClient(req, id);
   if (client.created_by && client.created_by !== req.user.id) {
@@ -235,8 +236,8 @@ async function findOwnClient(req, id) {
   return client;
 }
 
-// Mot de passe temporaire remplacé à la première connexion.
-/** Envoie un e-mail en arrière-plan : la réponse part tout de suite (l'envoi prend ~1 s). */
+
+
 const queueMail = (promise) => {
   Promise.resolve(promise).catch((err) => console.error('E-mail :', err.message));
   return { status: 'queued', error: null };
@@ -245,7 +246,7 @@ const queueMail = (promise) => {
 async function createAccount(req, role, data) {
   const id = crypto.randomUUID();
   const hash = await hashPassword(data.password);
-  // Mot de passe temporaire : à changer à la première connexion. Un membre de l'équipe reçoit un code d'accès.
+
   await query(
     `INSERT INTO users (id, role, created_by, name, email, phone, whatsapp, password_hash, must_change_password, access_code, access_granted)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, 1)`,
@@ -262,10 +263,10 @@ async function setTemporaryPassword(account, password) {
   );
 }
 
-// ---------- Clients (propriétaire et admins) ----------
-// Un nouveau compte n'est créé que pour quelqu'un qui n'en a pas encore. Si l'adresse existe déjà
-// (client d'un autre photographe, ou un photographe lui-même), on le dit et la page propose de
-// l'ajouter à ses clients : un seul compte, un seul mot de passe, plusieurs photographes.
+
+
+
+
 router.post('/clients', async (req, res) => {
   const data = accountSchema.extend({ password: passwordRule, sendEmail: sendFlag }).parse(req.body);
   const [exists] = await query('SELECT id, name, email, created_by FROM users WHERE email = ?', [data.email]);
@@ -279,23 +280,23 @@ router.post('/clients', async (req, res) => {
   }
   const client = await createAccount(req, 'client', data);
   audit(req, 'client.create', { entity: 'user', entityId: client.id, details: { email: data.email } });
-  // E-mail attendu (et non mis en file) : le photographe sait tout de suite s'il est bien parti.
+
   const email = data.sendEmail
     ? await mailTo(req, client, welcomeEmail({ ...client, password: data.password, studio: studioName(req) }), { kind: 'welcome' })
     : null;
   res.status(201).json({ client: asClient(req, client, false), email });
 });
 
-// Ajouter à ses clients quelqu'un qui a déjà un compte KentraPix : un client suivi par un autre
-// photographe, un autre photographe, ou le propriétaire. Aucun compte n'est créé, aucun mot de passe
-// n'est touché — c'est la même chose que si la personne avait saisi le code du photographe.
+
+
+
 const linkSchema = z.object({
   email: z.string().trim().toLowerCase().email('Adresse e-mail invalide.').max(190),
   sendEmail: sendFlag,
 });
 
-// La réponse dit si une adresse a un compte : plafond par photographe, pour qu'on ne puisse pas
-// essayer des adresses en série.
+
+
 const linkLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
   limit: 20,
@@ -305,8 +306,8 @@ const linkLimiter = rateLimit({
   message: { error: 'Trop d’adresses essayées. Réessayez dans une heure.' },
 });
 
-// La fenêtre « Ajouter un client » interroge cette adresse pendant la frappe : si elle a déjà un compte,
-// il n'y a ni nom ni mot de passe à saisir, seulement un rattachement. Plafond plus large (lecture seule).
+
+
 const lookupLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
   limit: 60,
@@ -320,7 +321,7 @@ router.get('/clients/lookup', lookupLimiter, async (req, res) => {
   const email = z.string().trim().toLowerCase().email('Adresse e-mail invalide.').max(190).parse(req.query.email);
   const [account] = await query('SELECT id, name, email, role, active, created_by FROM users WHERE email = ?', [email]);
   res.set('Cache-Control', 'no-store');
-  // Son propre compte : traité comme inconnu, la création dira que l'adresse est prise.
+
   if (!account || account.id === req.user.id) return res.json({ found: false });
   res.json({
     found: true,
@@ -340,7 +341,7 @@ router.post('/clients/link', linkLimiter, async (req, res) => {
   if (!account.active) throw httpError(400, `Le compte de ${account.name} est en pause : son photographe principal doit le réactiver.`);
   const added = await query('INSERT INTO client_photographers (client_id, staff_id) VALUES (?, ?) ON CONFLICT DO NOTHING', [account.id, req.user.id]);
   if (!added.affectedRows) throw httpError(409, `${account.name} est déjà dans vos clients.`);
-  // Client inscrit seul qui attendait un code : ce rattachement lui ouvre son espace.
+
   if (account.role === 'client' && !account.access_granted) {
     await query('UPDATE users SET access_granted = 1, created_by = COALESCE(created_by, ?) WHERE id = ?', [req.user.id, account.id]);
   }
@@ -353,8 +354,8 @@ router.post('/clients/link', linkLimiter, async (req, res) => {
   res.status(201).json({ client: asClient(req, fresh, true), email: mail });
 });
 
-// Retirer quelqu'un de ses clients, sans toucher à son compte : il garde son mot de passe, ses autres
-// photographes et ses galeries. Réservé aux comptes qu'un autre photographe suit déjà (sinon : « Supprimer »).
+
+
 router.delete('/clients/:id/link', async (req, res) => {
   const account = await findAccount(req, req.params.id);
   if (account.id === req.user.id) throw httpError(400, 'C’est votre propre compte.');
@@ -363,11 +364,11 @@ router.delete('/clients/:id/link', async (req, res) => {
   if (n) throw httpError(400, `Vous avez encore ${n > 1 ? `${n} galeries` : 'une galerie'} pour ${account.name}. Supprimez-${n > 1 ? 'les' : 'la'} d’abord, ou utilisez « Supprimer le client ».`);
   const others = await query('SELECT staff_id FROM client_photographers WHERE client_id = ? AND staff_id <> ?', [account.id, req.user.id]);
   const primary = account.role === 'client' && account.created_by === req.user.id;
-  // Compte client que j'avais créé et que personne d'autre ne suit : il resterait sans photographe, on refuse.
+
   if (primary && !others.length) throw httpError(400, `Vous êtes le seul photographe de ${account.name} : utilisez « Supprimer le client ».`);
   const removed = await query('DELETE FROM client_photographers WHERE client_id = ? AND staff_id = ?', [account.id, req.user.id]);
   if (primary) {
-    // La place de photographe principal passe au suivant.
+
     await query('UPDATE users SET created_by = ? WHERE id = ?', [others[0].staff_id, account.id]);
   } else if (!removed.affectedRows) {
     throw httpError(404, `${account.name} n’est pas dans vos clients.`);
@@ -380,7 +381,7 @@ router.patch('/clients/:id', async (req, res) => {
   const client = await findOwnClient(req, req.params.id);
   const data = accountSchema.extend({ active: z.boolean() }).partial().parse(req.body);
   const active = keep(data, client, 'active');
-  // Désactiver un compte ferme immédiatement ses sessions.
+
   const revoke = !active && client.active ? 1 : 0;
   await query(
     'UPDATE users SET name = ?, email = ?, phone = ?, whatsapp = ?, active = ?, token_version = token_version + ? WHERE id = ?',
@@ -390,15 +391,15 @@ router.patch('/clients/:id', async (req, res) => {
   res.json({ client: asClient(req, await findClient(req, client.id), await isLinked(req, client.id)) });
 });
 
-// Supprimer un client. Ses galeries : supprimées avec leurs photos (galleries = 'delete'),
-// ou gardées par le studio en brouillon (galleries = 'keep' : le client n'y a plus accès).
-// Favoris, sélections, commentaires, liens de partage et notifications du client : supprimés avec le compte.
+
+
+
 router.delete('/clients/:id', async (req, res) => {
   const client = await findOwnClient(req, req.params.id);
   const { galleries } = z.object({ galleries: z.enum(['delete', 'keep']) }).parse(req.body ?? {});
-  // Client suivi par d'autres photographes : on ne retire que SES galeries et son lien, le compte reste.
+
   const others = await query('SELECT staff_id FROM client_photographers WHERE client_id = ? AND staff_id <> ?', [client.id, req.user.id]);
-  // Galerie partagée avec d'autres clients : elle reste, un autre client devient le principal.
+
   for (const s of await query('SELECT e.id, (SELECT ec.client_id FROM event_clients ec WHERE ec.event_id = e.id AND ec.client_id <> e.client_id LIMIT 1) AS other FROM events e WHERE e.client_id = ?', [client.id])) {
     if (!s.other) continue;
     await query('UPDATE events SET client_id = ? WHERE id = ?', [s.other, s.id]);
@@ -437,7 +438,7 @@ router.post('/clients/:id/password', async (req, res) => {
   res.json({ email });
 });
 
-// Message libre à n'importe quel compte.
+
 router.post('/accounts/:id/message', async (req, res) => {
   const account = await findAccount(req, req.params.id);
   const { subject, message } = z
@@ -448,16 +449,18 @@ router.post('/accounts/:id/message', async (req, res) => {
   res.json({ email });
 });
 
-// Aperçu : l'espace d'un compte exactement comme il le voit (lecture seule côté frontend).
+
 router.get('/clients/:id/preview', async (req, res) => {
   const account = await findAccount(req, req.params.id);
   const [{ hidden }] = await query(
     'SELECT COUNT(*) AS hidden FROM events WHERE client_id = ? AND (published = 0 OR archived = 1)',
     [account.id],
   );
-  // Client suivi par plusieurs photographes : l'aperçu ne montre que les galeries de ce photographe.
+
   const boot = await clientBootstrap(account.id, req.user.id);
-  // Aperçu « vue du client » : dans une galerie en mode sélection, on montre aussi le filigrane.
+  const contracts = await query(`${CONTRACT_SELECT} WHERE c.staff_id = ? AND (c.client_id = ? OR (c.client_id IS NULL AND LOWER(TRIM(c.guest_email)) = LOWER(TRIM(?)))) AND c.status <> 'cancelled' ORDER BY c.created_at DESC`, [req.user.id, account.id, account.email || '']);
+  boot.contracts = contracts.map(c => ({ ...mapContract(c), studio: req.user.senderName || req.user.name }));
+
   const wm = (u) => (u ? `${u}${u.includes('?') ? '&' : '?'}wm=1` : u);
   const sel = new Set(boot.events.filter((e) => e.selectionMode).map((e) => e.id));
   boot.events = boot.events.map((e) => (sel.has(e.id) ? { ...e, cover: wm(e.cover) } : e));
@@ -465,8 +468,8 @@ router.get('/clients/:id/preview', async (req, res) => {
   res.json({ client: mapClient(account), hiddenEvents: Number(hidden), ...boot });
 });
 
-// ---------- Équipe (propriétaire uniquement) ----------
-// Nouvel admin : compte créé avec un mot de passe temporaire.
+
+
 router.post('/team', requireOwner, async (req, res) => {
   const data = accountSchema.extend({ password: passwordRule, sendEmail: sendFlag, publish: z.boolean().optional() }).parse(req.body);
   if (data.publish && !(await isPlatformOwner(req.user))) throw httpError(403, 'Seul le propriétaire principal peut publier un photographe.');
@@ -478,8 +481,8 @@ router.post('/team', requireOwner, async (req, res) => {
   res.status(201).json({ account: mapClient(admin), email });
 });
 
-// Nommer admin ou propriétaire un compte existant, le repasser client / admin, ou (dés)activer un admin.
-// Plusieurs propriétaires possibles ; chacun ne voit que ses propres clients.
+
+
 router.patch('/team/:id', requireOwner, async (req, res) => {
   const account = await findAccount(req, req.params.id);
   const data = z
@@ -490,7 +493,7 @@ router.patch('/team/:id', requireOwner, async (req, res) => {
   if (account.role === 'owner' && role !== 'admin') throw httpError(400, 'Un propriétaire ne peut redevenir qu’admin.');
   if (role === 'owner' && account.role !== 'admin' && account.role !== 'owner') throw httpError(400, 'Nommez d’abord cette personne admin, puis propriétaire.');
   const active = data.active ?? !!account.active;
-  // Changer de rôle ou désactiver ferme les sessions ouvertes.
+
   const revoke = role !== account.role || (!active && account.active) ? 1 : 0;
   if (role === 'client' && account.access_code) await query('UPDATE users SET access_code = NULL WHERE id = ?', [account.id]);
   await query('UPDATE users SET role = ?, active = ?, token_version = token_version + ? WHERE id = ?', [
@@ -505,7 +508,7 @@ router.patch('/team/:id', requireOwner, async (req, res) => {
   res.json({ account: mapClient(await findAccount(req, account.id)), email });
 });
 
-// Mot de passe du studio oublié : le propriétaire l'efface, le membre en recrée un à sa prochaine ouverture.
+
 router.post('/team/:id/studio-reset', requireOwner, async (req, res) => {
   const account = await findAccount(req, req.params.id, ['admin']);
   await query('UPDATE users SET studio_password_hash = NULL WHERE id = ?', [account.id]);
@@ -522,7 +525,7 @@ router.post('/team/:id/password', requireOwner, async (req, res) => {
   res.json({ email });
 });
 
-// ---------- E-mails ----------
+
 router.get('/emails', async (req, res) => {
   const rows = await query(
     `SELECT l.*, u.name AS user_name, s.name AS sender_name FROM email_log l
@@ -540,7 +543,7 @@ router.get('/emails', async (req, res) => {
   });
 });
 
-// Espace de test : aperçu et envoi d'un modèle avec des données d'exemple.
+
 const SAMPLES = {
   welcome: (name, studio) => welcomeEmail({ name, studio, email: 'client@exemple.com', password: 'Exemple-2026' }),
   gallery_ready: (name, studio) => galleryReadyEmail({ name, studio, eventName: 'Mariage de Marie & Jean', count: 248 }),
@@ -554,7 +557,7 @@ const sampleKind = z.enum(Object.keys(SAMPLES), { message: 'Modèle inconnu.' })
 
 router.get('/emails/preview/:kind', async (req, res) => {
   const tpl = SAMPLES[sampleKind.parse(req.params.kind)](req.user.name, studioName(req));
-  // Aperçu dans le navigateur : le logo joint (cid:) est remplacé par le fichier du site.
+
   res.json({ subject: tpl.subject, html: tpl.html.replaceAll(`cid:${LOGO_CID}`, '/logo/kentrapix-email.png') });
 });
 
@@ -567,7 +570,7 @@ router.post('/emails/test', async (req, res) => {
   res.json({ email });
 });
 
-// ---------- Événements ----------
+
 async function findEvent(req, id) {
   const [es, ep] = eventScope(req);
   const [event] = await query(`SELECT ${EVENT_COLUMNS} FROM events e WHERE e.id = ? AND ${es}`, [uuid.parse(id), ...ep]);
@@ -575,7 +578,7 @@ async function findEvent(req, id) {
   return event;
 }
 
-/** E-mail « Vos photos sont prêtes » au propriétaire de la galerie. */
+
 async function notifyGallery(req, event) {
   const [{ count }] = await query('SELECT COUNT(*) AS count FROM photos WHERE event_id = ?', [event.id]);
   let result;
@@ -591,13 +594,13 @@ async function notifyGallery(req, event) {
   return result;
 }
 
-// Une galerie peut appartenir à n'importe quel compte actif : client, admin ou propriétaire.
-// Plusieurs clients cochés : « id,id,id » (le premier est le client principal de la galerie).
+
+
 const clientIdsField = z.string().trim().max(2000).optional();
 function clientsOf(body) {
   if (!body || body.clientIds === undefined) return null;
   const ids = [...new Set(String(body.clientIds).split(',').map((s) => s.trim()).filter(Boolean))];
-  // Aucun client coché : la galerie reste au compte du photographe (elle se partage ensuite par lien).
+
   if (!ids.length) return [body.__self];
   if (ids.length > 50) throw httpError(400, 'Cinquante clients au maximum par galerie.');
   return ids.map((id) => uuid.parse(id));
@@ -642,11 +645,11 @@ const eventPatchSchema = eventSchema
   .extend({
     published: flag, download: flag, archived: flag, notify: flag, selectionMode: flag,
     selectionLimit: z.string().trim().regex(/^\d*$/, 'Nombre maximum invalide.').transform((v) => (v ? Number(v) : null)),
-    // Dernier jour de disponibilité ('' = pas d'expiration).
+
     expiresAt: z.string().trim().regex(/^(\d{4}-\d{2}-\d{2})?$/, 'Date d’expiration invalide.').transform((v) => v || null),
-    // Photos débloquées pour le client : vide = toutes ; sinon les N premières. Les autres : verrouillées ou cachées.
+
     unlockLimit: z.string().trim().regex(/^\d*$/, 'Nombre de photos débloquées invalide.').transform((v) => (v === '' ? null : Number(v))),
-    // Photos débloquées : 'all' = toutes ; 'some' + unlockNumbers (« 1-10, 15, 20-25 », vide = aucune).
+
     unlockMode: z.enum(['all', 'some']),
     unlockNumbers: z.string().trim().max(2000, 'Liste de numéros trop longue.'),
     lockMode: z.enum(['locked', 'hidden']),
@@ -663,10 +666,10 @@ router.patch('/events/:id', upload.single('coverFile'), async (req, res) => {
   const coverKey = req.file ? await storeCover(req.file) : event.cover_key;
   const published = !!keep(data, event, 'published');
   let archived = !!keep(data, event, 'archived');
-  // Galerie archivée automatiquement à son expiration : une nouvelle date (ou plus de date) la rouvre.
+
   const wasExpired = event.archived && event.expires_at && String(event.expires_at).slice(0, 10) < new Date().toISOString().slice(0, 10);
   if (wasExpired && data.expiresAt !== undefined && (data.expiresAt === null || data.expiresAt >= new Date().toISOString().slice(0, 10))) archived = false;
-  // Règle des photos débloquées : une seule des trois formes à la fois (numéros, N premières, toutes).
+
   let unlock = { limit: event.unlock_limit, numbers: event.unlock_numbers };
   if (data.unlockMode === 'all') unlock = { limit: null, numbers: null };
   else if (data.unlockMode === 'some') {
@@ -691,8 +694,8 @@ router.patch('/events/:id', upload.single('coverFile'), async (req, res) => {
       data.lockMode ?? event.lock_mode ?? 'locked',
       data.lockReason !== undefined ? data.lockReason : event.lock_reason,
       data.lockBlur ?? Number(event.lock_blur ?? 2.5),
-      published ? 1 : 0, // première publication : notification « nouvelle galerie »
-      // Nouvelle date d'expiration : le rappel « 7 jours » pourra repartir.
+      published ? 1 : 0,                                                            
+
       keep(data, event, 'expiresAt', 'expires_at'), keep(data, event, 'expiresAt', 'expires_at'),
       event.id,
     ],
@@ -702,17 +705,17 @@ router.patch('/events/:id', upload.single('coverFile'), async (req, res) => {
   const { notify, ...changes } = data;
   audit(req, 'event.update', { entity: 'event', entityId: event.id, details: { ...changes, cover: !!req.file } });
   const updated = await findEvent(req, event.id);
-  // Galerie qui devient visible : e-mail automatique « Vos photos sont prêtes ».
+
   const becameVisible = published && !archived && !(event.published && !event.archived);
-  // E-mails envoyés en arrière-plan : la réponse part tout de suite.
+
   const sendMail = becameVisible && notify !== false;
   if (sendMail) notifyGallery(req, updated).catch((err) => console.error('notifyGallery', err.message));
   res.json({ event: mapEvent(updated), email: sendMail ? { status: 'queued' } : null });
 });
 
-// ---------- Partage famille (liens + mot de passe) ----------
-// Le studio voit et gère tous les liens d'une galerie, y compris ceux créés par le client.
-// Un lien appartient toujours au propriétaire de la galerie (c'est sa famille qui le reçoit).
+
+
+
 router.get('/events/:id/shares', async (req, res) => {
   const event = await findEvent(req, req.params.id);
   const rows = await query(`${SHARE_SELECT} WHERE l.event_id = ? AND l.user_id = ? ORDER BY l.created_at DESC`, [event.id, event.client_id]);
@@ -728,7 +731,7 @@ router.post('/events/:id/shares', async (req, res) => {
   res.status(201).json({ share });
 });
 
-/** Lien d'une galerie de ce photographe. */
+
 async function findShareLink(req, id) {
   const [es, ep] = eventScope(req);
   const [link] = await query(`SELECT l.id FROM share_links l JOIN events e ON e.id = l.event_id WHERE l.id = ? AND ${es}`, [uuid.parse(id), ...ep]);
@@ -748,7 +751,7 @@ router.delete('/shares/:id', async (req, res) => {
   res.status(204).end();
 });
 
-// Page « Sélections » : toutes les sélections des galeries de ce photographe, envoyées ou en cours.
+
 router.get('/selections', async (req, res) => {
   const [es, ep] = eventScope(req);
   const [picks, sent] = await Promise.all([
@@ -761,7 +764,7 @@ router.get('/selections', async (req, res) => {
     ),
     query(`SELECT s.* FROM event_selections s JOIN events e ON e.id = s.event_id WHERE ${es}`, ep),
   ]);
-  // Une sélection = un client dans une galerie (photos cochées et/ou envoi au studio).
+
   const groups = new Map();
   const group = (eventId, userId) => {
     const key = `${eventId}:${userId}`;
@@ -786,7 +789,7 @@ router.get('/selections', async (req, res) => {
       return {
         eventId: g.eventId, userId: g.userId, name: u?.name || '—', email: u?.email || '', avatar: u ? avatarUrl(u) : null,
         note: g.sent?.note || '', submittedAt, lastPickAt, photos: g.photos,
-        // Photos cochées après l'envoi : le client a changé d'avis depuis.
+
         changedSince: Boolean(submittedAt && lastPickAt && lastPickAt > submittedAt),
         date: [submittedAt, lastPickAt].filter(Boolean).sort().pop() || null,
       };
@@ -795,7 +798,7 @@ router.get('/selections', async (req, res) => {
   res.json({ selections: list });
 });
 
-// Sélection reçue pour une galerie : numéros + aperçus + message.
+
 router.get('/events/:id/selection', async (req, res) => {
   const event = await findEvent(req, req.params.id);
   const photos = await query(
@@ -822,7 +825,7 @@ router.get('/events/:id/selection', async (req, res) => {
   });
 });
 
-// Renvoyer l'e-mail « Vos photos sont prêtes » (galerie déjà publiée).
+
 router.post('/events/:id/notify', async (req, res) => {
   const event = await findEvent(req, req.params.id);
   if (!event.published || event.archived) throw httpError(400, 'Publiez d’abord la galerie.');
@@ -831,7 +834,7 @@ router.post('/events/:id/notify', async (req, res) => {
 
 router.delete('/events/:id', async (req, res) => {
   const event = await findEvent(req, req.params.id);
-  // Photos d'abord (fichiers original, aperçu, miniature, visages, filigranes + lignes en base), puis la galerie, sa couverture et sa musique.
+
   const photos = await query('SELECT * FROM photos WHERE event_id = ?', [event.id]);
   await deletePhotos(photos, { background: photos.length > 20 });
   await query('DELETE FROM events WHERE id = ?', [event.id]);
@@ -850,7 +853,7 @@ router.post('/events/:id/cover', async (req, res) => {
   res.json({ event: mapEvent(await findEvent(req, event.id)) });
 });
 
-// Musique du diaporama : un fichier audio par galerie.
+
 router.post('/events/:id/music', uploadAudio.single('music'), async (req, res) => {
   const event = await findEvent(req, req.params.id);
   if (!req.file) throw httpError(400, 'Choisissez un fichier audio (MP3, M4A, AAC, OGG, WAV — 20 Mo max).');
@@ -868,8 +871,8 @@ router.delete('/events/:id/music', async (req, res) => {
   res.json({ event: mapEvent(await findEvent(req, event.id)) });
 });
 
-// ---------- Photos ----------
-/** Enregistre une photo déjà stockée (originale + aperçu) dans la galerie. */
+
+
 async function insertPhoto(event, album, filename, stored) {
   try {
     const id = crypto.randomUUID();
@@ -890,7 +893,7 @@ async function insertPhoto(event, album, filename, stored) {
 
 const albumName = (v) => z.string().trim().max(80).optional().parse(v) || 'Nouveaux imports';
 
-// Import par le serveur (mode local, ou formats que le navigateur ne sait pas lire : HEIC, RAW…).
+
 router.post('/events/:id/photos', upload.single('photo'), async (req, res) => {
   const event = await findEvent(req, req.params.id);
   if (!req.file) throw httpError(400, 'Choisissez une image.');
@@ -900,7 +903,7 @@ router.post('/events/:id/photos', upload.single('photo'), async (req, res) => {
   res.status(201).json({ photo: await insertPhoto(event, album, storedName(name, stored), stored) });
 });
 
-// Import direct (photos en ligne) : 1) adresses signées, 2) le navigateur envoie au bucket, 3) confirmation.
+
 const directSchema = z.object({
   filename: z.string().trim().min(1).max(255),
   type: z.string().max(40),
@@ -910,7 +913,7 @@ const directSchema = z.object({
 router.post('/events/:id/uploads', async (req, res) => {
   if (!isRemote) throw httpError(400, 'Envoi direct indisponible : stockage local.');
   const event = await findEvent(req, req.params.id);
-  // Mode sélection : photos compressées dans le navigateur, l'original (souvent un RAW) n'est pas envoyé.
+
   res.json(await prepareDirectUpload(directSchema.parse(req.body), { previewOnly: !!event.selection_mode }));
 });
 
@@ -957,11 +960,11 @@ router.post('/photos/:id/move-up', async (req, res) => {
 
 const inList = (ids) => ids.map(() => '?').join(', ');
 
-/**
- * Supprime des photos (lignes déjà vérifiées par le filtre du photographe) : la base d'abord,
- * puis les fichiers (original, aperçu, miniature, visages, filigranes) par petits paquets.
- * background : les fichiers sont effacés après la réponse (suppression de centaines de photos).
- */
+
+
+
+
+
 async function deletePhotos(photos, { background = false } = {}) {
   if (!photos.length) return;
   const ids = photos.map((p) => p.id);
@@ -969,9 +972,9 @@ async function deletePhotos(photos, { background = false } = {}) {
   for (let i = 0; i < ids.length; i += 500) {
     const chunk = ids.slice(i, i + 500);
     const chunkPhotos = photos.slice(i, i + 500);
-    // Couverture tirée d'une de ces photos : la galerie revient à « sans couverture ».
+
     await query(`UPDATE events SET cover_key = NULL WHERE cover_key IN (${inList(chunkPhotos)})`, chunkPhotos.map((p) => p.preview_key));
-    await query(`DELETE FROM photos WHERE id IN (${inList(chunk)})`, chunk); // favoris, commentaires, visages : ON DELETE CASCADE
+    await query(`DELETE FROM photos WHERE id IN (${inList(chunk)})`, chunk);                                                      
     keys.push(...chunkPhotos.flatMap((p) => [p.original_key, p.preview_key, p.thumb_key, ...LOCK_LEVELS.map((s) => `locks/${p.id}-b${Math.round(s * 10)}.webp`)]));
   }
   const files = async () => {
@@ -982,8 +985,8 @@ async function deletePhotos(photos, { background = false } = {}) {
   else await files();
 }
 
-// Remplace une photo par sa version retouchée : le fichier est gardé octet pour octet (aucune recompression),
-// c'est exactement ce que le client téléchargera. L'aperçu et la miniature sont refaits à partir du nouveau fichier.
+
+
 router.post('/photos/:id/original', upload.single('photo'), async (req, res) => {
   if (!req.file) throw httpError(400, 'Choisissez l’image retouchée.');
   let photo;
@@ -1015,7 +1018,7 @@ router.delete('/photos/:id', async (req, res) => {
   res.status(204).end();
 });
 
-// Album de plusieurs photos à la fois (sélection dans la page « Photos » du studio).
+
 router.post('/photos/album', async (req, res) => {
   const { photoIds, album } = z
     .object({ photoIds: z.array(uuid).min(1).max(5000), album: text(80, 'Le nom de l’album est obligatoire.') })
@@ -1029,7 +1032,7 @@ router.post('/photos/album', async (req, res) => {
   res.json({ updated: result.affectedRows, album });
 });
 
-// Suppression groupée : les photos cochées (photoIds), ou toutes celles d'une galerie (eventId).
+
 router.post('/photos/delete', async (req, res) => {
   const data = z
     .object({ photoIds: z.array(uuid).min(1).max(5000).optional(), eventId: uuid.optional() })
@@ -1053,9 +1056,9 @@ router.post('/photos/delete', async (req, res) => {
   res.json({ deleted: photos.length });
 });
 
-// ---------- Notifications : cloche des clients + e-mail automatique ----------
-// Les e-mails partent en arrière-plan (lib/announcements.js) : tout de suite, ou à l'heure programmée.
-// Offre gratuite Resend : 100 e-mails par jour (MAIL_DAILY_LIMIT pour une autre offre).
+
+
+
 const MAIL_DAILY_LIMIT = Number(process.env.MAIL_DAILY_LIMIT || 100);
 const announcementScope = (req) => ['a.created_by = ?', [req.user.id]];
 
@@ -1095,7 +1098,7 @@ const announcementSchema = z.object({
   clientIds: z.array(uuid).max(1000).optional().default([]),
   eventId: uuid.nullable().optional(),
   sendEmail: sendFlag,
-  // Absent : tout de suite. Sinon date ISO (UTC) dans l'année qui vient.
+
   sendAt: z.string().datetime({ offset: true, message: 'Date d’envoi invalide.' }).nullable().optional(),
 });
 
@@ -1109,7 +1112,7 @@ router.post('/announcements', async (req, res) => {
     if (t > Date.now() + 366 * 86400000) throw httpError(400, 'Programmez l’envoi dans l’année qui vient.');
     sendAt = new Date(t).toISOString().slice(0, 19).replace('T', ' ');
   }
-  // Tous : les clients actifs de ce photographe. Choix : les clients cochés (parmi les siens).
+
   const [as, ap] = accountScope(req);
   const [cs, cpar] = clientScope(req);
   let recipients;
@@ -1146,8 +1149,8 @@ router.post('/announcements', async (req, res) => {
   res.status(201).json({ id, recipients: recipients.length, scheduled: Boolean(sendAt), mail: mailConfigured() });
 });
 
-// Supprimer : la notification disparaît des cloches ; programmée, elle n'est jamais envoyée.
-// Les e-mails déjà partis ne peuvent pas être repris.
+
+
 router.delete('/announcements/:id', async (req, res) => {
   const [sc, sp] = announcementScope(req);
   const result = await query(`DELETE FROM announcements a WHERE a.id = ? AND ${sc}`, [uuid.parse(req.params.id), ...sp]);
@@ -1156,7 +1159,7 @@ router.delete('/announcements/:id', async (req, res) => {
   res.status(204).end();
 });
 
-// ---------- Commentaires ----------
+
 router.get('/comments', async (req, res) => {
   const rows = await query(
     `SELECT c.*, u.name AS author_name, u.avatar_key AS author_avatar, u.role AS author_role,
@@ -1169,7 +1172,7 @@ router.get('/comments', async (req, res) => {
      WHERE ${eventScope(req)[0]} ORDER BY c.created_at DESC LIMIT 200`,
     eventScope(req)[1],
   );
-  // Commentaires de la famille (liens de partage), sur les mêmes galeries.
+
   const family = await query(
     `SELECT sc.*, l.label AS share_label, p.filename, p.event_id, e.name AS event_name, o.name AS owner_name
      FROM share_comments sc
@@ -1203,7 +1206,7 @@ router.get('/photos/:id/comments', async (req, res) => {
   });
 });
 
-// Réponse du studio sous une photo.
+
 router.post('/photos/:id/comments', async (req, res) => {
   const photo = await findPhoto(req, req.params.id);
   const { body } = z.object({ body: text(1000, 'Le commentaire est vide.') }).parse(req.body);
@@ -1214,22 +1217,22 @@ router.post('/photos/:id/comments', async (req, res) => {
   res.status(201).json({ comment: mapComment(row, req.user) });
 });
 
-// L'équipe peut supprimer n'importe quel commentaire (modération).
+
 router.delete('/comments/:id', async (req, res) => {
   const [es, ep] = eventScope(req);
   const inScope = `photo_id IN (SELECT p.id FROM photos p JOIN events e ON e.id = p.event_id WHERE ${es})`;
   const id = uuid.parse(req.params.id);
   let result = await query(`DELETE FROM photo_comments WHERE id = ? AND ${inScope}`, [id, ...ep]);
-  // Sinon : un commentaire de la famille (lien de partage).
+
   if (!result.affectedRows) result = await query(`DELETE FROM share_comments WHERE id = ? AND ${inScope}`, [id, ...ep]);
   if (!result.affectedRows) throw httpError(404, 'Commentaire introuvable.');
   audit(req, 'comment.delete', { entity: 'comment', entityId: req.params.id });
   res.status(204).end();
 });
 
-// ---------- Nettoyer l'espace (propriétaire) ----------
-// Fichiers qui n'appartiennent plus à aucune photo, galerie ou compte (anciens essais, suppressions interrompues,
-// miniatures de visages d'avant leur retrait). Analyse d'abord, suppression seulement sur demande.
+
+
+
 router.get('/storage/orphans', requireOwner, async (req, res) => {
   res.json(await scanOrphans());
 });
@@ -1241,7 +1244,7 @@ router.post('/storage/cleanup', requireOwner, async (req, res) => {
   res.json(done);
 });
 
-// ---------- Sauvegardes (propriétaire principal uniquement : elles contiennent les données de tous les photographes) ----------
+
 const requirePlatformOwner = async (req, res, next) => {
   if (req.user.role !== 'owner' || !(await isPlatformOwner(req.user))) throw httpError(403, 'Seul le propriétaire principal gère les sauvegardes.');
   next();
@@ -1291,9 +1294,9 @@ router.delete('/backups', requirePlatformOwner, async (req, res) => {
   res.json(await backupInfo());
 });
 
-// ---------- Site en maintenance ----------
-// Fermer le site aux visiteurs et aux clients le temps d'une mise à jour. L'équipe garde le studio.
-const MAX_MAINTENANCE_MINUTES = 30 * 24 * 60; // 30 jours
+
+
+const MAX_MAINTENANCE_MINUTES = 30 * 24 * 60;            
 
 router.get('/maintenance', requirePlatformOwner, async (req, res) => {
   res.json({ maintenance: await maintenanceState(), defaults: { title: DEFAULT_TITLE, message: DEFAULT_MESSAGE } });
@@ -1304,10 +1307,10 @@ router.put('/maintenance', requirePlatformOwner, async (req, res) => {
     enabled: z.boolean(),
     title: z.string().trim().max(120).optional(),
     message: z.string().trim().max(600).optional(),
-    // Durée en minutes à partir de maintenant ; 0 ou absent = jusqu'à nouvel ordre.
+
     minutes: z.number().int().min(0).max(MAX_MAINTENANCE_MINUTES).nullable().optional(),
   }).strict().parse(req.body);
-  // Réouverture : on garde le titre et le message enregistrés, prêts pour la prochaine fois.
+
   const kept = data.enabled ? null : await maintenanceState();
   const maintenance = await setMaintenance({
     enabled: data.enabled,
@@ -1322,7 +1325,7 @@ router.put('/maintenance', requirePlatformOwner, async (req, res) => {
   res.json({ maintenance });
 });
 
-// ---------- Autorisations ----------
+
 router.put('/permissions', requireOwner, async (req, res) => {
   const shape = Object.fromEntries(PERMISSION_KEYS.map((k) => [k, z.boolean().optional()]));
   const data = z.object(shape).strict().parse(req.body);
@@ -1491,7 +1494,7 @@ router.put('/subscriptions/:id/activate', requirePlatformOwner, async (req, res)
     const [[row]] = await conn.execute('SELECT * FROM photographer_subscriptions WHERE id = ? FOR UPDATE', [id]);
     if (!row) throw httpError(404, 'Abonnement introuvable.');
     if (row.activated_at) return row;
-    // Serialize first activation for the same email across concurrent payments.
+
     await conn.execute('SELECT pg_advisory_xact_lock(hashtext(?))', [row.email.toLowerCase()]);
     const [[existing]] = await conn.execute('SELECT id, role, active, name FROM users WHERE lower(email) = ? FOR UPDATE', [row.email.toLowerCase()]);
     if (existing && (!existing.active || !STAFF_ROLES.includes(existing.role))) throw httpError(409, 'Cet e-mail appartient deja a un autre compte.');
